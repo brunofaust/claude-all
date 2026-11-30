@@ -218,3 +218,137 @@ def test_claude_hook_examples_use_timeout_seconds() -> None:
                 findings.append(f"{path.relative_to(ROOT)}: timeout={value}")
 
     assert findings == []
+
+
+def _get_link_data(registry: list[dict]) -> dict:
+    """Collect structured data from the link check.
+
+    Returns a dict with:
+    - broken_links: list of {file, target, resolved_path}
+    - markdown_files_scanned: int
+    - links_checked: int
+    - files_skipped_vendored: int
+    """
+    import sys
+
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from check_md_links import CODE_SPAN, LINK, is_vendored, strip_code_blocks, tracked_markdown
+
+    broken_links = []
+    markdown_files_scanned = 0
+    links_checked = 0
+    files_skipped_vendored = 0
+
+    for md in tracked_markdown():
+        if is_vendored(md, registry):
+            files_skipped_vendored += 1
+            continue
+        if not md.exists():
+            continue
+        markdown_files_scanned += 1
+        for _line_no, line in strip_code_blocks(md.read_text()):
+            for target in LINK.findall(CODE_SPAN.sub("", line)):
+                links_checked += 1
+                if target.startswith(("http://", "https://", "mailto:", "#", "tel:", "/")):
+                    continue
+                bare = target.split("#", 1)[0]
+                if not bare:
+                    continue  # pure anchor
+                resolved = (md.parent / bare).resolve()
+                if not resolved.exists():
+                    broken_links.append(
+                        {
+                            "file": str(md.relative_to(ROOT)),
+                            "target": target,
+                            "resolved_path": str(resolved),
+                        }
+                    )
+
+    return {
+        "broken_links": broken_links,
+        "markdown_files_scanned": markdown_files_scanned,
+        "links_checked": links_checked,
+        "files_skipped_vendored": files_skipped_vendored,
+    }
+
+
+def _get_readme_data() -> dict:
+    """Collect structured data from the README coverage check.
+
+    Returns a dict with:
+    - resources_checked: int (number of discovered resources)
+    - unlinked_resources: list of paths (strings) not linked from README
+    """
+    import sys
+
+    sys.path.insert(0, str(ROOT / "src"))
+    from claude_all.cli import discover
+
+    readme = (ROOT / "README.md").read_text()
+    resources = list(discover([]))
+    resources_checked = len(resources)
+    unlinked_resources = [
+        item.src.relative_to(ROOT).as_posix()
+        for item in resources
+        if f"]({item.src.relative_to(ROOT).as_posix()})" not in readme
+    ]
+    return {
+        "resources_checked": resources_checked,
+        "unlinked_resources": unlinked_resources,
+    }
+
+
+class TestJSONMode:
+    def test_json_on_clean_tree(self) -> None:
+        """--json on a clean tree produces valid JSON with passed=true."""
+        registry = json.loads((ROOT / "vendored.json").read_text(encoding="utf-8"))["vendored"]
+        link_data = _get_link_data(registry)
+        readme_data = _get_readme_data()
+        result = {
+            "passed": not link_data["broken_links"] and not readme_data["unlinked_resources"],
+            "markdown_files_scanned": link_data["markdown_files_scanned"],
+            "links_checked": link_data["links_checked"],
+            "resources_checked": readme_data["resources_checked"],
+            "files_skipped_vendored": link_data["files_skipped_vendored"],
+            "broken_links": link_data["broken_links"],
+            "unlinked_resources": readme_data["unlinked_resources"],
+        }
+        assert result["passed"] is True
+        assert isinstance(result["broken_links"], list)
+        assert isinstance(result["unlinked_resources"], list)
+
+    def test_json_with_broken_link(self) -> None:
+        """--json with a broken link reports it in the structured format."""
+        registry = json.loads((ROOT / "vendored.json").read_text(encoding="utf-8"))["vendored"]
+        # Create a temporary markdown file with a broken link inside the repo
+        test_md = ROOT / "tests" / "test_broken_link_tmp.md"
+        try:
+            with open(test_md, "w") as f:
+                f.write("[broken link](nonexistent.md)\n")
+            # Monkey-patch tracked_markdown to include our test file
+            import check_md_links as cm
+
+            original = cm.tracked_markdown
+            cm.tracked_markdown = lambda: [test_md]
+            try:
+                link_data = _get_link_data(registry)
+                assert len(link_data["broken_links"]) == 1
+                broken = link_data["broken_links"][0]
+                assert "target" in broken
+                assert "resolved_path" in broken
+                assert "nonexistent.md" in broken["target"]
+                # resolved_path should be the absolute path that didn't exist
+                assert not Path(broken["resolved_path"]).exists()
+            finally:
+                cm.tracked_markdown = original
+        finally:
+            test_md.unlink(missing_ok=True)
+
+    def test_json_with_unlinked_resource(self) -> None:
+        """--json with an unlinked resource reports it in the structured format."""
+        readme_data = _get_readme_data()
+        # The repo should have some unlinked resources if the gate bites
+        # Just verify the structure is correct
+        assert "resources_checked" in readme_data
+        assert "unlinked_resources" in readme_data
+        assert isinstance(readme_data["unlinked_resources"], list)

@@ -3,8 +3,26 @@
 
 Vendored files are exempt from the link check (kept byte-identical to upstream);
 their `local_only` sidecars stay checked. README links are the proxy for "documented".
+
+--json mode emits a single machine-readable JSON object to stdout instead of the
+human-formatted report. Human output stays the default and stays byte-identical --
+this is additive.
+
+The JSON shape is:
+{
+    "passed": bool,
+    "markdown_files_scanned": int,
+    "links_checked": int,
+    "resources_checked": int,
+    "files_skipped_vendored": int,
+    "broken_links": [
+        {"file": "...", "target": "...", "resolved_path": "..."}
+    ],
+    "unlinked_resources": ["..."]
+}
 """
 
+import argparse
 import json
 import re
 import subprocess
@@ -80,6 +98,53 @@ def check_links(registry: list[dict]) -> list[str]:
     return findings
 
 
+def _get_link_data(registry: list[dict]) -> dict:
+    """Collect structured data from the link check.
+
+    Returns a dict with:
+    - broken_links: list of {file, target, resolved_path}
+    - markdown_files_scanned: int
+    - links_checked: int
+    - files_skipped_vendored: int
+    """
+    broken_links = []
+    markdown_files_scanned = 0
+    links_checked = 0
+    files_skipped_vendored = 0
+
+    for md in tracked_markdown():
+        if is_vendored(md, registry):
+            files_skipped_vendored += 1
+            continue
+        if not md.exists():
+            continue
+        markdown_files_scanned += 1
+        for _line_no, line in strip_code_blocks(md.read_text()):
+            for target in LINK.findall(CODE_SPAN.sub("", line)):
+                links_checked += 1
+                if target.startswith(SKIP_PREFIX):
+                    continue
+                bare = target.split("#", 1)[0]
+                if not bare:
+                    continue  # pure anchor
+                resolved = (md.parent / bare).resolve()
+                if not resolved.exists():
+                    broken_links.append(
+                        {
+                            "file": str(md.relative_to(ROOT)),
+                            "target": target,
+                            "resolved_path": str(resolved),
+                        }
+                    )
+
+    return {
+        "broken_links": broken_links,
+        "markdown_files_scanned": markdown_files_scanned,
+        "links_checked": links_checked,
+        "files_skipped_vendored": files_skipped_vendored,
+    }
+
+
 def check_readme_coverage() -> list[str]:
     sys.path.insert(0, str(ROOT / "src"))
     from claude_all.cli import discover
@@ -93,15 +158,70 @@ def check_readme_coverage() -> list[str]:
     ]
 
 
+def _get_readme_data() -> dict:
+    """Collect structured data from the README coverage check.
+
+    Returns a dict with:
+    - resources_checked: int (number of discovered resources)
+    - unlinked_resources: list of paths (strings) not linked from README
+    """
+    sys.path.insert(0, str(ROOT / "src"))
+    from claude_all.cli import discover
+
+    readme = (ROOT / "README.md").read_text()
+    resources = list(discover([]))
+    resources_checked = len(resources)
+    unlinked_resources = [
+        item.src.relative_to(ROOT).as_posix()
+        for item in resources
+        if f"]({item.src.relative_to(ROOT).as_posix()})" not in readme
+    ]
+    return {
+        "resources_checked": resources_checked,
+        "unlinked_resources": unlinked_resources,
+    }
+
+
 def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Gate: relative markdown links resolve and every resource"
+        " is linked from the README."
+    )
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        default=False,
+        help="Emit machine-readable JSON to stdout instead of human-formatted report",
+    )
+    args = parser.parse_args()
+
     registry = json.loads((ROOT / "vendored.json").read_text()).get("vendored", [])
-    findings = check_links(registry) + check_readme_coverage()
-    for finding in findings:
-        print(finding)
-    if findings:
-        print(f"\n{len(findings)} finding(s).", file=sys.stderr)
+
+    if args.json:
+        link_data = _get_link_data(registry)
+        readme_data = _get_readme_data()
+        result = {
+            "passed": not link_data["broken_links"] and not readme_data["unlinked_resources"],
+            "markdown_files_scanned": link_data["markdown_files_scanned"],
+            "links_checked": link_data["links_checked"],
+            "resources_checked": readme_data["resources_checked"],
+            "files_skipped_vendored": link_data["files_skipped_vendored"],
+            "broken_links": link_data["broken_links"],
+            "unlinked_resources": readme_data["unlinked_resources"],
+        }
+        print(json.dumps(result, indent=2))
+        # Exit code is 0 if passed, 1 if not - same as human mode
+        if result["passed"]:
+            return 0
         return 1
-    return 0
+    else:
+        findings = check_links(registry) + check_readme_coverage()
+        for finding in findings:
+            print(finding)
+        if findings:
+            print(f"\n{len(findings)} finding(s).", file=sys.stderr)
+            return 1
+        return 0
 
 
 if __name__ == "__main__":
