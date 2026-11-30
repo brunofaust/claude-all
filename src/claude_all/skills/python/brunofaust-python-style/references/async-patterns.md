@@ -433,6 +433,21 @@ with InterpreterPoolExecutor() as executor:
 are limited to `str | bytes | int | float | bool | None | tuple | memoryview`.
 C extensions that use global state may not work correctly across interpreters.
 
+### Free-Threaded Python vs. InterpreterPoolExecutor (PEP 734)
+
+**Free-threaded Python** (3.14 experimental) compiles Python without the GIL entirely, enabling true thread-level parallelism for pure Python CPU-bound work. Use when all dependencies are verified GIL-compatible and you need maximum parallelism.
+
+**InterpreterPoolExecutor** (PEP 734, added in Python 3.14) uses subinterpreters each with their own GIL. Provides parallelism with better compatibility for C extensions that don't release the GIL. Use when you have mixed C extension compatibility needs.
+
+| Situation | Use |
+|---|---|
+| Pure Python CPU-bound, all deps GIL-aware | Free-threaded Python — true thread-level parallelism |
+| CPU-bound with C extensions | `InterpreterPoolExecutor` — per-interpreter GIL isolation |
+| C extensions that hold the GIL | `InterpreterPoolExecutor` — avoids deadlocks |
+| I/O-bound work | `run_in_thread()` — no benefit from GIL removal |
+
+For a detailed comparison, see `references/free-thread.md`.
+
 ### Structured Concurrency with TaskGroup
 
 #### Semaphore + TaskGroup Pattern
