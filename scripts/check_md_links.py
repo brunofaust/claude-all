@@ -1,20 +1,11 @@
 #!/usr/bin/env python3
-"""Gate: relative markdown links resolve and every resource is linked from the README.
-
-Vendored files are exempt from the link check; their `local_only` sidecars stay
-checked. README links are the proxy for "documented".
-
+"""Gate: relative markdown links resolve; every resource is linked from the
+README. Vendored files are exempt; their `local_only` sidecars stay checked.
 --json mode: emit one JSON object to stdout (nothing else), same exit code as
-human mode; diagnostics go to stderr. Shape:
-{
-  "pass": bool,
-  "counts": {"markdown_files_scanned", "links_resolved", "resources_checked",
-             "files_skipped_vendored"},
-  "broken_links": [{"file", "line", "target", "resolved_path"}],
-  "unlinked_resources": [{"kind", "name", "path"}]
-}
-
-Without --json, stdout output and exit codes are unchanged.
+human mode; diagnostics go to stderr. Shape: {"pass":bool,"counts":{...},
+"broken_links":[{"file","line","target","resolved_path"}],
+"unlinked_resources":[{"kind","name","path"}]}. Without --json, output and
+exit codes are unchanged.
 """
 
 import argparse
@@ -71,8 +62,8 @@ def tracked_markdown() -> list[Path]:
 
 
 def check_links(registry: list[dict]) -> tuple[list[dict], dict]:
-    """Return (broken_links, counts): {"file","line","target","resolved_path"}.
-    counts: markdown_files_scanned/links_resolved/files_skipped_vendored."""
+    """Return (broken_links, counts). counts: markdown_files_scanned,
+    links_resolved, files_skipped_vendored."""
     broken_links = []
     counts = {
         "markdown_files_scanned": 0,
