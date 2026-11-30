@@ -83,9 +83,17 @@ def find_undeclared_instruction_refs(
 def main() -> int:
     """CLI entry point — print findings to stdout, exit 1 on any."""
     known = load_resource_keys()
+    if not known:
+        print(
+            "check_requires: no resources discovered by the installer pattern "
+            "(agents/, skills/, plugins/, mcps/) — nothing to validate; exiting.",
+            file=sys.stderr,
+        )
+        return 1
     findings = find_violations(known) + find_undeclared_instruction_refs(known)
     for finding in findings:
         print(finding)
+    print(f"Inspected {len(known)} resources")
     if findings:
         print(
             f"\n{len(findings)} requires finding(s) — a dependency manifest points at a "

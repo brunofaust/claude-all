@@ -11,6 +11,7 @@ import importlib.util
 import json
 import sys
 from pathlib import Path
+from unittest.mock import patch
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SPEC = importlib.util.spec_from_file_location(
@@ -68,3 +69,17 @@ def test_shipped_instructions_declare_every_reference() -> None:
     known = check_requires.load_resource_keys()
 
     assert check_requires.find_undeclared_instruction_refs(known) == []
+
+
+def test_zero_discovery_fails(tmp_path: Path) -> None:
+    """main() exits 1 with a clear message when discover matches zero resources.
+
+    Args:
+        tmp_path: pytest's per-test temporary directory (unused, kept for
+            compatibility with the test style).
+    """
+    import check_requires as cr
+
+    with patch.object(cr, "load_resource_keys", return_value=set()):
+        exit_code = cr.main()
+    assert exit_code == 1
