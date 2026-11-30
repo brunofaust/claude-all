@@ -3,6 +3,27 @@
 
 Vendored files are exempt from the link check (kept byte-identical to upstream);
 their `local_only` sidecars stay checked. README links are the proxy for "documented".
+
+--json mode:
+  When invoked with --json, emits a single machine-readable JSON object to stdout
+  instead of the human-formatted report. Diagnostics (if any) go to stderr.
+  The JSON carries:
+
+  pass:                 overall pass/fail (true if no findings)
+  counts:               dict with keys
+    markdown_files_scanned
+    links_resolved
+    resources_checked
+    files_skipped_as_vendored
+  broken_links:         list of dicts, each with
+    file:               relative path of the markdown file containing the link
+    raw_link_target:    the un-resolved link target as it appeared in the file
+    resolved_path:      the path that was resolved but did not exist
+  unlinked_resources:   list of relative paths of resources not linked from README
+  exit_code:            0 if pass, 1 if findings (emitted as part of JSON;
+    the process exit code mirrors this: 0 for pass, 1 for findings)
+
+Without --json, output and exit codes are unchanged from today.
 """
 
 import json
@@ -93,8 +114,104 @@ def check_readme_coverage() -> list[str]:
     ]
 
 
+def _get_unlinked_resource_paths() -> list[str]:
+    """Return relative paths of resources not linked from README (for JSON mode)."""
+    sys.path.insert(0, str(ROOT / "src"))
+    from claude_all.cli import discover
+
+    readme = (ROOT / "README.md").read_text()
+    return [
+        item.src.relative_to(ROOT).as_posix()
+        for item in discover([])
+        if f"]({item.src.relative_to(ROOT).as_posix()})" not in readme
+    ]
+
+
+def _gather_json_data(registry: list[dict]) -> dict:
+    """Gather structured data for --json output mode.
+
+    Returns a dict with the JSON shape documented in the module docstring.
+    Does not change the return types of check_links() or check_readme_coverage().
+    """
+    md_files = tracked_markdown()
+    markdown_files_scanned = len(md_files)
+
+    broken_links = []
+    links_resolved = 0
+    files_skipped_as_vendored = 0
+
+    for md in md_files:
+        if is_vendored(md, registry):
+            files_skipped_as_vendored += 1
+            continue
+        if not md.exists():
+            continue
+
+        for _line_no, line in strip_code_blocks(md.read_text()):
+            for target in LINK.findall(CODE_SPAN.sub("", line)):
+                if target.startswith(SKIP_PREFIX):
+                    continue
+                bare = target.split("#", 1)[0]
+                if not bare:
+                    continue  # pure anchor
+                links_resolved += 1
+                resolved_path = (md.parent / bare).resolve()
+                if not resolved_path.exists():
+                    rel = md.relative_to(ROOT)
+                    broken_links.append(
+                        {
+                            "file": str(rel),
+                            "raw_link_target": target,
+                            "resolved_path": str(resolved_path),
+                        }
+                    )
+
+    unlinked_resources = _get_unlinked_resource_paths()
+
+    from claude_all.cli import discover
+
+    discover_items = discover([])
+    resources_checked = len(discover_items)
+
+    total_findings = len(broken_links) + len(unlinked_resources)
+    pass_flag = total_findings == 0
+
+    return {
+        "pass": pass_flag,
+        "counts": {
+            "markdown_files_scanned": markdown_files_scanned,
+            "links_resolved": links_resolved,
+            "resources_checked": resources_checked,
+            "files_skipped_as_vendored": files_skipped_as_vendored,
+        },
+        "broken_links": broken_links,
+        "unlinked_resources": unlinked_resources,
+        "exit_code": 0 if pass_flag else 1,
+    }
+
+
 def main() -> int:
+    import argparse
+
+    parser = argparse.ArgumentParser(
+        description="Gate: relative markdown links resolve; every resource linked from the README"
+    )
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        default=False,
+        help="Emit machine-readable JSON output instead of human-formatted report",
+    )
+    args = parser.parse_args()
+
     registry = json.loads((ROOT / "vendored.json").read_text()).get("vendored", [])
+
+    if args.json:
+        data = _gather_json_data(registry)
+        print(json.dumps(data, indent=2))
+        return data["exit_code"]
+
+    # Original human-readable mode (unchanged)
     findings = check_links(registry) + check_readme_coverage()
     for finding in findings:
         print(finding)
