@@ -1,46 +1,17 @@
 #!/usr/bin/env python3
-"""Gate: relative markdown links resolve and every resource is linked from the README.
+"""Gate: relative markdown links resolve; every resource is README-linked.
 
-Vendored files are exempt from the link check (kept byte-identical to upstream);
-their `local_only` sidecars stay checked. README links are the proxy for "documented".
+--json emits one machine-readable JSON object to stdout; human output is the
+unchanged default. Diagnostics go to stderr; exit codes match across modes.
 
-## JSON output (`--json`)
-
-When `--json` is passed, the script emits a single JSON object to stdout instead of
-the human-readable report. Human output is unchanged (the default) and stays
-byte-identical. Diagnostics, if any, go to stderr. Exit codes are identical in both
-modes for the same input.
-
-The JSON object shape (stable field names):
-
-```json
-{
-    "pass": bool,
-    "markdown_files_scanned": int,
-    "links_resolved": int,
-    "files_skipped_vendored": int,
-    "resources_checked": int,
-    "broken_links": [
-        {"file": str, "line": int, "target": str, "resolved_path": str}
-    ],
-    "unlinked_resources": [
-        {"kind": str, "name": str, "path": str}
-    ]
-}
-```
-
-- `pass` is overall pass/fail (false when any finding exists).
-- `markdown_files_scanned` = non-vendored markdown files on disk that were inspected.
-- `links_resolved` = relative markdown link targets examined for resolution (after
-  skipping http(s)://, mailto:, tel:, absolute `/` and pure anchors). Both resolved
-  and broken links are counted — a run that inspected zero links yet exited 0 is a
-  detectable vacuous pass.
-- `files_skipped_vendored` = vendored markdown files skipped from link checking.
-- `resources_checked` = resources from `discover()` checked for README coverage.
-- `broken_links` = each entry: containing file (relative to repo root), line number,
-  raw link target, and the resolved absolute path that did not exist.
-- `unlinked_resources` = each entry: kind, name and source path (relative to repo
-  root) of a resource not linked from the README.
+JSON shape (stable):
+pass: bool
+markdown_files_scanned: int
+links_resolved: int
+files_skipped_vendored: int
+resources_checked: int
+broken_links: [{file: str, line: int, target: str, resolved_path: str}]
+unlinked_resources: [{kind: str, name: str, path: str}]
 """
 
 import argparse
