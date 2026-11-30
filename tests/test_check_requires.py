@@ -11,6 +11,7 @@ import importlib.util
 import json
 import sys
 from pathlib import Path
+from unittest.mock import patch
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SPEC = importlib.util.spec_from_file_location(
@@ -68,3 +69,10 @@ def test_shipped_instructions_declare_every_reference() -> None:
     known = check_requires.load_resource_keys()
 
     assert check_requires.find_undeclared_instruction_refs(known) == []
+
+
+def test_zero_discovery_fails() -> None:
+    """When load_resource_keys matches zero resources, main exits non-zero."""
+    with patch.object(check_requires, "load_resource_keys", return_value=set()):
+        result = check_requires.main()
+    assert result == 2

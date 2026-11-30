@@ -83,6 +83,15 @@ def find_undeclared_instruction_refs(
 def main() -> int:
     """CLI entry point — print findings to stdout, exit 1 on any."""
     known = load_resource_keys()
+    if not known:
+        print(
+            "check_requires: no resources discovered — the pattern matched zero files; "
+            "check that agents/ and skills/ directories exist under src/claude_all/",
+            file=sys.stderr,
+        )
+        return 2
+    summary = f"check_requires: inspected {len(known)} resource(s)"
+    print(summary)
     findings = find_violations(known) + find_undeclared_instruction_refs(known)
     for finding in findings:
         print(finding)
