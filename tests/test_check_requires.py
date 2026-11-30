@@ -71,13 +71,7 @@ def test_shipped_instructions_declare_every_reference() -> None:
 
 
 def test_success_prints_scanned_and_exits_zero(tmp_path: Path, monkeypatch, capsys) -> None:
-    """A run that inspects units prints ``scanned=N`` and exits 0.
-
-    Args:
-        tmp_path: pytest's per-test temporary directory.
-        monkeypatch: pytest fixture for monkeypatching module attributes.
-        capsys: pytest fixture for capturing stdout/stderr.
-    """
+    """Prints ``scanned=N`` and exits 0 when units are inspected."""
     src = tmp_path / "src"
     (src / "claude_all").mkdir(parents=True)
     (src / "claude_all" / "claude-all.json").write_text(
