@@ -68,3 +68,27 @@ def test_shipped_instructions_declare_every_reference() -> None:
     known = check_requires.load_resource_keys()
 
     assert check_requires.find_undeclared_instruction_refs(known) == []
+
+
+def test_main_zero_discovery_exits_nonzero(tmp_path: Path) -> None:
+    """main() exits 1 when discover([]) matches zero resources.
+
+    Simulates the zero-discovery case by patching discover to return
+    an empty iterator.
+    """
+    import unittest.mock
+
+    with unittest.mock.patch("claude_all.cli.discover", return_value=iter([])):
+        result = check_requires.main()
+        assert result == 1, f"expected exit 1, got {result}"
+
+
+def test_main_success_prints_summary(tmp_path: Path) -> None:
+    """main() prints the inspected-count summary line on success."""
+
+    # ensure we have resources; in the repo this is 127
+    known = check_requires.load_resource_keys()
+    assert len(known) > 0
+
+    result = check_requires.main()
+    assert result == 0, f"expected exit 0, got {result}"

@@ -83,9 +83,17 @@ def find_undeclared_instruction_refs(
 def main() -> int:
     """CLI entry point — print findings to stdout, exit 1 on any."""
     known = load_resource_keys()
+    if not known:
+        print(
+            "check_requires: no resources discovered — the discovery pattern matched "
+            "nothing. This usually means a directory was renamed or a resource moved.",
+            file=sys.stderr,
+        )
+        return 1
     findings = find_violations(known) + find_undeclared_instruction_refs(known)
     for finding in findings:
         print(finding)
+    print(f"check_requires: inspected {len(known)} resources")
     if findings:
         print(
             f"\n{len(findings)} requires finding(s) — a dependency manifest points at a "
