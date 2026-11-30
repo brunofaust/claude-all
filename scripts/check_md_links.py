@@ -1,30 +1,20 @@
 #!/usr/bin/env python3
-"""Gate: relative markdown links resolve and every resource is linked from the README.
+"""
+Gate: relative markdown links resolve; every resource linked from the README.
 
-Vendored files are exempt from the link check (kept byte-identical to upstream);
-their `local_only` sidecars stay checked. README links are the proxy for "documented".
+Vendored files are exempt (kept byte-identical to upstream); their local_only sidecars
+stay checked. README links are the proxy for "documented".
 
 --json mode:
-  When invoked with --json, emits a single machine-readable JSON object to stdout
-  instead of the human-formatted report. Diagnostics (if any) go to stderr.
-  The JSON carries:
-
-  pass:                 overall pass/fail (true if no findings)
-  counts:               dict with keys
-    markdown_files_scanned
-    links_resolved
-    resources_checked
-    files_skipped_as_vendored
-  broken_links:         list of dicts, each with
-    file:               relative path of the markdown file containing the link
-    raw_link_target:    the un-resolved link target as it appeared in the file
-    resolved_path:      the path that was resolved but did not exist
-  unlinked_resources:   list of relative paths of resources not linked from README
-  exit_code:            0 if pass, 1 if findings (emitted as part of JSON;
-    the process exit code mirrors this: 0 for pass, 1 for findings)
+  Emits a single machine-readable JSON object to stdout instead of human report.
+  Diagnostics go to stderr. JSON carries: pass, counts (markdown_files_scanned,
+  links_resolved, resources_checked, files_skipped_as_vendored), broken_links
+  (file, raw_link_target, resolved_path), unlinked_resources, exit_code.
 
 Without --json, output and exit codes are unchanged from today.
 """
+
+__all__ = ["gather_json_data", "get_unlinked_resource_paths"]
 
 import json
 import re
@@ -114,7 +104,7 @@ def check_readme_coverage() -> list[str]:
     ]
 
 
-def _get_unlinked_resource_paths() -> list[str]:
+def get_unlinked_resource_paths() -> list[str]:
     """Return relative paths of resources not linked from README (for JSON mode)."""
     sys.path.insert(0, str(ROOT / "src"))
     from claude_all.cli import discover
@@ -127,7 +117,7 @@ def _get_unlinked_resource_paths() -> list[str]:
     ]
 
 
-def _gather_json_data(registry: list[dict]) -> dict:
+def gather_json_data(registry: list[dict]) -> dict:
     """Gather structured data for --json output mode.
 
     Returns a dict with the JSON shape documented in the module docstring.
@@ -166,7 +156,7 @@ def _gather_json_data(registry: list[dict]) -> dict:
                         }
                     )
 
-    unlinked_resources = _get_unlinked_resource_paths()
+    unlinked_resources = get_unlinked_resource_paths()
 
     from claude_all.cli import discover
 
@@ -207,7 +197,7 @@ def main() -> int:
     registry = json.loads((ROOT / "vendored.json").read_text()).get("vendored", [])
 
     if args.json:
-        data = _gather_json_data(registry)
+        data = gather_json_data(registry)
         print(json.dumps(data, indent=2))
         return data["exit_code"]
 
