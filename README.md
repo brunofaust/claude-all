@@ -217,6 +217,7 @@ Reusable know-how Claude loads on demand — a checklist, a workflow, or a style
 | Skill | What it does |
 | --- | --- |
 | [brunofaust-python-style](src/claude_all/skills/python/brunofaust-python-style/SKILL.md) | Modern Python style rules Claude follows when writing your code. |
+| [free-threads](src/claude_all/skills/python/brunofaust-python-style/references/free-threads.md) | Python 3.14 free-thread mode: when to use, pros/cons, implementation, and compatibility |
 | [alembic-migration](src/claude_all/skills/python/alembic-migration/SKILL.md) | Rules and patterns for writing Alembic migrations. |
 | [python-module-migration](src/claude_all/skills/python/python-module-migration/SKILL.md) | How to safely move a Python module and fix imports. |
 
