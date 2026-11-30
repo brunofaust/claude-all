@@ -154,7 +154,7 @@ def run(known: set[str], src: Path = SRC, instructions_dir: Path = INSTRUCTIONS_
 
 
 def main() -> int:
-    """CLI entry point — print findings to stdout, exit 1 on any."""
+    """CLI entry point; exit 1 on findings or zero discovery."""
     return run(load_resource_keys())
 
 
