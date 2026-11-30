@@ -3,7 +3,8 @@
 
 Also checks that resources named by an instruction snippet are in its `requires`.
 Targets are resolved via the installer's own `discover()`, never re-derived here.
-Exit 0 = all resolve, 1 = dangling/malformed entry.
+Exit 0 = all resolve, 1 = dangling/malformed entry, 2 = a discovery step matched
+zero units (the gate would otherwise examine nothing and pass).
 """
 
 from __future__ import annotations
@@ -27,11 +28,23 @@ def load_resource_keys() -> set[str]:
     return {state_key(it.kind, it.name) for it in discover([])}
 
 
+MANIFEST_PATTERN = "src/claude_all/**/claude-all.json and src/claude_all/**/*.claude-all.json"
+SNIPPET_PATTERN = "instructions/*/claude_md.md"
+RESOURCE_PATTERN = "discover([]) resource keys"
+
+
+def manifest_paths() -> list[Path]:
+    base = SRC / "claude_all"
+    return sorted(base.rglob("claude-all.json")) + sorted(base.rglob("*.claude-all.json"))
+
+
+def snippet_paths(instructions_dir: Path) -> list[Path]:
+    return sorted(instructions_dir.glob("*/claude_md.md"))
+
+
 def find_violations(known: set[str]) -> list[str]:
     findings: list[str] = []
-    for manifest in sorted((SRC / "claude_all").rglob("claude-all.json")) + sorted(
-        (SRC / "claude_all").rglob("*.claude-all.json")
-    ):
+    for manifest in manifest_paths():
         rel = manifest.relative_to(REPO_ROOT)
         try:
             config = json.loads(manifest.read_text(encoding="utf-8"))
@@ -60,7 +73,7 @@ def find_undeclared_instruction_refs(
     for key in known:
         keys_by_name.setdefault(key.split("/", 1)[1], set()).add(key)
     findings: list[str] = []
-    for snippet in sorted(instructions_dir.glob("*/claude_md.md")):
+    for snippet in snippet_paths(instructions_dir):
         manifest = snippet.parent / "claude-all.json"
         declared: set[str] = set()
         if manifest.exists():
@@ -81,9 +94,22 @@ def find_undeclared_instruction_refs(
 
 
 def main() -> int:
-    """CLI entry point — print findings to stdout, exit 1 on any."""
+    """CLI entry point — print findings to stdout, exit 1 on any, exit 2 on zero discovery."""
     known = load_resource_keys()
-    findings = find_violations(known) + find_undeclared_instruction_refs(known)
+    manifests = manifest_paths()
+    snippets = snippet_paths(INSTRUCTIONS_DIR)
+    empty: list[str] = []
+    if not manifests:
+        empty.append(MANIFEST_PATTERN)
+    if not snippets:
+        empty.append(SNIPPET_PATTERN)
+    if not known:
+        empty.append(RESOURCE_PATTERN)
+    if empty:
+        for pattern in empty:
+            print(f"CANNOT CHECK: matched nothing for {pattern} — fix the pattern", file=sys.stderr)
+        return 2
+    findings = find_violations(known) + find_undeclared_instruction_refs(known, INSTRUCTIONS_DIR)
     for finding in findings:
         print(finding)
     if findings:
@@ -94,6 +120,11 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
+    print(
+        f"scanned={len(manifests) + len(snippets)} requires unit(s): "
+        f"manifests={len(manifests)} snippets={len(snippets)}",
+        file=sys.stderr,
+    )
     return 0
 
 
