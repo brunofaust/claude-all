@@ -13,6 +13,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -23,6 +24,7 @@ from check_md_links import (
     LINK,
     check_links,
     is_vendored,
+    main,
     strip_code_blocks,
 )
 from vendor_sync import clone_upstream
@@ -142,6 +144,160 @@ class TestCheckLinks:
         missing = tmp_path / "GONE.md"
         monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [missing])
         assert check_links(registry=[]) == []
+
+
+def _gate_tree(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    md_files: dict[str, str],
+    readme: str,
+    resources: list[tuple[str, str]],
+) -> None:
+    """A fixture repo: markdown files, a README, and discoverable resources."""
+    root = tmp_path.resolve()
+    monkeypatch.setattr("check_md_links.ROOT", root)
+    (root / "vendored.json").write_text('{"vendored": []}')
+    (root / "README.md").write_text(readme)
+    for rel, text in md_files.items():
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_text(text)
+    monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [root / rel for rel in md_files])
+    items = [
+        SimpleNamespace(kind=kind, name=rel.split("/")[-1][:-3], src=root / rel)
+        for kind, rel in resources
+    ]
+    monkeypatch.setattr("claude_all.cli.discover", lambda filters: items)
+
+
+def _run_gate(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], *args: str
+) -> tuple[int, str, str]:
+    monkeypatch.setattr(sys, "argv", ["check_md_links.py", *args])
+    code = main()
+    captured = capsys.readouterr()
+    return code, captured.out, captured.err
+
+
+class TestMainOutput:
+    def test_json_clean_tree_passes(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        _gate_tree(
+            tmp_path,
+            monkeypatch,
+            md_files={"docs/a.md": "see [b](b.md)\n", "docs/b.md": "leaf\n"},
+            readme="[x](agents/x.md)\n",
+            resources=[("agent", "agents/x.md")],
+        )
+        code, out, err = _run_gate(monkeypatch, capsys, "--json")
+        report = json.loads(out)
+        assert code == 0
+        assert err == ""
+        assert report == {
+            "passed": True,
+            "counts": {
+                "markdown_files_scanned": 2,
+                "links_resolved": 1,
+                "resources_checked": 1,
+                "vendored_files_skipped": 0,
+            },
+            "broken_links": [],
+            "unlinked_resources": [],
+        }
+
+    def test_json_reports_broken_link(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        _gate_tree(
+            tmp_path,
+            monkeypatch,
+            md_files={"docs/a.md": "intro\n[gone](../missing.md)\n"},
+            readme="",
+            resources=[],
+        )
+        code, out, err = _run_gate(monkeypatch, capsys, "--json")
+        report = json.loads(out)
+        assert code == 1
+        assert err == "\n1 finding(s).\n"
+        assert report["passed"] is False
+        assert report["broken_links"] == [
+            {
+                "file": "docs/a.md",
+                "line": 2,
+                "target": "../missing.md",
+                "resolved": "missing.md",
+            }
+        ]
+        assert report["unlinked_resources"] == []
+        assert report["counts"]["markdown_files_scanned"] == 1
+
+    def test_json_reports_unlinked_resource(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        _gate_tree(
+            tmp_path,
+            monkeypatch,
+            md_files={"docs/a.md": "no links here\n"},
+            readme="# nothing linked\n",
+            resources=[("agent", "agents/x.md")],
+        )
+        code, out, err = _run_gate(monkeypatch, capsys, "--json")
+        report = json.loads(out)
+        assert code == 1
+        assert err == "\n1 finding(s).\n"
+        assert report["passed"] is False
+        assert report["broken_links"] == []
+        assert report["unlinked_resources"] == [
+            {"path": "agents/x.md", "kind": "agent", "name": "x"}
+        ]
+        assert report["counts"]["resources_checked"] == 1
+
+    def test_default_output_is_unchanged(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        _gate_tree(
+            tmp_path,
+            monkeypatch,
+            md_files={"docs/a.md": "intro\n[gone](../missing.md)\n"},
+            readme="",
+            resources=[("agent", "agents/x.md")],
+        )
+        code, out, err = _run_gate(monkeypatch, capsys)
+        assert code == 1
+        assert out == (
+            "docs/a.md:2: broken-link -> ../missing.md\n"
+            "README.md: undocumented -> agent/x (add a row linking agents/x.md)\n"
+        )
+        assert err == "\n2 finding(s).\n"
+
+    def test_default_clean_tree_prints_nothing(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        _gate_tree(
+            tmp_path,
+            monkeypatch,
+            md_files={"docs/a.md": "[b](b.md)\n", "docs/b.md": "leaf\n"},
+            readme="[x](agents/x.md)\n",
+            resources=[("agent", "agents/x.md")],
+        )
+        code, out, err = _run_gate(monkeypatch, capsys)
+        assert (code, out, err) == (0, "", "")
 
 
 def test_non_vendored_routes_use_discoverable_skill_names() -> None:
