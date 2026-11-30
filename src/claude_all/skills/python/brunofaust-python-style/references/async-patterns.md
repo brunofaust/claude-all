@@ -404,7 +404,8 @@ class thread:
 adopt this only once the project's floor is 3.14. Subinterpreters provide true
 parallelism (each has its own GIL) with lower overhead than
 `ProcessPoolExecutor`. Use it for **CPU-bound** work that doesn't need to share
-mutable state.
+mutable state. For the free-threaded alternative (no GIL on `python3.14t`) and its
+dependency checks, see [`free-threaded-python.md`](free-threaded-python.md).
 
 ```python
 from concurrent.futures import InterpreterPoolExecutor
