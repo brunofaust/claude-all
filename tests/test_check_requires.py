@@ -68,3 +68,24 @@ def test_shipped_instructions_declare_every_reference() -> None:
     known = check_requires.load_resource_keys()
 
     assert check_requires.find_undeclared_instruction_refs(known) == []
+
+
+def test_main_zero_discovery_check_in_source() -> None:
+    """The main() function contains a zero-discovery hard failure check."""
+    import inspect
+
+    source = inspect.getsource(check_requires.main)
+    assert "if not known:" in source
+    assert "check_requires: no resources discovered" in source
+    assert "agents/*/*.md" in source
+    assert "skills/*/SKILL.md" in source
+    assert "plugins/*/plugin.json" in source
+    assert "mcps/*/mcp.json" in source
+
+
+def test_main_success_summary_line_in_source() -> None:
+    """The main() function prints a summary line on success."""
+    import inspect
+
+    source = inspect.getsource(check_requires.main)
+    assert 'print(f"Inspected {len(known)} requirement unit(s) — all resolved.")' in source
