@@ -23,6 +23,7 @@ from check_md_links import (
     LINK,
     check_links,
     is_vendored,
+    main,
     strip_code_blocks,
 )
 from vendor_sync import clone_upstream
@@ -141,7 +142,14 @@ class TestCheckLinks:
         # tracked-but-deleted file must be skipped, not crash read_text()
         missing = tmp_path / "GONE.md"
         monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [missing])
-        assert check_links(registry=[]) == []
+        assert check_links(registry=[]) == (
+            [],
+            {
+                "markdown_files_scanned": 0,
+                "links_resolved": 0,
+                "files_skipped_vendored": 0,
+            },
+        )
 
 
 def test_non_vendored_routes_use_discoverable_skill_names() -> None:
@@ -218,3 +226,125 @@ def test_claude_hook_examples_use_timeout_seconds() -> None:
                 findings.append(f"{path.relative_to(ROOT)}: timeout={value}")
 
     assert findings == []
+
+
+class TestJsonMode:
+    def run_json(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys,
+        broken_links: list[dict],
+        link_counts: dict,
+        unlinked: list[dict],
+        coverage_counts: dict,
+    ) -> tuple[int, str, str]:
+        monkeypatch.setattr(
+            "check_md_links.check_links",
+            lambda registry: (broken_links, link_counts),
+        )
+        monkeypatch.setattr(
+            "check_md_links.check_readme_coverage",
+            lambda: (unlinked, coverage_counts),
+        )
+        monkeypatch.setattr(sys, "argv", ["check_md_links.py", "--json"])
+        code = main()
+        captured = capsys.readouterr()
+        return code, captured.out, captured.err
+
+    def test_clean_tree(self, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
+        code, out, err = self.run_json(
+            monkeypatch,
+            capsys,
+            [],
+            {"markdown_files_scanned": 2, "links_resolved": 4, "files_skipped_vendored": 1},
+            [],
+            {"resources_checked": 3},
+        )
+        assert code == 0
+        assert err == ""
+        report = json.loads(out)
+        assert report == {
+            "pass": True,
+            "counts": {
+                "markdown_files_scanned": 2,
+                "links_resolved": 4,
+                "resources_checked": 3,
+                "files_skipped_vendored": 1,
+            },
+            "broken_links": [],
+            "unlinked_resources": [],
+        }
+
+    def test_broken_link(self, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
+        code, out, err = self.run_json(
+            monkeypatch,
+            capsys,
+            [
+                {
+                    "file": "docs/a.md",
+                    "line": 3,
+                    "target": "nope.md",
+                    "resolved_path": "/repo/docs/nope.md",
+                }
+            ],
+            {"markdown_files_scanned": 1, "links_resolved": 1, "files_skipped_vendored": 0},
+            [],
+            {"resources_checked": 0},
+        )
+        assert code == 1
+        assert err == ""
+        report = json.loads(out)
+        assert report["pass"] is False
+        assert report["broken_links"] == [
+            {
+                "file": "docs/a.md",
+                "line": 3,
+                "target": "nope.md",
+                "resolved_path": "/repo/docs/nope.md",
+            }
+        ]
+        assert report["unlinked_resources"] == []
+
+    def test_unlinked_resource(self, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
+        code, out, err = self.run_json(
+            monkeypatch,
+            capsys,
+            [],
+            {"markdown_files_scanned": 0, "links_resolved": 0, "files_skipped_vendored": 0},
+            [{"kind": "skill", "name": "my-skill", "path": "src/skills/x/SKILL.md"}],
+            {"resources_checked": 1},
+        )
+        assert code == 1
+        assert err == ""
+        report = json.loads(out)
+        assert report["pass"] is False
+        assert report["unlinked_resources"] == [
+            {"kind": "skill", "name": "my-skill", "path": "src/skills/x/SKILL.md"}
+        ]
+        assert report["broken_links"] == []
+
+    def test_default_output_unaffected(self, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
+        monkeypatch.setattr(
+            "check_md_links.check_links",
+            lambda registry: (
+                [
+                    {
+                        "file": "docs/a.md",
+                        "line": 3,
+                        "target": "nope.md",
+                        "resolved_path": "/repo/docs/nope.md",
+                    }
+                ],
+                {"markdown_files_scanned": 1, "links_resolved": 1, "files_skipped_vendored": 0},
+            ),
+        )
+        monkeypatch.setattr(
+            "check_md_links.check_readme_coverage",
+            lambda: ([], {"resources_checked": 0}),
+        )
+        monkeypatch.setattr(sys, "argv", ["check_md_links.py"])
+        code = main()
+        assert code == 1
+        captured = capsys.readouterr()
+        assert captured.out == "docs/a.md:3: broken-link -> nope.md\n"
+        assert captured.err == "\n1 finding(s).\n"
