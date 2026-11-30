@@ -18,6 +18,9 @@ SRC = REPO_ROOT / "src"
 INSTRUCTIONS_DIR = SRC / "claude_all" / "instructions"
 CODE_SPAN = re.compile(r"`([^`\s]+)`")
 
+MANIFEST_PATTERNS = ("claude-all.json", "*.claude-all.json")
+SNIPPET_PATTERN = "*/claude_md.md"
+
 
 def load_resource_keys() -> set[str]:
     """Return every installable resource key (``kind/name``) via the installer."""
@@ -54,8 +57,10 @@ def find_violations(known: set[str]) -> list[str]:
 
 
 def find_undeclared_instruction_refs(
-    known: set[str], instructions_dir: Path = INSTRUCTIONS_DIR
+    known: set[str], instructions_dir: Path | None = None
 ) -> list[str]:
+    if instructions_dir is None:
+        instructions_dir = INSTRUCTIONS_DIR
     keys_by_name: dict[str, set[str]] = {}
     for key in known:
         keys_by_name.setdefault(key.split("/", 1)[1], set()).add(key)
@@ -83,6 +88,13 @@ def find_undeclared_instruction_refs(
 def main() -> int:
     """CLI entry point — print findings to stdout, exit 1 on any."""
     known = load_resource_keys()
+
+    manifest_units = sum(
+        1 for pattern in MANIFEST_PATTERNS for _ in (SRC / "claude_all").rglob(pattern)
+    )
+    snippet_units = len(list(INSTRUCTIONS_DIR.glob(SNIPPET_PATTERN)))
+    scanned = manifest_units + snippet_units
+
     findings = find_violations(known) + find_undeclared_instruction_refs(known)
     for finding in findings:
         print(finding)
@@ -94,6 +106,17 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
+    if scanned == 0:
+        patterns = (
+            " + ".join(f"{SRC / 'claude_all'}/{pattern!r}" for pattern in MANIFEST_PATTERNS)
+            + f" + {INSTRUCTIONS_DIR}/{SNIPPET_PATTERN!r}"
+        )
+        print(
+            f"check_requires: zero units discovered — no files matched {patterns}",
+            file=sys.stderr,
+        )
+        return 2
+    print(f"scanned={scanned}")
     return 0
 
 
