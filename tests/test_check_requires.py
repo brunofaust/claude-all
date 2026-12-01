@@ -68,3 +68,95 @@ def test_shipped_instructions_declare_every_reference() -> None:
     known = check_requires.load_resource_keys()
 
     assert check_requires.find_undeclared_instruction_refs(known) == []
+
+
+def _run_main(
+    monkeypatch, src_dir: Path, instructions_dir: Path, known: set[str]
+) -> tuple[int, str, str]:
+    """Run ``main()`` with patched discovery roots and resource set.
+
+    Returns ``(exit_code, stdout, stderr)``.
+    """
+    repo_root = src_dir.parent
+    monkeypatch.setattr(check_requires, "REPO_ROOT", repo_root)
+    monkeypatch.setattr(check_requires, "SRC", src_dir)
+    monkeypatch.setattr(check_requires, "INSTRUCTIONS_DIR", instructions_dir)
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: known)
+
+    real_stdout_write = sys.stdout.write
+    real_stderr_write = sys.stderr.write
+
+    stdout_buf: list[str] = []
+    stderr_buf: list[str] = []
+
+    def capture_stdout(text: str) -> int:
+        stdout_buf.append(text)
+        return len(text)
+
+    def capture_stderr(text: str) -> int:
+        stderr_buf.append(text)
+        return len(text)
+
+    monkeypatch.setattr(sys.stdout, "write", capture_stdout)
+    monkeypatch.setattr(sys.stderr, "write", capture_stderr)
+
+    try:
+        code = check_requires.main()
+    finally:
+        monkeypatch.setattr(sys.stdout, "write", real_stdout_write)
+        monkeypatch.setattr(sys.stderr, "write", real_stderr_write)
+
+    return code, "".join(stdout_buf), "".join(stderr_buf)
+
+
+def test_main_success_prints_scanned(monkeypatch, tmp_path: Path) -> None:
+    """A successful run prints ``scanned=N`` to stderr and exits 0."""
+    src_dir = tmp_path / "src"
+    claude_all_dir = src_dir / "claude_all"
+    claude_all_dir.mkdir(parents=True)
+    instructions_dir = claude_all_dir / "instructions"
+    instructions_dir.mkdir()
+
+    # A valid manifest with no dangling requires
+    (claude_all_dir / "claude-all.json").write_text(json.dumps({"requires": ["skills/foo-skill"]}))
+
+    code, stdout, stderr = _run_main(monkeypatch, src_dir, instructions_dir, KNOWN)
+
+    assert code == 0
+    assert stdout == ""
+    assert f"scanned={1}" in stderr
+
+
+def test_main_zero_discovery_fails(monkeypatch, tmp_path: Path) -> None:
+    """Zero discovered units exits 2 with a clear message naming the patterns."""
+    src_dir = tmp_path / "src"
+    claude_all_dir = src_dir / "claude_all"
+    claude_all_dir.mkdir(parents=True)
+    instructions_dir = claude_all_dir / "instructions"
+    instructions_dir.mkdir()
+
+    code, _stdout, stderr = _run_main(monkeypatch, src_dir, instructions_dir, set())
+
+    assert code == 2
+    assert "scanned=0" in stderr
+    assert "ERROR" in stderr
+    assert "claude-all.json" in stderr
+    assert "claude_md.md" in stderr
+
+
+def test_main_genuine_failure_still_fails(monkeypatch, tmp_path: Path) -> None:
+    """A manifest with a dangling requires entry still exits 1 with findings."""
+    src_dir = tmp_path / "src"
+    claude_all_dir = src_dir / "claude_all"
+    claude_all_dir.mkdir(parents=True)
+    instructions_dir = claude_all_dir / "instructions"
+    instructions_dir.mkdir()
+
+    manifest = claude_all_dir / "claude-all.json"
+    manifest.write_text(json.dumps({"requires": ["nonexistent/resource"]}))
+
+    code, stdout, stderr = _run_main(monkeypatch, src_dir, instructions_dir, KNOWN)
+
+    assert code == 1
+    assert "nonexistent/resource" in stdout
+    assert "scanned=1" in stderr

@@ -81,9 +81,28 @@ def find_undeclared_instruction_refs(
 
 
 def main() -> int:
-    """CLI entry point — print findings to stdout, exit 1 on any."""
+    """CLI entry point — print findings to stdout, exit 1 on any, exit 2 on zero input."""
     known = load_resource_keys()
-    findings = find_violations(known) + find_undeclared_instruction_refs(known)
+
+    # Count the units actually inspected so a vacuous pass is visible.
+    manifests = sorted((SRC / "claude_all").rglob("claude-all.json")) + sorted(
+        (SRC / "claude_all").rglob("*.claude-all.json")
+    )
+    snippets = sorted(INSTRUCTIONS_DIR.glob("*/claude_md.md"))
+    scanned = len(manifests) + len(snippets)
+
+    print(f"scanned={scanned}", file=sys.stderr)
+
+    if scanned == 0:
+        print(
+            f"ERROR: scanned 0 units — no manifests matched "
+            f"{SRC / 'claude_all'}/**/claude-all.json[.*.json] and no snippets matched "
+            f"{INSTRUCTIONS_DIR}/*/claude_md.md; refusing a vacuous pass",
+            file=sys.stderr,
+        )
+        return 2
+
+    findings = find_violations(known) + find_undeclared_instruction_refs(known, INSTRUCTIONS_DIR)
     for finding in findings:
         print(finding)
     if findings:
