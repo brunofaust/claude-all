@@ -88,6 +88,7 @@ Read the matching file BEFORE deep work in that area. Each is a focused referenc
 | Project folder layout — `domain/features/integrations/aws_resources/api/db`, per-resource files, `import-linter` contracts                                                                     | [`references/project-structure.md`](references/project-structure.md)                                    |
 | Enforcement matrix — every rule → ruff code / `skill_enforcer.py` rule / prek hook / GH Action                                                                                                 | [`references/enforcement.md`](references/enforcement.md)                                                |
 | Reference hook config — a complete, commented `prek.toml` wiring every gate above (repo hygiene + Python toolchain + this skill's `checkers/`). Copy it to your repo root **and rename it to `prek.toml`** | [`prek.toml.example`](prek.toml.example)                                                                |
+| Deciding whether to adopt free-threaded Python 3.14 (PEP 703), how to build/install it, and how to validate dependency compatibility | [`references/free-threaded.md`](references/free-threaded.md)                                            |
 
 ## Naming conventions
 
