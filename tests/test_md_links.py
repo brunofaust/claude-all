@@ -21,8 +21,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 from check_md_links import (
     CODE_SPAN,
     LINK,
+    BrokenLink,
+    CoverageCheckResult,
+    LinkCheckResult,
+    UnlinkedResource,
     check_links,
     is_vendored,
+    main,
     strip_code_blocks,
 )
 from vendor_sync import clone_upstream
@@ -141,7 +146,7 @@ class TestCheckLinks:
         # tracked-but-deleted file must be skipped, not crash read_text()
         missing = tmp_path / "GONE.md"
         monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [missing])
-        assert check_links(registry=[]) == []
+        assert check_links(registry=[]).broken_links == []
 
 
 def test_non_vendored_routes_use_discoverable_skill_names() -> None:
@@ -218,3 +223,155 @@ def test_claude_hook_examples_use_timeout_seconds() -> None:
                 findings.append(f"{path.relative_to(ROOT)}: timeout={value}")
 
     assert findings == []
+
+
+class TestJsonOutput:
+    """Tests for the --json machine-readable output mode."""
+
+    def test_json_clean_tree(self, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
+        """--json on a clean tree emits valid JSON with passed=true."""
+        monkeypatch.setattr(
+            "check_md_links.check_links",
+            lambda registry: LinkCheckResult(
+                broken_links=[], files_scanned=3, links_resolved=10, files_skipped_vendored=1
+            ),
+        )
+        monkeypatch.setattr(
+            "check_md_links.check_readme_coverage",
+            lambda: CoverageCheckResult(unlinked_resources=[], resources_checked=5),
+        )
+
+        exit_code = main(["--json"])
+        captured = capsys.readouterr()
+
+        assert exit_code == 0
+        data = json.loads(captured.out)
+        assert data["passed"] is True
+        assert data["files_scanned"] == 3
+        assert data["links_resolved"] == 10
+        assert data["files_skipped_vendored"] == 1
+        assert data["resources_checked"] == 5
+        assert data["broken_links"] == []
+        assert data["unlinked_resources"] == []
+        assert captured.err == ""
+
+    def test_json_broken_link(self, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
+        """--json with a broken link emits JSON with the broken link details."""
+        monkeypatch.setattr(
+            "check_md_links.check_links",
+            lambda registry: LinkCheckResult(
+                broken_links=[
+                    BrokenLink(
+                        file="docs/guide.md",
+                        line=42,
+                        target="nonexistent.md",
+                        resolved="/abs/path/docs/nonexistent.md",
+                    )
+                ],
+                files_scanned=1,
+                links_resolved=1,
+                files_skipped_vendored=0,
+            ),
+        )
+        monkeypatch.setattr(
+            "check_md_links.check_readme_coverage",
+            lambda: CoverageCheckResult(unlinked_resources=[], resources_checked=0),
+        )
+
+        exit_code = main(["--json"])
+        captured = capsys.readouterr()
+
+        assert exit_code == 1
+        data = json.loads(captured.out)
+        assert data["passed"] is False
+        assert data["broken_links"] == [
+            {
+                "file": "docs/guide.md",
+                "line": 42,
+                "target": "nonexistent.md",
+                "resolved": "/abs/path/docs/nonexistent.md",
+            }
+        ]
+        assert data["unlinked_resources"] == []
+        assert captured.err == ""
+
+    def test_json_unlinked_resource(self, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
+        """--json with an unlinked resource emits JSON with the resource details."""
+        monkeypatch.setattr(
+            "check_md_links.check_links",
+            lambda registry: LinkCheckResult(
+                broken_links=[], files_scanned=0, links_resolved=0, files_skipped_vendored=0
+            ),
+        )
+        monkeypatch.setattr(
+            "check_md_links.check_readme_coverage",
+            lambda: CoverageCheckResult(
+                unlinked_resources=[
+                    UnlinkedResource(
+                        kind="skills",
+                        name="my-skill",
+                        path="src/skills/foo/SKILL.md",
+                    )
+                ],
+                resources_checked=1,
+            ),
+        )
+
+        exit_code = main(["--json"])
+        captured = capsys.readouterr()
+
+        assert exit_code == 1
+        data = json.loads(captured.out)
+        assert data["passed"] is False
+        assert data["broken_links"] == []
+        assert data["unlinked_resources"] == [
+            {
+                "kind": "skills",
+                "name": "my-skill",
+                "path": "src/skills/foo/SKILL.md",
+            }
+        ]
+        assert captured.err == ""
+
+    def test_default_output_unaffected(self, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
+        """Without --json, output and exit codes are unchanged."""
+        monkeypatch.setattr(
+            "check_md_links.check_links",
+            lambda registry: LinkCheckResult(
+                broken_links=[
+                    BrokenLink(
+                        file="docs/guide.md",
+                        line=42,
+                        target="nonexistent.md",
+                        resolved="/abs/path/docs/nonexistent.md",
+                    )
+                ],
+                files_scanned=1,
+                links_resolved=1,
+                files_skipped_vendored=0,
+            ),
+        )
+        monkeypatch.setattr(
+            "check_md_links.check_readme_coverage",
+            lambda: CoverageCheckResult(
+                unlinked_resources=[
+                    UnlinkedResource(
+                        kind="skills",
+                        name="my-skill",
+                        path="src/skills/foo/SKILL.md",
+                    )
+                ],
+                resources_checked=1,
+            ),
+        )
+
+        exit_code = main([])
+        captured = capsys.readouterr()
+
+        assert exit_code == 1
+        assert captured.out == (
+            "docs/guide.md:42: broken-link -> nonexistent.md\n"
+            "README.md: undocumented -> skills/my-skill "
+            "(add a row linking src/skills/foo/SKILL.md)\n"
+        )
+        assert "2 finding(s)." in captured.err
