@@ -3,7 +3,7 @@
 
 Also checks that resources named by an instruction snippet are in its `requires`.
 Targets are resolved via the installer's own `discover()`, never re-derived here.
-Exit 0 = all resolve, 1 = dangling/malformed entry.
+Exit 0 = all resolve, 1 = dangling/malformed entry, 2 = zero units discovered.
 """
 
 from __future__ import annotations
@@ -18,6 +18,32 @@ SRC = REPO_ROOT / "src"
 INSTRUCTIONS_DIR = SRC / "claude_all" / "instructions"
 CODE_SPAN = re.compile(r"`([^`\s]+)`")
 
+__all__ = [
+    "discovery_count",
+    "find_undeclared_instruction_refs",
+    "find_violations",
+    "load_resource_keys",
+    "main",
+]
+
+# Discovery patterns used to locate the units this gate validates.
+MANIFEST_PATTERNS = ("claude-all.json", "*.claude-all.json")
+INSTRUCTION_SNIPPET_GLOB = "*/claude_md.md"
+
+
+def discovery_count() -> tuple[int, str]:
+    """Return (number of discovered units, description of the discovery patterns)."""
+    manifests: set[Path] = set()
+    for pat in MANIFEST_PATTERNS:
+        manifests.update((SRC / "claude_all").rglob(pat))
+    manifest_count = len(manifests)
+    snippet_count = len(list(INSTRUCTIONS_DIR.glob(INSTRUCTION_SNIPPET_GLOB)))
+    patterns = (
+        f"manifest rglobs {MANIFEST_PATTERNS!r} under {SRC / 'claude_all'} "
+        f"and instruction snippet glob {INSTRUCTION_SNIPPET_GLOB!r} under {INSTRUCTIONS_DIR}"
+    )
+    return manifest_count + snippet_count, patterns
+
 
 def load_resource_keys() -> set[str]:
     """Return every installable resource key (``kind/name``) via the installer."""
@@ -29,9 +55,10 @@ def load_resource_keys() -> set[str]:
 
 def find_violations(known: set[str]) -> list[str]:
     findings: list[str] = []
-    for manifest in sorted((SRC / "claude_all").rglob("claude-all.json")) + sorted(
-        (SRC / "claude_all").rglob("*.claude-all.json")
-    ):
+    manifests: set[Path] = set()
+    for pat in MANIFEST_PATTERNS:
+        manifests.update((SRC / "claude_all").rglob(pat))
+    for manifest in sorted(manifests):
         rel = manifest.relative_to(REPO_ROOT)
         try:
             config = json.loads(manifest.read_text(encoding="utf-8"))
@@ -60,7 +87,7 @@ def find_undeclared_instruction_refs(
     for key in known:
         keys_by_name.setdefault(key.split("/", 1)[1], set()).add(key)
     findings: list[str] = []
-    for snippet in sorted(instructions_dir.glob("*/claude_md.md")):
+    for snippet in sorted(instructions_dir.glob(INSTRUCTION_SNIPPET_GLOB)):
         manifest = snippet.parent / "claude-all.json"
         declared: set[str] = set()
         if manifest.exists():
@@ -81,9 +108,19 @@ def find_undeclared_instruction_refs(
 
 
 def main() -> int:
-    """CLI entry point — print findings to stdout, exit 1 on any."""
+    """CLI entry point — print findings to stdout, exit 1 on any, 2 on zero discovery."""
     known = load_resource_keys()
     findings = find_violations(known) + find_undeclared_instruction_refs(known)
+
+    inspected, pattern_desc = discovery_count()
+    if inspected == 0:
+        print(
+            f"check-requires: zero units discovered — no files matched {pattern_desc}; "
+            "nothing to validate.",
+            file=sys.stderr,
+        )
+        return 2
+
     for finding in findings:
         print(finding)
     if findings:
@@ -94,6 +131,8 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
+
+    print(f"check-requires: inspected {inspected} unit(s)")
     return 0
 
 
