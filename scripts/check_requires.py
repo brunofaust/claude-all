@@ -81,9 +81,30 @@ def find_undeclared_instruction_refs(
 
 
 def main() -> int:
-    """CLI entry point — print findings to stdout, exit 1 on any."""
+    """CLI entry point — exit 1 on findings, 2 on zero discovery, 0 on success."""
     known = load_resource_keys()
-    findings = find_violations(known) + find_undeclared_instruction_refs(known)
+    violations = find_violations(known)
+    instruction_refs = find_undeclared_instruction_refs(known)
+    findings = violations + instruction_refs
+
+    manifest_paths = sorted((SRC / "claude_all").rglob("claude-all.json")) + sorted(
+        (SRC / "claude_all").rglob("*.claude-all.json")
+    )
+    snippet_paths = sorted(INSTRUCTIONS_DIR.glob("*/claude_md.md"))
+    manifest_count = len(manifest_paths)
+    snippet_count = len(snippet_paths)
+    units = manifest_count + snippet_count
+
+    if units == 0:
+        print(
+            "check_requires: zero units discovered — no claude-all.json or "
+            "*.claude-all.json manifests matched under src/claude_all and no "
+            "*/claude_md.md instruction snippets matched under "
+            "src/claude_all/instructions; nothing to inspect",
+            file=sys.stderr,
+        )
+        return 2
+
     for finding in findings:
         print(finding)
     if findings:
@@ -94,6 +115,11 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
+
+    print(
+        f"check_requires: inspected {units} units ({manifest_count} manifests, "
+        f"{snippet_count} snippets)"
+    )
     return 0
 
 

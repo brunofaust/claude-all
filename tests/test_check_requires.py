@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -68,3 +69,60 @@ def test_shipped_instructions_declare_every_reference() -> None:
     known = check_requires.load_resource_keys()
 
     assert check_requires.find_undeclared_instruction_refs(known) == []
+
+
+def test_main_success_prints_summary(capsys) -> None:
+    """A successful run prints a single greppable summary line with the count."""
+    code = check_requires.main()
+
+    assert code == 0
+    out, _ = capsys.readouterr()
+    match = re.search(
+        r"check_requires: inspected (\d+) units \((\d+) manifests, (\d+) snippets",
+        out,
+    )
+    assert match, f"summary line not found in output: {out!r}"
+    units, manifests, snippets = int(match.group(1)), int(match.group(2)), int(match.group(3))
+    assert units > 0
+    assert manifests + snippets == units
+
+
+def test_main_zero_discovery_fails(monkeypatch, capsys, tmp_path: Path) -> None:
+    """Zero units discovered is a hard failure naming the patterns that matched nothing."""
+    empty_src = tmp_path / "src"
+    empty_instr = tmp_path / "instructions"
+    monkeypatch.setattr(check_requires, "SRC", empty_src)
+    monkeypatch.setattr(check_requires, "INSTRUCTIONS_DIR", empty_instr)
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: set())
+
+    code = check_requires.main()
+
+    assert code == 2
+    _out, err = capsys.readouterr()
+    assert "zero units discovered" in err
+    assert "claude-all.json" in err
+    assert "claude_md.md" in err
+
+
+def test_main_genuine_failure_still_fails(monkeypatch, capsys, tmp_path: Path) -> None:
+    """An existing genuine failure still exits 1 with the finding printed."""
+    src = tmp_path / "src" / "claude_all"
+    src.mkdir(parents=True)
+    (src / "claude-all.json").write_text("{}")
+    instr = tmp_path / "instructions"
+    instr.mkdir()
+    monkeypatch.setattr(check_requires, "SRC", tmp_path / "src")
+    monkeypatch.setattr(check_requires, "INSTRUCTIONS_DIR", instr)
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: set())
+    monkeypatch.setattr(
+        check_requires,
+        "find_violations",
+        lambda known: ["fake: requires 'x' — no such resource"],
+    )
+
+    code = check_requires.main()
+
+    assert code == 1
+    out, err = capsys.readouterr()
+    assert "fake: requires 'x'" in out
+    assert "requires finding(s)" in err
