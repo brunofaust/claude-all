@@ -13,16 +13,20 @@ import json
 import re
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from check_md_links import (
     CODE_SPAN,
     LINK,
     check_links,
+    check_readme_coverage,
     is_vendored,
+    main,
     strip_code_blocks,
 )
 from vendor_sync import clone_upstream
@@ -218,3 +222,133 @@ def test_claude_hook_examples_use_timeout_seconds() -> None:
                 findings.append(f"{path.relative_to(ROOT)}: timeout={value}")
 
     assert findings == []
+
+
+class TestMainJson:
+    """Tests for the gate's ``--json`` mode of ``main``."""
+
+    def _write_temp_md(self, tmp_path: Path, content: str) -> Path:
+        # The scanner computes ``path.relative_to(ROOT)``, so the fixture must
+        # live under the repo root. Cleaned up in a ``finally`` by the caller.
+        under_root = ROOT / f"tmp_mdlink_{tmp_path.name}.md"
+        under_root.write_text(content)
+        return under_root
+
+    def test_json_clean_tree(self, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
+        monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [])
+        monkeypatch.setattr("claude_all.cli.discover", lambda filters: [])
+        code = main(["--json"])
+        captured = capsys.readouterr()
+        report = json.loads(captured.out)
+        assert report["pass"] is True
+        assert report["counts"] == {
+            "markdown_files_scanned": 0,
+            "links_checked": 0,
+            "links_broken": 0,
+            "resources_checked": 0,
+            "resources_unlinked": 0,
+            "files_skipped_vendored": 0,
+        }
+        assert report["broken_links"] == []
+        assert report["unlinked_resources"] == []
+        assert code == 0
+        # No findings -> nothing on stderr either.
+        assert captured.err == ""
+
+    def test_json_broken_link(
+        self, monkeypatch: pytest.MonkeyPatch, capsys, tmp_path: Path
+    ) -> None:
+        under_root = self._write_temp_md(tmp_path, "see [missing](nope.md) for details\n")
+        try:
+            monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [under_root])
+            monkeypatch.setattr("claude_all.cli.discover", lambda filters: [])
+            code = main(["--json"])
+            captured = capsys.readouterr()
+            report = json.loads(captured.out)
+            assert report["pass"] is False
+            assert report["counts"] == {
+                "markdown_files_scanned": 1,
+                "links_checked": 1,
+                "links_broken": 1,
+                "resources_checked": 0,
+                "resources_unlinked": 0,
+                "files_skipped_vendored": 0,
+            }
+            assert len(report["broken_links"]) == 1
+            bl = report["broken_links"][0]
+            assert bl["file"] == under_root.relative_to(ROOT).as_posix()
+            assert bl["line"] == 1
+            assert bl["target"] == "nope.md"
+            assert not Path(bl["resolved"]).exists()
+            assert code == 1
+            # stdout is JSON only; the finding-count diagnostic goes to stderr.
+            assert captured.out.strip() == json.dumps(report, indent=2)
+            assert "finding(s)." in captured.err
+        finally:
+            under_root.unlink(missing_ok=True)
+
+    def test_json_unlinked_resource(self, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
+        monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [])
+        fake_src = ROOT / "src" / "claude_all" / "skills" / "zzz-nonexistent" / "SKILL.md"
+        item = SimpleNamespace(
+            kind="skills",
+            subcategory="zzz",
+            name="zzz-nonexistent",
+            src=fake_src,
+        )
+        monkeypatch.setattr("claude_all.cli.discover", lambda filters: [item])
+        code = main(["--json"])
+        captured = capsys.readouterr()
+        report = json.loads(captured.out)
+        assert report["pass"] is False
+        assert report["counts"]["resources_checked"] == 1
+        assert report["counts"]["resources_unlinked"] == 1
+        assert report["unlinked_resources"] == [fake_src.relative_to(ROOT).as_posix()]
+        assert report["broken_links"] == []
+        assert code == 1
+
+    def test_default_output_unaffected(
+        self, monkeypatch: pytest.MonkeyPatch, capsys, tmp_path: Path
+    ) -> None:
+        under_root = self._write_temp_md(tmp_path, "see [missing](nope.md)\n")
+        try:
+            monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [under_root])
+            monkeypatch.setattr("claude_all.cli.discover", lambda filters: [])
+            code = main([])
+            captured = capsys.readouterr()
+            expected = f"{under_root.relative_to(ROOT).as_posix()}:1: broken-link -> nope.md\n"
+            assert captured.out == expected
+            assert code == 1
+            assert "\n1 finding(s)." in captured.err
+        finally:
+            under_root.unlink(missing_ok=True)
+
+    def test_exit_codes_identical_in_both_modes(
+        self, monkeypatch: pytest.MonkeyPatch, capsys, tmp_path: Path
+    ) -> None:
+        # The same input must yield the same exit code whether --json is used or not.
+        under_root = self._write_temp_md(tmp_path, "see [missing](nope.md)\n")
+        try:
+            monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [under_root])
+            monkeypatch.setattr("claude_all.cli.discover", lambda filters: [])
+            json_code = main(["--json"])
+            captured_json = capsys.readouterr()
+            default_code = main([])
+            captured_default = capsys.readouterr()
+            assert json_code == default_code
+            # stdout differs in shape but both are single-report outputs.
+            assert captured_default.out == (
+                f"{under_root.relative_to(ROOT).as_posix()}:1: broken-link -> nope.md\n"
+            )
+            assert json.loads(captured_json.out)["pass"] is False
+        finally:
+            under_root.unlink(missing_ok=True)
+
+
+def test_check_readme_coverage_backward_compat(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # check_readme_coverage must keep returning list[str] with the original
+    # human-readable format (backward compatibility for callers/tests).
+    monkeypatch.setattr("claude_all.cli.discover", lambda filters: [])
+    assert check_readme_coverage() == []
