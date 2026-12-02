@@ -68,3 +68,72 @@ def test_shipped_instructions_declare_every_reference() -> None:
     known = check_requires.load_resource_keys()
 
     assert check_requires.find_undeclared_instruction_refs(known) == []
+
+
+def test_main_success_prints_scanned(tmp_path: Path, monkeypatch, capsys) -> None:
+    """A clean run prints scanned=N to stderr and exits 0."""
+    src = tmp_path / "src"
+    instr = src / "claude_all" / "instructions"
+    instr.mkdir(parents=True)
+    manifest_dir = src / "claude_all" / "agents" / "foo"
+    manifest_dir.mkdir(parents=True)
+    (manifest_dir / "claude-all.json").write_text(
+        json.dumps({"requires": ["skills/foo-skill"]}), encoding="utf-8"
+    )
+
+    monkeypatch.setattr(check_requires, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(check_requires, "SRC", src)
+    monkeypatch.setattr(check_requires, "INSTRUCTIONS_DIR", instr)
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: {"skills/foo-skill"})
+
+    code = check_requires.main()
+    out, err = capsys.readouterr()
+
+    assert code == 0
+    assert out == ""
+    assert "scanned=1" in err
+
+
+def test_main_zero_discovery_fails(tmp_path: Path, monkeypatch, capsys) -> None:
+    """A run that discovers nothing exits 2 and names the patterns that matched."""
+    src = tmp_path / "src"
+    instr = src / "claude_all" / "instructions"
+    instr.mkdir(parents=True)
+
+    monkeypatch.setattr(check_requires, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(check_requires, "SRC", src)
+    monkeypatch.setattr(check_requires, "INSTRUCTIONS_DIR", instr)
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: set())
+
+    code = check_requires.main()
+    out, err = capsys.readouterr()
+
+    assert code == 2
+    assert out == ""
+    assert "scanned=0" in err
+    assert "claude-all.json" in err
+    assert "claude_md.md" in err
+
+
+def test_main_genuine_failure_still_fails(tmp_path: Path, monkeypatch, capsys) -> None:
+    """A dangling requires entry still exits 1 with its finding and scanned=1."""
+    src = tmp_path / "src"
+    instr = src / "claude_all" / "instructions"
+    instr.mkdir(parents=True)
+    manifest_dir = src / "claude_all" / "agents" / "foo"
+    manifest_dir.mkdir(parents=True)
+    (manifest_dir / "claude-all.json").write_text(
+        json.dumps({"requires": ["skills/missing-skill"]}), encoding="utf-8"
+    )
+
+    monkeypatch.setattr(check_requires, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(check_requires, "SRC", src)
+    monkeypatch.setattr(check_requires, "INSTRUCTIONS_DIR", instr)
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: {"skills/foo-skill"})
+
+    code = check_requires.main()
+    out, err = capsys.readouterr()
+
+    assert code == 1
+    assert "skills/missing-skill" in out
+    assert "scanned=1" in err
