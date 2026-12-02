@@ -68,3 +68,30 @@ def test_shipped_instructions_declare_every_reference() -> None:
     known = check_requires.load_resource_keys()
 
     assert check_requires.find_undeclared_instruction_refs(known) == []
+
+
+def test_clean_run_reports_resource_count(monkeypatch, capsys) -> None:
+    """A clean run prints the resource-count summary and exits 0."""
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: {"a", "b", "c"})
+    monkeypatch.setattr(check_requires, "find_violations", lambda known: [])
+    monkeypatch.setattr(check_requires, "find_undeclared_instruction_refs", lambda known: [])
+
+    code = check_requires.main()
+    out = capsys.readouterr().out
+
+    assert code == 0
+    assert "checked 3 resources" in out
+    assert "all requires entries resolve" in out
+
+
+def test_violating_run_exits_nonzero_and_prints_findings(monkeypatch, capsys) -> None:
+    """A run with findings prints them to stdout and exits 1 (unchanged behaviour)."""
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: {"a"})
+    monkeypatch.setattr(check_requires, "find_violations", lambda known: ["bad: requires 'c'"])
+    monkeypatch.setattr(check_requires, "find_undeclared_instruction_refs", lambda known: [])
+
+    code = check_requires.main()
+    out = capsys.readouterr().out
+
+    assert code == 1
+    assert "bad: requires 'c'" in out

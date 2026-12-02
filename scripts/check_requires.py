@@ -94,6 +94,7 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
+    print(f"checked {len(known)} resources — all requires entries resolve")
     return 0
 
 
