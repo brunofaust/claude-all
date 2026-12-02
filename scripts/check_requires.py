@@ -18,6 +18,14 @@ SRC = REPO_ROOT / "src"
 INSTRUCTIONS_DIR = SRC / "claude_all" / "instructions"
 CODE_SPAN = re.compile(r"`([^`\s]+)`")
 
+# Globs used to discover the units this gate inspects. Kept as data so the
+# zero-discovery failure can name each pattern that matched nothing.
+DISCOVERY_PATTERNS = [
+    "src/claude_all/**/claude-all.json",
+    "src/claude_all/**/*.claude-all.json",
+    "src/claude_all/instructions/*/claude_md.md",
+]
+
 
 def load_resource_keys() -> set[str]:
     """Return every installable resource key (``kind/name``) via the installer."""
@@ -83,7 +91,22 @@ def find_undeclared_instruction_refs(
 def main() -> int:
     """CLI entry point — print findings to stdout, exit 1 on any."""
     known = load_resource_keys()
-    findings = find_violations(known) + find_undeclared_instruction_refs(known)
+    manifests = sorted((SRC / "claude_all").rglob("claude-all.json")) + sorted(
+        (SRC / "claude_all").rglob("*.claude-all.json")
+    )
+    snippets = sorted(INSTRUCTIONS_DIR.glob("*/claude_md.md"))
+    scanned = len(manifests) + len(snippets)
+
+    if scanned == 0:
+        print(
+            "check_requires: zero discovery — matched nothing for: "
+            + ", ".join(DISCOVERY_PATTERNS),
+            file=sys.stderr,
+        )
+        return 2
+
+    findings = find_violations(known) + find_undeclared_instruction_refs(known, INSTRUCTIONS_DIR)
+    print(f"check_requires: scanned={scanned}")
     for finding in findings:
         print(finding)
     if findings:
