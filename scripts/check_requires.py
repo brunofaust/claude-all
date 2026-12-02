@@ -94,6 +94,7 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
+    print(f"Checked {len(known)} resources")
     return 0
 
 
