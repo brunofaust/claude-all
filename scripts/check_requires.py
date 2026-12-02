@@ -81,9 +81,34 @@ def find_undeclared_instruction_refs(
 
 
 def main() -> int:
-    """CLI entry point — print findings to stdout, exit 1 on any."""
+    """CLI entry point — print findings, exit 1 on any, exit 2 on zero discovery."""
     known = load_resource_keys()
-    findings = find_violations(known) + find_undeclared_instruction_refs(known)
+
+    manifest_paths = sorted((SRC / "claude_all").rglob("claude-all.json")) + sorted(
+        (SRC / "claude_all").rglob("*.claude-all.json")
+    )
+    snippet_paths = sorted(INSTRUCTIONS_DIR.glob("*/claude_md.md"))
+    inspected = len(manifest_paths) + len(snippet_paths)
+
+    findings = find_violations(known) + find_undeclared_instruction_refs(
+        known, instructions_dir=INSTRUCTIONS_DIR
+    )
+
+    if inspected == 0:
+        empty_patterns = []
+        if not list((SRC / "claude_all").rglob("claude-all.json")):
+            empty_patterns.append("claude-all.json")
+        if not list((SRC / "claude_all").rglob("*.claude-all.json")):
+            empty_patterns.append("*.claude-all.json")
+        if not list(INSTRUCTIONS_DIR.glob("*/claude_md.md")):
+            empty_patterns.append("*/claude_md.md")
+        print(
+            "check_requires: zero discovery — matched nothing for pattern(s): "
+            + ", ".join(empty_patterns),
+            file=sys.stderr,
+        )
+        return 2
+
     for finding in findings:
         print(finding)
     if findings:
@@ -94,6 +119,8 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
+
+    print(f"scanned={inspected}")
     return 0
 
 

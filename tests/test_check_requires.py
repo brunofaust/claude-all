@@ -68,3 +68,71 @@ def test_shipped_instructions_declare_every_reference() -> None:
     known = check_requires.load_resource_keys()
 
     assert check_requires.find_undeclared_instruction_refs(known) == []
+
+
+def test_main_success_prints_scanned_and_exits_zero(tmp_path: Path, monkeypatch, capsys) -> None:
+    """Successful run prints scanned=N and exits 0."""
+    src = tmp_path / "src"
+    claude_all = src / "claude_all"
+    claude_all.mkdir(parents=True)
+    (claude_all / "claude-all.json").write_text(json.dumps({"requires": []}))
+
+    instructions = claude_all / "instructions"
+    instructions.mkdir()
+    snippet_dir = instructions / "demo"
+    snippet_dir.mkdir()
+    (snippet_dir / "claude_md.md").write_text("plain text, no code spans\n")
+    (snippet_dir / "claude-all.json").write_text(json.dumps({"requires": []}))
+
+    monkeypatch.setattr(check_requires, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(check_requires, "SRC", src)
+    monkeypatch.setattr(check_requires, "INSTRUCTIONS_DIR", instructions)
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: set())
+
+    rc = check_requires.main()
+
+    assert rc == 0
+    captured = capsys.readouterr()
+    assert "scanned=3" in captured.out
+
+
+def test_main_zero_discovery_exits_two(tmp_path: Path, monkeypatch, capsys) -> None:
+    """A zero-discovery run exits 2 and names the empty pattern(s)."""
+    src = tmp_path / "src"
+    claude_all = src / "claude_all"
+    claude_all.mkdir(parents=True)
+    # No manifest files, no instruction snippets — discovery matches nothing.
+
+    instructions = claude_all / "instructions"
+    instructions.mkdir()
+
+    monkeypatch.setattr(check_requires, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(check_requires, "SRC", src)
+    monkeypatch.setattr(check_requires, "INSTRUCTIONS_DIR", instructions)
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: set())
+
+    rc = check_requires.main()
+
+    assert rc == 2
+    captured = capsys.readouterr()
+    assert "zero discovery" in captured.err
+    assert "claude-all.json" in captured.err
+
+
+def test_main_genuine_failure_still_exits_one(tmp_path: Path, monkeypatch, capsys) -> None:
+    """A genuine validation failure still exits 1 with findings."""
+    src = tmp_path / "src"
+    claude_all = src / "claude_all"
+    claude_all.mkdir(parents=True)
+    (claude_all / "claude-all.json").write_text(json.dumps({"requires": ["nonexistent/resource"]}))
+
+    monkeypatch.setattr(check_requires, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(check_requires, "SRC", src)
+    monkeypatch.setattr(check_requires, "INSTRUCTIONS_DIR", src / "claude_all" / "instructions")
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: set())
+
+    rc = check_requires.main()
+
+    assert rc == 1
+    captured = capsys.readouterr()
+    assert "nonexistent/resource" in captured.out
