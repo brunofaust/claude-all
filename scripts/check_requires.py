@@ -27,8 +27,9 @@ def load_resource_keys() -> set[str]:
     return {state_key(it.kind, it.name) for it in discover([])}
 
 
-def find_violations(known: set[str]) -> list[str]:
+def find_violations(known: set[str]) -> tuple[list[str], int]:
     findings: list[str] = []
+    inspected = 0
     for manifest in sorted((SRC / "claude_all").rglob("claude-all.json")) + sorted(
         (SRC / "claude_all").rglob("*.claude-all.json")
     ):
@@ -43,6 +44,7 @@ def find_violations(known: set[str]) -> list[str]:
             findings.append(f"{rel}: `requires` must be a list of 'kind/name' strings")
             continue
         for dep in requires:
+            inspected += 1
             if not isinstance(dep, str):
                 findings.append(f"{rel}: non-string dependency {dep!r}")
             elif dep not in known:
@@ -50,7 +52,7 @@ def find_violations(known: set[str]) -> list[str]:
                     f"{rel}: requires '{dep}' — no such resource (renamed/deleted? "
                     "a built-in like /code-review does not belong in requires)"
                 )
-    return findings
+    return findings, inspected
 
 
 def find_undeclared_instruction_refs(
@@ -83,7 +85,8 @@ def find_undeclared_instruction_refs(
 def main() -> int:
     """CLI entry point — print findings to stdout, exit 1 on any."""
     known = load_resource_keys()
-    findings = find_violations(known) + find_undeclared_instruction_refs(known)
+    findings, inspected = find_violations(known)
+    findings += find_undeclared_instruction_refs(known)
     for finding in findings:
         print(finding)
     if findings:
@@ -94,6 +97,7 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
+    print(f"{inspected} requires entries inspected — all resolve.")
     return 0
 
 
