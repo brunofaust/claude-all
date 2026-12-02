@@ -23,6 +23,7 @@ from check_md_links import (
     LINK,
     check_links,
     is_vendored,
+    main,
     strip_code_blocks,
 )
 from vendor_sync import clone_upstream
@@ -142,6 +143,111 @@ class TestCheckLinks:
         missing = tmp_path / "GONE.md"
         monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [missing])
         assert check_links(registry=[]) == []
+
+
+class TestJsonMode:
+    def test_clean_tree(self, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
+        monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [])
+        monkeypatch.setattr("check_md_links.scan_readme_coverage", lambda: ([], 0))
+        assert main(["--json"]) == 0
+        captured = capsys.readouterr()
+        data = json.loads(captured.out)
+        assert captured.err == ""
+        assert data["passed"] is True
+        assert data["broken_links"] == []
+        assert data["unlinked_resources"] == []
+        assert data["counts"] == {
+            "markdown_files_scanned": 0,
+            "links_resolved": 0,
+            "resources_checked": 0,
+            "files_skipped_vendored": 0,
+        }
+
+    def test_broken_link(self, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
+        scratch = ROOT / ".bdn3_scratch_broken.md"
+        scratch.write_text("see [the doc](missing.md)\n", encoding="utf-8")
+        try:
+            monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [scratch])
+            monkeypatch.setattr("check_md_links.scan_readme_coverage", lambda: ([], 0))
+            assert main(["--json"]) == 1
+            captured = capsys.readouterr()
+            data = json.loads(captured.out)
+            assert captured.err == ""
+            assert data["passed"] is False
+            assert len(data["broken_links"]) == 1
+            bl = data["broken_links"][0]
+            assert bl["file"] == ".bdn3_scratch_broken.md"
+            assert bl["line"] == 1
+            assert bl["target"] == "missing.md"
+            assert bl["resolved_path"] == str((scratch.parent / "missing.md").resolve())
+            assert not Path(bl["resolved_path"]).exists()
+        finally:
+            scratch.unlink(missing_ok=True)
+
+    def test_unlinked_resource(self, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
+        monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [])
+        monkeypatch.setattr(
+            "check_md_links.scan_readme_coverage",
+            lambda: (
+                [{"path": "some/resource.md", "kind": "skill", "name": "Some Skill"}],
+                1,
+            ),
+        )
+        assert main(["--json"]) == 1
+        captured = capsys.readouterr()
+        data = json.loads(captured.out)
+        assert captured.err == ""
+        assert data["passed"] is False
+        assert data["broken_links"] == []
+        assert data["unlinked_resources"] == [
+            {"path": "some/resource.md", "kind": "skill", "name": "Some Skill"}
+        ]
+        assert data["counts"]["resources_checked"] == 1
+
+    def test_exit_code_parity_with_default_mode(
+        self, monkeypatch: pytest.MonkeyPatch, capsys
+    ) -> None:
+        # Exit codes are identical in json and default mode for the same input.
+        scratch = ROOT / ".bdn3_scratch_parity.md"
+        scratch.write_text("see [the doc](missing.md)\n", encoding="utf-8")
+        try:
+            monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [scratch])
+            monkeypatch.setattr("check_md_links.scan_readme_coverage", lambda: ([], 0))
+            assert main(["--json"]) == 1
+            json_captured = capsys.readouterr()
+            json.loads(json_captured.out)  # valid JSON
+            assert json_captured.err == ""
+            assert main([]) == 1
+            default_captured = capsys.readouterr()
+            assert default_captured.out == ".bdn3_scratch_parity.md:1: broken-link -> missing.md\n"
+            assert default_captured.err == "\n1 finding(s).\n"
+        finally:
+            scratch.unlink(missing_ok=True)
+
+
+class TestDefaultOutputUnaffected:
+    def test_clean_tree_silent(self, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
+        monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [])
+        monkeypatch.setattr("check_md_links.scan_readme_coverage", lambda: ([], 0))
+        assert main([]) == 0
+        captured = capsys.readouterr()
+        assert captured.out == ""
+        assert captured.err == ""
+
+    def test_broken_link_human_output_unchanged(
+        self, monkeypatch: pytest.MonkeyPatch, capsys
+    ) -> None:
+        scratch = ROOT / ".bdn3_scratch_broken.md"
+        scratch.write_text("see [the doc](missing.md)\n", encoding="utf-8")
+        try:
+            monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [scratch])
+            monkeypatch.setattr("check_md_links.scan_readme_coverage", lambda: ([], 0))
+            assert main([]) == 1
+            captured = capsys.readouterr()
+            assert captured.out == ".bdn3_scratch_broken.md:1: broken-link -> missing.md\n"
+            assert captured.err == "\n1 finding(s).\n"
+        finally:
+            scratch.unlink(missing_ok=True)
 
 
 def test_non_vendored_routes_use_discoverable_skill_names() -> None:
