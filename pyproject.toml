@@ -80,6 +80,22 @@ exclude = [ ".venv/", ".worktrees/", ".claude/", ".codex/" ]
 
 [tool.typos]
 
+[tool.typos.default.extend-words]
+cliente = "cliente"
+Cliente = "Cliente"
+controle = "controle"
+Implemente = "Implemente"
+Copie = "Copie"
+envolve = "envolve"
+Considere = "Considere"
+Eles = "Eles"
+momentos = "momentos"
+clases = "clases"
+Clases = "Clases"
+Pase = "Pase"
+variante = "variante"
+Optimice = "Optimice"
+
 [tool.markdownlint]
 default = true
 MD003 = { style = "atx" }
