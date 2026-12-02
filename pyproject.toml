@@ -79,6 +79,7 @@ paths = [ "src/claude_all/cli.py", "src/claude_all/hooks", "src/claude_all/skill
 exclude = [ ".venv/", ".worktrees/", ".claude/", ".codex/" ]
 
 [tool.typos]
+extend-exclude = ["*.pt-br.md", "*.es.md"]
 
 [tool.markdownlint]
 default = true
