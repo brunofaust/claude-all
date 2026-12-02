@@ -3,7 +3,7 @@
 
 Also checks that resources named by an instruction snippet are in its `requires`.
 Targets are resolved via the installer's own `discover()`, never re-derived here.
-Exit 0 = all resolve, 1 = dangling/malformed entry.
+Exit 0 = all resolve, 1 = dangling/malformed entry, 2 = zero discovery.
 """
 
 from __future__ import annotations
@@ -83,6 +83,27 @@ def find_undeclared_instruction_refs(
 def main() -> int:
     """CLI entry point — print findings to stdout, exit 1 on any."""
     known = load_resource_keys()
+
+    manifests = list((SRC / "claude_all").rglob("claude-all.json")) + list(
+        (SRC / "claude_all").rglob("*.claude-all.json")
+    )
+    snippets = list(INSTRUCTIONS_DIR.glob("*/claude_md.md"))
+
+    if not manifests:
+        print(
+            f"check_requires: zero discovery — no 'claude-all.json' or '*.claude-all.json' "
+            f"manifests matched under {SRC / 'claude_all'}",
+            file=sys.stderr,
+        )
+        return 2
+    if not snippets:
+        print(
+            f"check_requires: zero discovery — no '*/claude_md.md' instruction snippets "
+            f"matched under {INSTRUCTIONS_DIR}",
+            file=sys.stderr,
+        )
+        return 2
+
     findings = find_violations(known) + find_undeclared_instruction_refs(known)
     for finding in findings:
         print(finding)
@@ -94,6 +115,8 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
+
+    print(f"check_requires: inspected {len(manifests) + len(snippets)} units — no findings")
     return 0
 
 
