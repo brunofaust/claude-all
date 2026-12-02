@@ -1,21 +1,15 @@
 #!/usr/bin/env python3
-"""Gate: relative markdown links resolve and every resource is linked from the README.
+"""Gate: markdown links resolve; every resource linked from README.md.
+Vendored files exempt; local_only sidecars stay checked.
 
-Vendored files are exempt from the link check; their local_only sidecars stay checked.
-
-Two checks:
-  1. every relative markdown link in tracked non-vendored markdown files resolves;
-  2. every resource from claude_all.cli.discover is linked from README.md.
-
-Default: human-readable report to stdout; exit 1 on findings, 0 clean.
---json: emit one machine-readable JSON object to stdout (nothing else), same exit code.
-JSON shape:
+--json emits one JSON object to stdout (nothing else; diagnostics to stderr),
+same exit code as the human report:
   pass: bool
   counts: {markdown_files_scanned, links_resolved, resources_checked,
            files_skipped_as_vendored}
   broken_links: [{file, line, target, resolved}]
   unlinked_resources: [{path}]
-Diagnostics go to stderr.
+Default: human report; exit 1 on findings, 0 clean.
 """
 
 import argparse
