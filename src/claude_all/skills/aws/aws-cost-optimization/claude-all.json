@@ -1,0 +1,6 @@
+{
+  "requires": [
+    "agents/cost-explorer",
+    "agents/cost-audit-runner"
+  ]
+}

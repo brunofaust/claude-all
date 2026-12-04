@@ -3,6 +3,9 @@
     "agents/code-quality",
     "agents/lint-fixer",
     "agents/test-author",
-    "agents/test-runner"
+    "agents/test-runner",
+    "skills/security-audit",
+    "skills/session-harvest",
+    "skills/code-review-discipline"
   ]
 }

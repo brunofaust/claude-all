@@ -1,0 +1,6 @@
+{
+  "requires": [
+    "agents/cloudwatch-inspector",
+    "agents/incident-responder"
+  ]
+}

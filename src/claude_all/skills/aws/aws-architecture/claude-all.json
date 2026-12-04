@@ -39,5 +39,9 @@
       ],
       "exit_zero_flag": "--exit-zero"
     }
+  ],
+  "requires": [
+    "agents/terraform-deployer",
+    "agents/aws-lambda-deployer"
   ]
 }

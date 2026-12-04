@@ -1,0 +1,6 @@
+{
+  "requires": [
+    "skills/python-module-migration",
+    "agents/python-module-migrator"
+  ]
+}
