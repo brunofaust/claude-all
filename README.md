@@ -301,6 +301,7 @@ Scripts Claude Code runs automatically around tool calls — mostly quiet remind
 | [`uv-run-guard.py`](src/claude_all/hooks/uv-run-guard.py) | PreToolUse | In a uv project, blocks running a `.venv` tool outside `uv run` (`pytest`, `.venv/bin/ruff`, `uvx mypy`, `python -m pytest`), a bare `python`/`python3`, and `pgrep -f`. |
 | [`edited-files-accumulator.py`](src/claude_all/hooks/edited-files-accumulator.py) | PostToolUse | Tracks which files changed this turn. |
 | [`prek-stop-runner.py`](src/claude_all/hooks/prek-stop-runner.py) | Stop | Runs prek once per response instead of once per edit. |
+| [`read-before-edit-nudge.py`](src/claude_all/hooks/read-before-edit-nudge.py) | PreToolUse | Once per session, reminds that a Bash `cat`/`sed -n` view is not a Read, so the next Edit is not refused. |
 | [`suggest-compact.py`](src/claude_all/hooks/suggest-compact.py) | PreToolUse | Reminds you to run `/compact` when context is getting full. |
 | [`python-style-skill-loader.py`](src/claude_all/hooks/python-style-skill-loader.py) | SessionStart | Reminds Claude to load the Python style skill in a Python repo. |
 | [`worktree-count-nudge.py`](src/claude_all/hooks/worktree-count-nudge.py) | SessionStart | Nudges cleanup once the git worktree count passes a threshold. |

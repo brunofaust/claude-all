@@ -88,3 +88,40 @@ def test_git_stash_guard_allow_comment_still_bypasses_the_block() -> None:
     """The `# guard:allow` trailing-comment override still bypasses the block."""
     result = run_hook("git stash  # guard:allow")
     assert result.returncode == 0, (result.returncode, result.stdout, result.stderr)
+
+
+MENTIONS_ONLY = [
+    'git commit -m "explain why git stash is blocked"',
+    "git commit -m 'never run terraform destroy here'",
+    'gh pr create --title "ban kubectl delete" --body "docs only"',
+    'grep -rn "git stash" src',
+    "echo 'rm -rf / is blocked'",
+    "cat > notes.md <<'EOF'\nDo not run git stash or terraform destroy.\nEOF",
+    "git commit -F - <<EOF\ndocs: mention docker volume rm\nEOF",
+]
+
+STILL_EXECUTED = [
+    'bash -c "git stash"',
+    "echo 'git stash' | sh",
+    'echo "$(git stash)"',
+    "bash <<EOF\ngit stash\nEOF",
+    "cat <<EOF | bash\nterraform destroy\nEOF",
+    "ssh host 'kubectl delete pod x'",
+    'git commit -m "wip" && git stash',
+    "cat > f <<EOF\ntext\nEOF\ngit stash",
+    "xargs -I{} sh -c '{}' <<EOF\ngit stash\nEOF",
+]
+
+
+@pytest.mark.parametrize("command", MENTIONS_ONLY)
+def test_mentioning_a_command_in_text_is_allowed(command: str) -> None:
+    result = run_hook(command)
+
+    assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.parametrize("command", STILL_EXECUTED)
+def test_text_that_is_executed_still_blocks(command: str) -> None:
+    result = run_hook(command)
+
+    assert result.returncode == 2, command

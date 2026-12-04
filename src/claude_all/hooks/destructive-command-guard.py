@@ -140,6 +140,33 @@ WARN_PATTERNS: list[tuple[re.Pattern[str], str]] = [
 ]
 
 
+# A command that re-executes text (pipe to a shell, `bash -c`, eval, xargs, ssh) is
+# never masked: its quoted text and heredoc bodies are code.
+EXECUTES_TEXT_RE: re.Pattern[str] = re.compile(
+    r"\|\s*(?:sudo\s+)?\w*sh\b|\b\w*sh\s+-\w*c\b|\b(?:eval|xargs|ssh|source)\b"
+)
+# Heredoc whose opening line starts with a text sink (file write, commit/PR message).
+INERT_HEREDOC_RE: re.Pattern[str] = re.compile(
+    r"^(?P<head>[ \t]*(?:cat|tee|git|gh)\b[^\n]*<<-?[ \t]*['\"]?(?P<tag>\w+)['\"]?[^\n]*\n)"
+    r".*?^[ \t]*(?P=tag)[ \t]*$",
+    re.MULTILINE | re.DOTALL,
+)
+# Quoted text after a message flag or a print/search command; `$(`/backtick still execute.
+INERT_QUOTED_RE: re.Pattern[str] = re.compile(
+    r"(?P<lead>(?:(?<=\s)(?:-m|--message|--body|--title|--notes|--grep|-e)[ =]"
+    r"|\b(?:echo|printf|grep|rg)\s+(?:-[\w-]+\s+)*))"
+    r"(?:\"(?:[^\"\\$`]|\\.)*\"|'[^']*')"
+)
+
+
+def executable_text(command: str) -> str:
+    """Drop text that is only mentioned, never run, so a commit message can say `git stash`."""
+    if EXECUTES_TEXT_RE.search(command):
+        return command
+    command = INERT_HEREDOC_RE.sub(lambda match: match["head"], command)
+    return INERT_QUOTED_RE.sub(lambda match: match["lead"] + "''", command)
+
+
 def rm_rf_targets_are_safe(command: str) -> bool:
     found_safe = False
     for m in re.finditer(r"\brm\s+(?:-[a-zA-Z]+\s+)*(.+?)(?:&&|;|\||$)", command):
@@ -171,6 +198,8 @@ def main() -> int:
 
     if OVERRIDE_RE.search(command):
         return 0  # explicit, auditable override
+
+    command = executable_text(command)
 
     # Allow routine `rm -rf <build-dir>` even though it matches a block/warn pattern.
     rm_is_safe = ("rm " in command) and rm_rf_targets_are_safe(command)
