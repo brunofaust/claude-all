@@ -15,6 +15,29 @@ Service / Repository / Protocol-DI patterns are **tools you reach for when a
 concrete need justifies the boundary** — not the default. The default is here.
 When the two seem to disagree, minimalism wins until you can write down the need.
 
+## Solution order — climb only as far as you must
+
+Adapted from [ponytail](https://github.com/DietrichGebert/ponytail) (MIT). Run it *after* reading the
+task and tracing every place the change reaches (callers, tests, fixtures, config, exports), not
+instead of it. Take the first rung that fully works:
+
+1. **Does it need to exist?** Skip unrequested features, options and flexibility; name what you skipped in one line.
+1. **Already in this repo?** Reuse the helper, owner class or pattern the way surrounding code does.
+1. **Standard library or platform?** Use it, unless the project already owns that concern.
+1. **Existing dependency?** Use it. Never add a dependency for a few lines.
+1. **Otherwise the minimum new code** — still inside the project rules below.
+
+Bug fixes: grep every caller, then fix the root cause once in shared code. Code you move or merge
+keeps its validation and error handling. A deferred limit is a `shortcut:` comment naming the
+limit, the upgrade trigger and a ticket, when the project has that convention.
+
+**What ponytail rules this skill deliberately does NOT adopt**, because the project rules win:
+"no type conversions / keep values in the platform's form" (we validate into Pydantic models
+everywhere), "tests only for non-trivial logic" (our gates are stricter), and "challenge the
+request before building" (a green light means act). Pydantic, no `.get()`, no default or
+hardcoded values, no singletons in Lambdas or reused multi-tenant instances, and every quality
+gate always apply — minimalism governs how much you build, not whether those hold.
+
 ## Target shapes — start here, argue in writing before exceeding
 
 | You have… | Write… | Not… |

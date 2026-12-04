@@ -23,7 +23,7 @@ This opens an interactive picker — choose items, then install them user-wide o
 Injected instructions are compact model-facing triggers and safety constraints.
 Resource descriptions guide selection; detailed procedures stay in the agent or
 skill and load when needed. Tests cap the full rendered instruction catalog at
-14,500 bytes, including ownership markers. Reinstalling replaces managed blocks
+15,500 bytes, including ownership markers. Reinstalling replaces managed blocks
 while preserving personal content and existing `AGENTS.md` → `CLAUDE.md` symlinks.
 
 Claude Code artifacts are the source of truth: agent models, skill names, hook events,
@@ -357,13 +357,14 @@ Standalone rules injected into `~/.claude/CLAUDE.md` — no agent or skill attac
 | [`worktree-isolation`](src/claude_all/instructions/worktree-isolation/claude_md.md) | Branch before editing a shared repo; never wipe another session's work. |
 | [`secrets-in-shell`](src/claude_all/instructions/secrets-in-shell/claude_md.md) | Fetch secrets at point of use; never print them to the transcript. |
 | [`commit-cadence`](src/claude_all/instructions/commit-cadence/claude_md.md) | Commit early and often, WIP commits included. |
+| [`ponytail`](src/claude_all/instructions/ponytail/claude_md.md) | Anti-over-engineering summary (solution order, deletion over addition, project rules win), adapted from [ponytail](https://github.com/DietrichGebert/ponytail) (MIT). |
 
 ## Model strategy
 
 - **Haiku** (`claude-haiku-5-5`) — mechanical work: read, run, report.
 - **Sonnet** (`claude-sonnet-5-5`) — judgment work: review, refactor, debug.
 - **Opus** (`claude-opus-5-5`) — reserved for the main session, not delegated to agents.
-- **Fable** (`claude-fable-5-1`) — not used by any shipped agent; costs more than Opus, so opt in per agent only when you need it.
+- **Fable** (`claude-fable-5-2`) — not used by any shipped agent; costs more than Opus, so opt in per agent only when you need it.
 
 ## Contributing back
 

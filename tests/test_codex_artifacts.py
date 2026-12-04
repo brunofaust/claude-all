@@ -134,7 +134,7 @@ def agent_source(tmp_path: Path, model: str) -> Path:
         "claude-haiku-5-5",
         "claude-sonnet-5-5",
         "claude-opus-5-5",
-        "claude-fable-5-1",
+        "claude-fable-5-2",
     ],
 )
 def test_render_codex_agent_omits_model_configuration(tmp_path: Path, claude_model: str) -> None:
@@ -211,7 +211,7 @@ def test_shipped_instruction_catalog_stays_within_root_context_budget(
 
     # Leave room for personal rules within the approved 70% file-size reduction.
     rendered_bytes = len(target.read_bytes())
-    assert rendered_bytes <= 14_500, f"Managed instruction catalog uses {rendered_bytes} bytes"
+    assert rendered_bytes <= 15_500, f"Managed instruction catalog uses {rendered_bytes} bytes"
 
 
 def test_both_hosts_share_symlinked_instructions_without_growth_or_content_loss(

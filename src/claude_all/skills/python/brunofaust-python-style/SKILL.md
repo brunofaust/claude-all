@@ -21,6 +21,19 @@ Production-grade async Python. Async-first, strict types, immutable parameter ty
 1. **Docstrings and comments are optional and size-bounded.** Models read them more than people do, so write intent and non-obvious constraints, not `Args:`/`Returns:` restating the signature. There is no coverage floor and no Google format. When present, a docstring is ≤ min(150 chars, code size) and comments ≤ max(150, ½ code size), enforced by `checkers/docstring_budget.py` → [`references/docstrings.md`](references/docstrings.md).
 1. **Test everything, through callers** — test behaviour through public entry points and real callers, mock only external boundaries, and keep at most 3 direct tests (happy path + 2 edges) per function that has callers; inline small single-use helpers instead of testing each one → `references/testing.md` "Test behaviour through callers". `MonkeyPatch.context()` for mocks. Unit + integration (LocalStack) + class structural tests. Data tests cover the full data lifecycle.
 
+## Solution order and change discipline (ponytail)
+
+Lazy about the solution, never about reading. Adapted from [ponytail](https://github.com/DietrichGebert/ponytail) (MIT).
+
+1. **Before editing, list every place the change reaches**: callers, tests, fixtures, config, exports. Finish all of them; a small diff in the wrong place is a second bug.
+1. **Take the first option that fully works**: skip what wasn't asked for (name it in one line) → reuse something already in the repo → the standard library or platform → an existing dependency → the minimum new code. Never add a dependency for a few lines.
+1. **Bug fixes: grep every caller first**, then fix the root cause once in shared code, not one guard per caller.
+1. **Deletion beats addition. No "for later" code**: no unrequested options, flags, hooks or parameters.
+1. **Moved or merged code keeps its validation and error handling.**
+1. **End every reply with one line** saying what was skipped or left unchecked.
+
+**Project rules override minimalism.** Pydantic models everywhere (never "keep the platform's raw dict"), no `.get()`, no hardcoded or default values on required data, no singletons in Lambdas or reused multi-tenant instances, and the full quality gates (prek, mypy strict, the checkers below, tests through callers) always apply. Minimalism decides *how much* to build, never whether those rules hold.
+
 ## Wiring the gates — shipped ≠ enforced (check this ON EVERY INVOCATION)
 
 Installing this skill ships its checkers under `checkers/`, but it does **NOT** wire them
@@ -134,8 +147,8 @@ Full TYPE_CHECKING semantics + Protocol typing + generics → `references/type-h
 # Dict merging
 enriched = item | {"source_info": info}
 
-# Set ops on dict keys
-all_keys = entity["keys"].keys() | entity.get("alt_keys", {}).keys()
+# Set ops on model fields (no .get(): an optional field is modelled as such)
+all_keys = entity.keys.keys() | entity.alt_keys.keys()
 
 # Walrus where it improves readability
 if (result := await get_data()) is not None:

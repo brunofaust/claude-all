@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 AGENTS_DIR = Path(__file__).resolve().parent.parent / "src" / "claude_all" / "agents"
-CURRENT_MODELS = {"claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5", "claude-fable-5-1"}
+CURRENT_MODELS = {"claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5", "claude-fable-5-2"}
 MODEL_LINE = re.compile(r"^model:\s*(\S+)\s*$", re.MULTILINE)
 
 

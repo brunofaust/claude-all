@@ -59,7 +59,7 @@ agents/hooks/skills inside whatever project adopted them.
 loading triggers and caller obligations; descriptions select resources, and bodies
 hold their procedures. Standalone snippets retain global constraints. Both hosts
 use the same snippets and ownership tags, including when `AGENTS.md` symlinks to
-`CLAUDE.md`. The catalog test caps rendered instructions at 14,500 UTF-8 bytes;
+`CLAUDE.md`. The catalog test caps rendered instructions at 15,500 UTF-8 bytes;
 the shared-file test covers personal/foreign content, symlinks and repeat installs.
 This is a deterministic file-size budget, not a tokenizer-specific token limit.
 
