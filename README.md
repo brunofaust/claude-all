@@ -132,12 +132,12 @@ Subagents Claude Code delegates to for specific jobs. Haiku 5.5 for mechanical w
 | --- | --- | --- |
 | [`code-quality`](src/claude_all/agents/generic/code-quality/agent.md) | haiku | Runs all available linters and reports the results. |
 | [`bug-hunter`](src/claude_all/agents/generic/bug-hunter/agent.md) | sonnet | Hunts for real bugs in a given part of the code — not style. |
-| [`diff-weakening-auditor`](src/claude_all/agents/generic/diff-weakening-auditor.md) | sonnet | Checks a diff for changes that make gates pass by loosening them (deleted asserts, new skips, baseline growth). |
+| [`diff-weakening-auditor`](src/claude_all/agents/generic/diff-weakening-auditor/agent.md) | sonnet | Checks a diff for changes that make gates pass by loosening them (deleted asserts, new skips, baseline growth). |
 | [`lint-fixer`](src/claude_all/agents/generic/lint-fixer/agent.md) | sonnet | Fixes lint/type errors that `code-quality` found. |
 | [`git-committer`](src/claude_all/agents/generic/git-committer/agent.md) | haiku | Stages, commits, and optionally pushes your changes. |
 | [`git-runner`](src/claude_all/agents/generic/git-runner/agent.md) | haiku | Reads git log, diff, status, blame. |
-| [`log-filter`](src/claude_all/agents/generic/log-filter.md) | haiku | Filters and summarizes logs you already have. |
-| [`docs-updater`](src/claude_all/agents/generic/docs-updater.md) | sonnet | Updates README/CLAUDE.md after a code change. |
+| [`log-filter`](src/claude_all/agents/generic/log-filter/agent.md) | haiku | Filters and summarizes logs you already have. |
+| [`docs-updater`](src/claude_all/agents/generic/docs-updater/agent.md) | sonnet | Updates README/CLAUDE.md after a code change. |
 | [`docker-runner`](src/claude_all/agents/generic/docker-runner/agent.md) | haiku | Builds, runs, and inspects Docker containers. |
 | [`docker-log-inspector`](src/claude_all/agents/generic/docker-log-inspector/agent.md) | haiku | Reads container logs and diagnoses a crash. |
 | [`frontend-builder`](src/claude_all/agents/generic/frontend-builder/agent.md) | haiku | Runs your frontend build and reports the result. |
@@ -148,8 +148,8 @@ Subagents Claude Code delegates to for specific jobs. Haiku 5.5 for mechanical w
 | [`git-audit`](src/claude_all/agents/generic/git-audit/agent.md) | haiku | Reports which branches and worktrees are safe to remove. |
 | [`git-cleanup`](src/claude_all/agents/generic/git-cleanup/agent.md) | haiku | Cleans up branches and worktrees at the end of a session. |
 | [`repo-cleaner`](src/claude_all/agents/generic/repo-cleaner/agent.md) | haiku | Removes build artifacts, caches, and empty folders. |
-| [`env-audit`](src/claude_all/agents/generic/env-audit.md) | haiku | Checks whether a deployed environment is behind the code. |
-| [`env-sync`](src/claude_all/agents/generic/env-sync.md) | sonnet | Brings a dev/staging environment up to date, with your approval. |
+| [`env-audit`](src/claude_all/agents/generic/env-audit/agent.md) | haiku | Checks whether a deployed environment is behind the code. |
+| [`env-sync`](src/claude_all/agents/generic/env-sync/agent.md) | sonnet | Brings a dev/staging environment up to date, with your approval. |
 | [`code-review-graph-analyst`](src/claude_all/agents/generic/code-review-graph-analyst/agent.md) | haiku | Risk-scores diffs, finds dead code, hub/bridge nodes, surprise-scoring, knowledge gaps via the code-review-graph MCP server. |
 
 ### AWS
@@ -185,7 +185,7 @@ Subagents Claude Code delegates to for specific jobs. Haiku 5.5 for mechanical w
 
 | Agent | Model | What it does |
 | --- | --- | --- |
-| [`python-refactorer`](src/claude_all/agents/python/python-refactorer.md) | sonnet | Proposes modern-Python refactors — doesn't apply them. |
+| [`python-refactorer`](src/claude_all/agents/python/python-refactorer/agent.md) | sonnet | Proposes modern-Python refactors — doesn't apply them. |
 | [`python-deps`](src/claude_all/agents/python/python-deps/agent.md) | haiku | Installs, updates, and locks Python dependencies. |
 | [`migration-reviewer`](src/claude_all/agents/python/migration-reviewer/agent.md) | sonnet | Reviews an Alembic migration for safety. |
 | [`python-module-migrator`](src/claude_all/agents/python/python-module-migrator/agent.md) | haiku | Moves a Python module and fixes every import. |
@@ -202,11 +202,11 @@ Subagents Claude Code delegates to for specific jobs. Haiku 5.5 for mechanical w
 
 | Agent | Model | What it does |
 | --- | --- | --- |
-| [`debugger`](src/claude_all/agents/support/debugger.md) | sonnet | Finds the root cause of a bug or failing test. |
+| [`debugger`](src/claude_all/agents/support/debugger/agent.md) | sonnet | Finds the root cause of a bug or failing test. |
 | [`incident-responder`](src/claude_all/agents/support/incident-responder/agent.md) | sonnet | Investigates a production incident across services. |
 | [`test-runner`](src/claude_all/agents/support/test-runner/agent.md) | haiku | Runs your test suite and reports results. |
 | [`friction-analyzer`](src/claude_all/agents/support/friction-analyzer/agent.md) | sonnet | Reads a session transcript and proposes a fix for what went wrong. |
-| [`lessons-extractor`](src/claude_all/agents/support/lessons-extractor.md) | sonnet | Reads merged PRs and proposes guardrails for recurring bugs. |
+| [`lessons-extractor`](src/claude_all/agents/support/lessons-extractor/agent.md) | sonnet | Reads merged PRs and proposes guardrails for recurring bugs. |
 
 ## Skills
 

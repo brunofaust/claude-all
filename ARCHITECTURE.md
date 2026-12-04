@@ -23,7 +23,7 @@ agents/hooks/skills inside whatever project adopted them.
 | Path | What it holds |
 | --- | --- |
 | `src/claude_all/cli.py` | The entire installer: resource discovery (`discover`), dependency-closure resolution (`resolve_closure`/`load_requires`), transparent Claude/Codex artifact installation (`install_item`), generated Codex TOML agents (`render_codex_agent`), `CLAUDE.md`/`AGENTS.md` snippet injection, Claude `settings.json` and Codex `hooks.json` wiring, an interactive curses TUI (`TuiState`, `tui_select`), and an `--uninstall` path that reverses recorded artifacts via a local state file. |
-| `src/claude_all/agents/<category>/` | Agent definitions, one per subagent, grouped into `aws/`, `databases/`, `generic/`, `python/`, `support/`, `web/`. A bare agent is a flat `<name>.md`; an agent that ships companion files (a `claude_md.md` snippet and/or a `hook.py`/`hook.json`) is a folder `<name>/agent.md` with those companions alongside it. |
+| `src/claude_all/agents/<category>/` | Agent definitions, one per subagent, grouped into `aws/`, `databases/`, `generic/`, `python/`, `support/`, `web/`. Every agent is a folder `<name>/agent.md`; companion files (a `claude_md.md` snippet, `hook.py`/`hook.json`, `claude-all.json`) sit alongside it. |
 | `src/claude_all/skills/<category>/<name>/SKILL.md` | Skill definitions, invoked via the Skill tool, grouped into `aws/`, `frontend/`, `generic/`, `python/`, `web/`. |
 | `src/claude_all/hooks/` | Standalone hook scripts not tied to a specific agent/skill — safety guards and reminders (destructive-command blocking, secret-leak blocking, style guards, worktree isolation, etc.), wired via the manifest at `src/claude_all/hooks/hooks.json`. |
 | `src/claude_all/instructions/<name>/claude_md.md` | Standalone rules injected straight into `~/.claude/CLAUDE.md` with no agent/skill attached (e.g. routing broad search to the `Explore` agent, bash-safety rules, commit cadence). |
@@ -43,7 +43,7 @@ agents/hooks/skills inside whatever project adopted them.
 
 ## How the pieces relate
 
-**Discovery.** `discover()` in `cli.py` walks `src/claude_all/{agents,skills,hooks,instructions,mcps,tools,plugins}` and builds an `Item` per resource, inferring its kind from which subtree it's in and its shape (flat file vs. folder with a companion file). This is the single source of truth the CLI, the TUI, and the prek gates all read from — nothing is hand-registered elsewhere.
+**Discovery.** `discover()` in `cli.py` walks `src/claude_all/{agents,skills,hooks,instructions,mcps,tools,plugins}` and builds an `Item` per resource, inferring its kind from which subtree it's in and its main file (`agent.md`, `SKILL.md`, …). This is the single source of truth the CLI, the TUI, and the prek gates all read from — nothing is hand-registered elsewhere.
 
 **Installing.** Running `claude-all` opens an interactive picker (or, non-interactively, `claude-all --all --user|--project <filters>`) and detects the locally available Claude and Codex CLIs. Every invocation content-fingerprints the Claude-authored agent sources and, when they changed, rebuilds generated Codex agent TOML under the single installer-owned cache at `~/.claude-all/codex/agents/`. Only selected agents are linked from that cache into Codex's standard locations, including project-local installs. Claude artifacts use `.claude`, while Codex receives linked `.codex/agents/*.toml`, direct `.agents/skills` links, `AGENTS.md` blocks, and `.codex/hooks.json` entries. The Claude Markdown agent remains the source of truth; its model alias is mapped to a Codex model only in the generated TOML. `--rebuild` performs only the agent-cache check and rebuild; it does not relink or otherwise change Codex-visible files. MCPs use their native CLI registration and tools are installed once because they are machine-wide. A full `--uninstall` also removes the managed cache after the last recorded install, without changing hand-authored configuration.
 
@@ -81,7 +81,7 @@ explicitly; they do not require Claude or Codex executables on the runner.
 
 ## Conventions a contributor must respect
 
-- **Where a new resource goes.** Bare agent → `src/claude_all/agents/<category>/<name>.md`. Agent with companions → folder `src/claude_all/agents/<category>/<name>/agent.md`. Skill → `src/claude_all/skills/<category>/<name>/SKILL.md`. Standalone `CLAUDE.md`-only rule with no agent/skill attached → `src/claude_all/instructions/<name>/claude_md.md`.
+- **Where a new resource goes.** Agent → folder `src/claude_all/agents/<category>/<name>/agent.md`. Skill → `src/claude_all/skills/<category>/<name>/SKILL.md`. Standalone `CLAUDE.md`-only rule with no agent/skill attached → `src/claude_all/instructions/<name>/claude_md.md`.
 - **README is gated, not just requested.** `check-md-links` fails the build if a new resource has no matching README row — adding a resource without updating `README.md` does not pass CI.
 - **Generic placeholders only** in skill/agent/instruction body copy — no real project, company, or ticket-prefix names (`CLAUDE.md` gives the approved placeholder table); enforced by `banned-project-names`.
 - **Conventional Commits** on every commit (`commitizen`, commit-msg stage) — `type(scope): summary`, feeding `python-semantic-release`'s version bump.

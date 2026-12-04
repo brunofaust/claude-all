@@ -913,27 +913,14 @@ def discover(filters: list[str]) -> list[Item]:
 
     agent_root = REPO_ROOT / "agents"
     if agent_root.exists():
-        for p in sorted(agent_root.rglob("*.md")):
-            # CLAUDE.md snippets (flat `<name>.claude_md.md` or folder `claude_md.md`)
-            # are companions injected alongside their agent, NOT standalone agents.
-            if p.name.endswith(".claude_md.md") or p.name == "claude_md.md":
-                continue
-            rel = p.relative_to(REPO_ROOT)
-            parts = rel.parts
-            # Two layouts (hybrid): a flat `agents/<category>/<name>.md`, or a folder
-            # `agents/<category>/<name>/agent.md` (used when the agent ships companions —
-            # claude_md.md / hook.py — so they group in one directory).
-            if p.name == "agent.md":
-                name = p.parent.name
-            elif len(parts) == 3:
-                name = p.stem
-            else:
-                continue  # stray nested .md (e.g. a reference) — not an agent
+        # Every agent is a folder `agents/<category>/<name>/agent.md`, its companions
+        # (claude_md.md, hook.*, claude-all.json) beside it.
+        for p in sorted(agent_root.glob("*/*/agent.md")):
             items.append(
                 Item(
                     kind="agents",
-                    subcategory=parts[1],
-                    name=name,
+                    subcategory=p.parent.parent.name,
+                    name=p.parent.name,
                     src=p,
                 )
             )
@@ -1076,8 +1063,6 @@ def annotate_installed(items: list[Item]) -> None:
 
 
 def resource_config_path(item: Item) -> Path:
-    if item.kind == "agents" and item.src.name != "agent.md":
-        return item.src.parent / f"{item.name}.claude-all.json"
     return item.src.parent / "claude-all.json"
 
 
@@ -1435,16 +1420,9 @@ def install_tool(item: Item) -> str:
 
 
 def hook_files(item: Item) -> tuple[Path, Path] | None:
-    if item.kind == "agents" and item.src.name != "agent.md":
-        # Flat agent: companions are prefixed siblings `<name>.hook.{py,json}`.
-        base = item.src.parent
-        json_path = base / f"{item.name}.hook.json"
-        py_path = base / f"{item.name}.hook.py"
-    else:
-        # Folder agent (`<name>/agent.md`) / SKILL.md / plugin.json / mcp.json parent.
-        base = item.src.parent
-        json_path = base / "hook.json"
-        py_path = base / "hook.py"
+    base = item.src.parent
+    json_path = base / "hook.json"
+    py_path = base / "hook.py"
     if json_path.exists() and py_path.exists():
         return json_path, py_path
     return None
@@ -1584,12 +1562,7 @@ def inject_hook(item: Item, scope: str) -> str | None:
 
 
 def claude_md_snippet_path(item: Item) -> Path | None:
-    if item.kind == "agents" and item.src.name != "agent.md":
-        # Flat agent: companion is a prefixed sibling `<name>.claude_md.md`.
-        candidate = item.src.with_name(f"{item.name}.claude_md.md")
-    else:
-        # Folder agent (`<name>/agent.md`) / skill / plugin / mcp: `claude_md.md` in the dir.
-        candidate = item.src.parent / "claude_md.md"
+    candidate = item.src.parent / "claude_md.md"
     return candidate if candidate.exists() else None
 
 

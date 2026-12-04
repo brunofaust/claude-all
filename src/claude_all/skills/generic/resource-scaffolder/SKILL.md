@@ -46,8 +46,8 @@ Write into the repo's own `.claude/` (these are what session-history mining usua
 
 ## claude-all layout (target = `claude-all`)
 
-Follow this repo's `CLAUDE.md` exactly: pick the category folder (`generic`/`python`/`aws`/…); flat vs
-folder agent; `claude_md.md` naming; add the README table row (§1.x agent / §2.x skill / §3 hook); use
+Follow this repo's `CLAUDE.md` exactly: pick the category folder (`generic`/`python`/`aws`/…); agents are always
+folders (`<name>/agent.md`); `claude_md.md` naming; add the README table row (§1.x agent / §2.x skill / §3 hook); use
 only the approved generic placeholders. Then `./claude-all --all --user <name>` to activate.
 
 ## Conventions to honour (both targets)

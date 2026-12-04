@@ -123,9 +123,8 @@ across every parallel PR. Release notes are generated from commit/PR history ins
 | Path                                                     | Purpose                                                                                                                       |
 | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `src/claude_all/cli.py`                                 | CLI installer — discovers and installs agents/skills/hooks; console script `claude-all`                                       |
-| `src/claude_all/agents/<category>/<name>.md`           | Flat agent definition (no companions) — dispatched by the router                                                              |
-| `src/claude_all/agents/<category>/<name>/agent.md`     | Folder agent (ships companions) — `agent.md` + `claude_md.md` and/or `hook.py`/`hook.json` grouped in one dir                  |
-| `src/claude_all/agents/<category>/<name>.claude_md.md` | Companion snippet injected into Claude `CLAUDE.md` and Codex `AGENTS.md` on install (folder agents put it at `<name>/claude_md.md`) |
+| `src/claude_all/agents/<category>/<name>/agent.md`     | Agent definition — every agent is a folder; companions (`claude_md.md`, `hook.py`/`hook.json`, `claude-all.json`) sit beside `agent.md` |
+| `src/claude_all/agents/<category>/<name>/claude_md.md` | Companion snippet injected into Claude `CLAUDE.md` and Codex `AGENTS.md` on install |
 | `src/claude_all/skills/<category>/<name>/SKILL.md`     | Skill definitions (invoked via Skill tool)                                                                                    |
 | `src/claude_all/instructions/<name>/claude_md.md`      | Standalone Claude `CLAUDE.md` and Codex `AGENTS.md` snippet (no agent/skill to install — e.g. dispatch rules for built-in agents like `Explore`) |
 | `src/claude_all/hooks/`                                 | Standalone hook scripts — installable kind, wired per the `hooks/hooks.json` manifest                                          |
@@ -140,11 +139,9 @@ across every parallel PR. Release notes are generated from commit/PR history ins
 
 **Agent:**
 
-1. Bare agent → flat file `src/claude_all/agents/<category>/<name>.md`. Agent that ships
-   companions → folder `src/claude_all/agents/<category>/<name>/agent.md` (keep `agent.md` +
-   its `claude_md.md` / `hook.*` together)
-1. Optionally add a `claude_md.md` snippet — flat: `<name>.claude_md.md` beside the
-   `.md`; folder: `<name>/claude_md.md` beside `agent.md`
+1. Create the folder `src/claude_all/agents/<category>/<name>/agent.md` — always a folder, even
+   with no companions (`tests/test_agent_models.py` rejects a flat `<name>.md`)
+1. Optionally add `claude_md.md`, `hook.py` + `hook.json` and `claude-all.json` beside `agent.md`
 1. Run `claude-all --all --user <name>` to activate
 1. **Update `README.md`** — add a row to the relevant agent table (§ 1.x)
 
@@ -158,8 +155,7 @@ across every parallel PR. Release notes are generated from commit/PR history ins
 ## Authoring companion hooks (reminder vs guard)
 
 A skill or agent may ship a `hook.py` + `hook.json` beside its main file
-(`SKILL.md` / folder-agent `agent.md`; a flat agent uses prefixed siblings
-`<name>.hook.{py,json}`). On install the script is symlinked into
+(`SKILL.md` / `agent.md`). On install the script is symlinked into
 `.claude/hooks/` for Claude and into Codex's hook configuration when supported.
 The hosts have different hook input/output contracts, so a Codex hook must use an
 adapter rather than assuming Claude hook output is portable. There are **two archetypes** —
@@ -381,7 +377,7 @@ When `claude-all --all --user <agent>` runs, it looks for a
 `<agent>.claude_md.md` file next to the agent's `.md` file and injects its
 content as a tagged block. Reinstalling is idempotent — the block is replaced.
 
-Agent `claude_md.md` naming: flat `src/claude_all/agents/<category>/<name>.claude_md.md`, or folder `src/claude_all/agents/<category>/<name>/claude_md.md` (beside `agent.md`)
+Agent `claude_md.md` naming: `src/claude_all/agents/<category>/<name>/claude_md.md` (beside `agent.md`)
 Skill/tool `claude_md.md` naming: inside the resource's directory.
 Standalone snippet naming: `src/claude_all/instructions/<name>/claude_md.md` — a resource
 whose ONLY effect is injecting that block (no agent/skill/hook to install). Use it
@@ -394,7 +390,7 @@ pulls the resource in. The `check-requires` prek hook enforces this.
 ### Rules
 
 - To add dispatch table rows or anti-patterns for an agent, create or update
-    its `<name>.claude_md.md` — never edit injected blocks by hand.
+    its `<name>/claude_md.md` — never edit injected blocks by hand.
 - Only edit a host instruction file directly if the user explicitly asks to make
     a one-off personal change that does not belong in any agent or skill.
 - Do not edit files outside this repo's tree (e.g. `~/.claude/`, `~/.codex/`, other project

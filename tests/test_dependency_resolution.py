@@ -117,11 +117,12 @@ class TestLoadRequires:
         item = make_item("skills", "n", tmp_path / "SKILL.md")
         assert load_requires(item) == [], label
 
-    def test_flat_agent_uses_prefixed_sibling(self, tmp_path: Path) -> None:
-        src = tmp_path / "my-agent.md"
+    def test_agent_manifest_sits_beside_agent_md(self, tmp_path: Path) -> None:
+        src = tmp_path / "my-agent" / "agent.md"
+        src.parent.mkdir()
         src.write_text("# a\n")
         item = make_item("agents", "my-agent", src)
-        assert resource_config_path(item).name == "my-agent.claude-all.json"
+        assert resource_config_path(item) == src.parent / "claude-all.json"
 
 
 class TestPruneScopeGuard:
