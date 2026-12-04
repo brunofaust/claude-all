@@ -52,6 +52,8 @@ only the approved generic placeholders. Then `./claude-all --all --user <name>` 
 
 ## Conventions to honour (both targets)
 
+- **Calm wording.** Plain-case imperatives; current Claude models over-trigger on shouted
+  must/never/always/important. Description ≤ 1,024 chars, no XML tags; SKILL.md under 500 lines.
 - **Description = router fuel.** Be explicit about WHEN to trigger AND when not; list real phrasings.
 - **Model strategy** (agents) — write the full ID in `model:` (`tests/test_agent_models.py` enforces
   it): `claude-haiku-5-5` = mechanical read/run/report; `claude-sonnet-5-5` = judgment (review, debug,

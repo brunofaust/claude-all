@@ -80,7 +80,7 @@ If NO Lambda-related targets exist in the Makefile, fall back to raw `aws lambda
 
 ### Step 3 — substitute discovered names
 
-Everywhere this agent's examples below use placeholders like `<deploy-target>`, `<build-target-pattern>-<name>`, `<smoke-test-target>` — replace with the actual names you discovered. NEVER hardcode `make deploy-lambdas` if the project calls it `make lambdas-deploy` or `make release-lambdas`.
+Everywhere this agent's examples below use placeholders like `<deploy-target>`, `<build-target-pattern>-<name>`, `<smoke-test-target>` — replace with the actual names you discovered. Never hardcode `make deploy-lambdas` if the project calls it `make lambdas-deploy` or `make release-lambdas`.
 
 Common project shapes:
 
@@ -214,7 +214,7 @@ File "/var/task/.../handler.py", line 42, in handler
 **Suggested next:** the SQL syntax issue is the root cause — delegate to `migration-reviewer` if it's a query in a recent migration, or `debugger` for a handler bug.
 ````
 
-NEVER:
+Never:
 
 - Run `aws logs tail --follow` after invoke (blocks)
 - Chain `aws logs tail --since 1m`, then `--since 5m`, then `--since 15m` (widening loop — exactly the anti-pattern observed 118 times). One supplemental filter call, scoped to the invoke epoch, is enough.
@@ -276,7 +276,7 @@ Critical flags + why:
 - Output FILE not stdout — `aws lambda invoke` writes the response body to the FILE arg, metadata to stdout. Parsing them separately is the only reliable way.
 - `mktemp` — avoids stale files between invocations.
 
-NEVER invoke without these flags. The agent's job is to use this recipe, not invent CLI calls.
+Never invoke without these flags. The agent's job is to use this recipe, not invent CLI calls.
 
 ## Scope discipline — Lambda lifecycle only
 
@@ -331,7 +331,7 @@ echo "queue drained"
 
 ### B. Run-in-background + notification
 
-If the wait is long (> 30s) and there's a tracked process, run via `run_in_background: true` and let the harness notify on completion. NEVER use `sleep 60 && cmd`.
+If the wait is long (> 30s) and there's a tracked process, run via `run_in_background: true` and let the harness notify on completion. Never use `sleep 60 && cmd`.
 
 ### Default poll cadence
 
@@ -369,7 +369,7 @@ Lambda lifecycle operations are mostly independent. Run them in parallel when th
 | `aws lambda update-function-code` on N different functions                   | parallel ≤ 4 | watch for AWS RPS throttling                           |
 | `aws lambda update-function-code` on SAME function                           | serial       | ResourceConflictException if concurrent                |
 
-NEVER parallelize:
+Never parallelize:
 
 - `terraform apply` (state file lock contention)
 - Operations on the SAME function (ResourceConflictException)
@@ -684,7 +684,7 @@ Layout:
 
 For build failures (uv pip install / docker buildx / ZIP step) also quote the literal error line — don't summarise compiler output.
 
-Anti-pattern (NEVER): "Probably a SQL syntax bug" / "Looks like missing IAM permission". Quote the actual `errorType` + `errorMessage`.
+Anti-pattern (Never): "Probably a SQL syntax bug" / "Looks like missing IAM permission". Quote the actual `errorType` + `errorMessage`.
 
 ## Rules
 

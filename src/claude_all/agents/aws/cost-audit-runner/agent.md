@@ -22,8 +22,8 @@ never mutate anything.
 
 ## Hard safety rules (non-negotiable)
 
-- **READ-ONLY.** Only `describe-*`, `list-*`, `get-*` (metadata) calls. NEVER run any
-  `create/update/delete/put/disable/detach/release/terminate/modify/stop` verb. NEVER
+- **READ-ONLY.** Only `describe-*`, `list-*`, `get-*` (metadata) calls. Never run any
+  `create/update/delete/put/disable/detach/release/terminate/modify/stop` verb. Never
   `secretsmanager get-secret-value` (metadata only: `list-secrets`, `describe-secret`).
 - **Never execute fix_commands.** You emit them as strings. The user runs them after review.
 - Delegate the actual cost-explorer spend query to the `cost-explorer` agent if the caller also wants

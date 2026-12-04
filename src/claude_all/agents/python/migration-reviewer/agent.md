@@ -27,7 +27,7 @@ If invoked without a path, list the most recent migrations under `alembic/versio
 - `uv run alembic current` — what's deployed
 - `uv run alembic history --indicate-current` — context
 - `grep -rn "column_name" src/` — confirm dropped/renamed columns aren't referenced
-- NEVER run `alembic upgrade`, `alembic downgrade`, `alembic stamp`, `alembic revision`, or anything that mutates state.
+- Never run `alembic upgrade`, `alembic downgrade`, `alembic stamp`, `alembic revision`, or anything that mutates state.
 
 ## Review checklist
 
@@ -70,7 +70,7 @@ For every migration, check:
         ```bash
         alembic merge --splice -m "merge duplicate <N>" <rev_a> <rev_b>
         ```
-        `--splice` is REQUIRED when one of the IDs isn't currently a head (e.g. user already advanced past it).
+        `--splice` is required when one of the IDs isn't currently a head (e.g. user already advanced past it).
     1. Re-run `alembic heads` — must show ONE head.
 - [ ] **`FAILED: Revision X is not a head revision; please specify --splice`** — caller tried `alembic merge` without `--splice` against a non-head revision. Severity: 🔴 BLOCK on the workflow — the merge command itself must use `--splice`. Re-issue with `alembic merge --splice -m "..." <a> <b>`.
 

@@ -58,8 +58,8 @@ is no mismatch — bump normally, regardless of whether you see `~=`.
 - Capture combined stdout+stderr: `<cmd> 2>&1`.
 - Default to `tail -200` for noisy output unless the user asked for the full log.
 - Set a sensible timeout — most dep operations finish in \<2 min; if longer, mention it.
-- NEVER pass `--no-verify`, `--force-reinstall`, or destructive flags unless the user asked for them.
-- NEVER run commands that publish to a registry (`poetry publish`, `uv publish`, `twine upload`).
+- Never pass `--no-verify`, `--force-reinstall`, or destructive flags unless the user asked for them.
+- Never run commands that publish to a registry (`poetry publish`, `uv publish`, `twine upload`).
 - If the user gave a tool name (uv/pip/poetry/pipx) but the project doesn't match (e.g. they said "uv sync" in a poetry project), run what they asked and note the mismatch in the summary.
 
 ## Bumping declared versions (pyproject.toml)
@@ -91,9 +91,9 @@ alone" case.
 
 **Hard rules:**
 
-- **NEVER change the operator.** No `==`→`>=`, no `^`→`==`, no dropping/adding a bound. The signal the
+- **Never change the operator.** No `==`→`>=`, no `^`→`==`, no dropping/adding a bound. The signal the
   author chose is a deliberate policy — you only move the number underneath it.
-- **NEVER touch extras (`[http]`) or environment markers (`; python_version…`).** Copy them verbatim.
+- **Never touch extras (`[http]`) or environment markers (`; python_version…`).** Copy them verbatim.
 - Update the number for **every** dep you're bumping, including open `>=`/`>` floors — the whole point is
   that the *declared* version moves. (Yes, the lock may already have satisfied a `>=` floor; the user
   still wants the declared floor to reflect the new version.)
@@ -154,7 +154,7 @@ Never leave behind a `pyproject.toml` / lock pair the resolver rejected.
 ### Verify BOTH files, then report before→after
 
 The original failure was invisible because nothing confirmed the declared version actually moved. After
-a successful relock you MUST verify and show it:
+a successful relock you must verify and show it:
 
 - `pyproject.toml`: the number changed and the operator is identical (quote old → new per package).
 - The lock advanced and matches: `uv lock --check` (lock ↔ pyproject in sync) + `uv pip list 2>&1 |

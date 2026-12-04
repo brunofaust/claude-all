@@ -114,7 +114,7 @@ Recommended deploy order:
 
 ## Rules
 
-- NEVER run `terraform apply`, `alembic upgrade`, or any write operation.
+- Never run `terraform apply`, `alembic upgrade`, or any write operation.
 - If DB is unreachable for migration check, note it — don't fail the whole audit.
 - If `aws` credentials are not active, report the error and stop.
 - Stale = Lambda LastModified is before the most recent commit touching its source directory.

@@ -88,7 +88,7 @@ Layout:
     <verbatim if from Lambda>
 ```
 
-Anti-pattern (NEVER):
+Anti-pattern (Never):
 
 - ❌ "Looks like a permissions issue" / "Probably a timeout"
 - ❌ "ECS task role missing ssm:GetParameter" ← paraphrase; destroyed the resource ARN and exact operation context
@@ -145,9 +145,9 @@ Variants:
 - "wait for SUCCEEDED only" (treat FAILED as still a stopping condition that ends the wait but reports FAILED)
 - "wait + report final": after the loop ends, call `describe-execution` on the most recent one and return the standard failure report block
 
-NEVER use raw `sleep N && cmd` outside this controlled loop — the harness blocks it. The until-loop with a `sleep $INTERVAL_S` inside the body is fine.
+Never use raw `sleep N && cmd` outside this controlled loop — the harness blocks it. The until-loop with a `sleep $INTERVAL_S` inside the body is fine.
 
-After the wait, ALWAYS return a summary: how many executions ran, how many succeeded/failed, the failed ones' VERBATIM cause blocks.
+After the wait, always return a summary: how many executions ran, how many succeeded/failed, the failed ones' VERBATIM cause blocks.
 
 ## Map state — fan-out failure tracing
 

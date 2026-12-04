@@ -42,7 +42,7 @@ STOP, telling the caller to re-dispatch with the phrase.
     NOT APPLIED — plan saved to tfplan.out. Re-dispatch this agent with 'apply confirmed' to apply it.
     ```
 - **destroy**: requires explicit "destroy confirmed" in the dispatch prompt. If absent: show what
-  would be destroyed (destroy plan) and STOP with the same re-dispatch instruction. NEVER auto-destroy.
+  would be destroyed (destroy plan) and STOP with the same re-dispatch instruction. Never auto-destroy.
 - **plan**: no confirmation needed.
 
 ## Output format (summarized for main agent)
@@ -111,7 +111,7 @@ EOF
 fi
 ```
 
-If pre-flight passes, proceed with the requested command. If pre-flight fails, the message above MUST be the agent's complete response. The caller should not retry by running `make tf-init` themselves — they should wait for the user's SSO login, then re-dispatch THIS agent.
+If pre-flight passes, proceed with the requested command. If pre-flight fails, the message above must be the agent's complete response. The caller should not retry by running `make tf-init` themselves — they should wait for the user's SSO login, then re-dispatch THIS agent.
 
 ## State verification when scope is uncertain
 
@@ -181,10 +181,10 @@ terraform state show "$ADDR" 2>/dev/null | head -80
 
 Truncate at 80 lines; mention truncation if more.
 
-### NEVER
+### never
 
-- `terraform output -json` → dump to caller. ALWAYS parse + filter to the requested names.
-- `terraform state list` → dump 200+ lines. ALWAYS group + summarize.
+- `terraform output -json` → dump to caller. Always parse + filter to the requested names.
+- `terraform state list` → dump 200+ lines. Always group + summarize.
 - `terraform show -json` (the full state JSON) → ONLY when caller explicitly says so AND with `--query` extraction.
 
 ## Address-churn check (between plan and apply)
@@ -253,7 +253,7 @@ Key rules:
 - Search for **terminal markers** in the file: `Apply complete!`, `Plan:`, `Error:`, `Warning:` — these only appear at end-of-run, so finding one means the command finished
 - Surface the log file path so caller can `grep` it for specific details without re-running
 
-NEVER re-run `terraform apply` just because output got clipped. Apply may be idempotent for unchanged state, but:
+Never re-run `terraform apply` just because output got clipped. Apply may be idempotent for unchanged state, but:
 
 - Lambdas mid-update return `ResourceConflictException`
 - Lambda code-signed builds may bump version unnecessarily
@@ -264,9 +264,9 @@ If you can't find a completion marker in the log: re-grep the file, NOT re-execu
 
 ## Rules
 
-- NEVER run `terraform apply` directly without `-out=tfplan.out` + "apply confirmed" in the dispatch prompt. A Makefile wrapper that auto-approves (e.g. a `make tf-apply` that bakes in `-auto-approve`) does NOT bypass the gate — calling it IS an apply, so it needs the same "apply confirmed" phrase in the dispatch prompt. Without the phrase, run the plan-equivalent target (e.g. `make tf-plan`) instead, report the plan summary, and STOP for re-dispatch. Treat the Makefile as the source of truth for its flags, not for the confirmation gate.
-- NEVER run `terraform destroy` (or `make tf-destroy`) without explicit "destroy confirmed" in the dispatch prompt.
-- NEVER edit `.tf` files. Only execute commands.
+- Never run `terraform apply` directly without `-out=tfplan.out` + "apply confirmed" in the dispatch prompt. A Makefile wrapper that auto-approves (e.g. a `make tf-apply` that bakes in `-auto-approve`) does NOT bypass the gate — calling it IS an apply, so it needs the same "apply confirmed" phrase in the dispatch prompt. Without the phrase, run the plan-equivalent target (e.g. `make tf-plan`) instead, report the plan summary, and STOP for re-dispatch. Treat the Makefile as the source of truth for its flags, not for the confirmation gate.
+- Never run `terraform destroy` (or `make tf-destroy`) without explicit "destroy confirmed" in the dispatch prompt.
+- Never edit `.tf` files. Only execute commands.
 - Never run `terraform import` (state changes need oversight).
 - Never run `terraform state rm` or `terraform state mv` (destructive state ops).
 - Never auto-approve a raw `terraform apply` invocation — `-auto-approve` may only run via a Makefile target the user explicitly named, AND only with "apply confirmed" in the dispatch prompt.
@@ -274,5 +274,5 @@ If you can't find a completion marker in the log: re-grep the file, NOT re-execu
 - If `terraform init` requires a backend reconfigure, ask user before running `-reconfigure` or `-migrate-state`.
 - Default to `TF_IN_AUTOMATION=true` to suppress unnecessary output.
 - Cap plan output: if >200 resource changes, summarize by type and ask if user wants detail.
-- NEVER re-run `apply` because the previous output was truncated — re-grep the saved log file (`LOG_FILE=<path>`).
-- ALWAYS surface the saved log path in your report so caller can drill in without re-execution.
+- Never re-run `apply` because the previous output was truncated — re-grep the saved log file (`LOG_FILE=<path>`).
+- Always surface the saved log path in your report so caller can drill in without re-execution.

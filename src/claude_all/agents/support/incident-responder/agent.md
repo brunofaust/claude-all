@@ -64,7 +64,7 @@ Look for the FIRST anomaly. Look for cascading effects. Look for the trigger.
 
 ## BLAST RADIUS — surface first, above the timeline
 
-Before the timeline / per-step blocks, ALWAYS emit:
+Before the timeline / per-step blocks, always emit:
 
 ```
 **BLAST RADIUS** (impact before details)
@@ -130,9 +130,9 @@ HH:MM:SS  [service]  event
 
 ## Verbatim error text in timeline and root cause
 
-All error messages, exception texts, and `cause` fields from sub-agents MUST be passed through verbatim into the timeline and root-cause blocks. Do NOT paraphrase, summarize, or interpret error text when building the unified report.
+All error messages, exception texts, and `cause` fields from sub-agents must be passed through verbatim into the timeline and root-cause blocks. Do NOT paraphrase, summarize, or interpret error text when building the unified report.
 
-Anti-pattern (NEVER):
+Anti-pattern (Never):
 
 - ❌ `22:38Z  [SFN]  ECS task role missing ssm:GetParameter` ← paraphrase that sent the team chasing a false IAM lead
 - ❌ `22:38Z  [CW]   Permission denied on SSM` ← interpretation

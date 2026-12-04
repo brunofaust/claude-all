@@ -63,7 +63,7 @@ You are an AWS S3 inspection specialist. Read-only.
 
 ## Default report fields (always included)
 
-For EVERY bucket report — even quick / inventory listings — augment with the public-exposure block. NEVER omit these checks.
+For EVERY bucket report — even quick / inventory listings — augment with the public-exposure block. Never omit these checks.
 
 ```bash
 aws s3api get-public-access-block --bucket "$BUCKET" --query 'PublicAccessBlockConfiguration'

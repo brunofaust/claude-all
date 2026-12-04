@@ -293,7 +293,7 @@ ______________________________________________________________________
     | Lambda → public internet       | NAT GW required       | n/a                        | n/a                    |
     | Lambda outside VPC             | nothing               | not applicable             | not applicable         |
 
-    **Rule:** Default to Lambda OUTSIDE the VPC. If it MUST be in a VPC (e.g.
+    **Rule:** Default to Lambda OUTSIDE the VPC. If it must be in a VPC (e.g.
     talking to RDS in a private subnet), add S3 + DynamoDB Gateway endpoints
     (free) plus Interface endpoints for any high-traffic AWS service (Secrets
     Manager, KMS, SQS, SNS) — cheaper than NAT once traffic > ~10 GB/month.

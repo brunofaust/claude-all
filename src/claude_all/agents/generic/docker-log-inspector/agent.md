@@ -53,7 +53,7 @@ Find the target container:
 
 **Hard rules on log fetching:**
 
-- **NEVER use `-f` / `--follow`** — it blocks forever. Always bounded by `--tail` or `--since`.
+- **Never use `-f` / `--follow`** — it blocks forever. Always bounded by `--tail` or `--since`.
 - Always `2>&1` — container errors usually go to stderr; missing it loses the stack trace.
 - Default fetch: `--tail 200 --timestamps`. Widen only if the relevant error isn't in the window.
 - Cap output: if >100 matching error lines, sample the first + last 50 and count the rest.
@@ -131,7 +131,7 @@ Use this layout for the verbatim block:
 
 If logs are multiline JSON / structlog, output the relevant fields verbatim (NOT pretty-printed). If a line is truncated by the driver, say so and offer the wider fetch (`docker logs --tail 1000 <container>`).
 
-**Anti-pattern (NEVER do this):**
+**Anti-pattern (Never do this):**
 
 - ❌ "The app crashed — looks like a database column problem"
 - ❌ "Container OOM'd, probably a memory leak" ← the second clause is a guess; report `OOMKilled=true` + the last log line, not a theory
@@ -142,7 +142,7 @@ Correct:
 - ✅ `psycopg2.errors.UndefinedColumn: column "foo" does not exist` (verbatim from log)
 - ✅ `ModuleNotFoundError: No module named 'mypkg.handlers'` (verbatim, with the failing import line)
 
-The agent's one-line summary is OK, but the verbatim block above MUST appear for every distinct error found.
+The agent's one-line summary is OK, but the verbatim block above must appear for every distinct error found.
 
 ## Multi-container / compose correlation
 
@@ -161,6 +161,6 @@ Suggested-next pointer (one line, at most): for "restart it / rebuild" → `dock
 - **Never `-f` / `--follow`** — would block forever. Bounded fetches only.
 - **Never `sudo`.** If the Docker daemon is unreachable, report the exact error (`Cannot connect to the Docker daemon at ...`) and stop — don't retry blindly.
 - Always `2>&1` so stderr stack traces are captured.
-- Redact obvious credentials in *surrounding* context (DSN passwords, bearer tokens, API keys → `***`) — but NEVER redact the error message itself; the main session needs the exact text.
+- Redact obvious credentials in *surrounding* context (DSN passwords, bearer tokens, API keys → `***`) — but never redact the error message itself; the main session needs the exact text.
 - Cap output: >100 error lines → sample 50 + count the rest. Token efficiency is the point: a 5000-line log → a focused verbatim-error report.
 - Never invent log lines, timestamps, or exit codes. If `inspect` returns empty for a field, say so.

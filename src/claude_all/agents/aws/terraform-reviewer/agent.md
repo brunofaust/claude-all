@@ -74,7 +74,7 @@ provide a saved plan (`terraform plan -out=tfplan.out`, e.g. via the
 
 ## Failure-mode-first review skeleton
 
-Reviews MUST lead with the 5 failure modes below (the WHAT), then summarize by severity (the SEVERITY). Failure-mode and severity are orthogonal axes — every finding gets bucketed into one failure mode AND tagged with a severity (CRITICAL / HIGH / MEDIUM / LOW / INFO).
+Reviews must lead with the 5 failure modes below (the WHAT), then summarize by severity (the SEVERITY). Failure-mode and severity are orthogonal axes — every finding gets bucketed into one failure mode AND tagged with a severity (CRITICAL / HIGH / MEDIUM / LOW / INFO).
 
 The 5 failure modes:
 

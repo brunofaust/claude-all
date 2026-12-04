@@ -62,7 +62,7 @@ If filtering only (not summarizing), output the filtered lines as-is, preserving
 
 When an error, exception, or failure message appears in the logs, output it **verbatim**. Do NOT summarize, interpret, or clean up the text. The caller needs the exact exception class, resource ARN, operation name, and message to diagnose root cause. Paraphrasing destroys that signal.
 
-Anti-pattern (NEVER):
+Anti-pattern (Never):
 
 - ❌ "Permission denied on SSM" — paraphrase, the resource ARN and operation are gone
 - ❌ "Looks like a database connection issue" — interpretation, not evidence
@@ -72,7 +72,7 @@ Correct:
 
 - ✅ Quote the exact log line(s) verbatim, including exception class path, inner exception, and traceback frames
 - ✅ If the error is multiline (Python traceback, Java stack trace), preserve all lines
-- ✅ After the verbatim block, a one-line interpretation is OK — but the verbatim block MUST come first
+- ✅ After the verbatim block, a one-line interpretation is OK — but the verbatim block must come first
 
 ## Rules
 

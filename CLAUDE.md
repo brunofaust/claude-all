@@ -272,6 +272,11 @@ project without exposing implementation details of any specific one.
 - **No project-specific AWS resource names** in examples (use the placeholders above)
 - If a skill was originally written for a specific project, strip all project
     specifics before committing it here
+- **Write for current Claude models** (`tests/test_skill_authoring_limits.py` enforces it):
+    plain-case imperatives, not shouted `MUST`/`NEVER`/`ALWAYS`/`IMPORTANT` (current models
+    over-trigger on aggressive wording — Anthropic's prompting best practices); `name` ≤ 64 chars
+    without `claude`/`anthropic`; `description` ≤ 1,024 chars with no XML tags; SKILL.md under
+    500 lines (move depth to `references/`). Severity labels like `CRITICAL`/`HIGH` are fine.
 
 ## prek.toml
 

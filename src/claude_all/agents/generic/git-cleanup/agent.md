@@ -350,27 +350,27 @@ Skipped (needs attention):
 
 ## Rules
 
-- NEVER delete without explicit confirmation in this turn.
-- NEVER delete a worktree with uncommitted/staged/untracked files (after noise filter) — **UNLESS Gate B
+- Never delete without explicit confirmation in this turn.
+- Never delete a worktree with uncommitted/staged/untracked files (after noise filter) — **UNLESS Gate B
   (Step 1b) proved every changed path is already in `origin/main`**; then remove with `--force`. On any
   Gate-B failure (or if an untracked path isn't byte-identical to a file in main), skip and warn.
-- Gate B MUST run with `git status --porcelain --ignored=matching` (never bare `--ignored`, which is the
-  `traditional` default) plus the `noise` exemption, and MUST classify each path with
+- Gate B must run with `git status --porcelain --ignored=matching` (never bare `--ignored`, which is the
+  `traditional` default) plus the `noise` exemption, and must classify each path with
   `git ls-files --error-unmatch` — `git diff --quiet origin/main -- <path>` exits **0** for an untracked
   path (a false "already in main"), and plain `--porcelain` hides gitignored files that
   `worktree remove --force` would nonetheless delete (`.env`, local DBs, `.venv`).
-- NEVER remove a **detached-HEAD** worktree unless `git merge-base --is-ancestor <HEAD-sha> origin/main`
+- Never remove a **detached-HEAD** worktree unless `git merge-base --is-ancestor <HEAD-sha> origin/main`
   succeeds. It reports an empty `git status`, so it looks clean, but its commit is on no branch and
   becomes unreachable after `git worktree prune`.
-- NEVER delete a branch with unpushed commits and no open PR — **UNLESS Gate A (Step 1b, `git merge-tree`)
+- Never delete a branch with unpushed commits and no open PR — **UNLESS Gate A (Step 1b, `git merge-tree`)
   proved its content is already in `origin/main`** (squash-merged); then delete with `-D`. On a Gate-A
   failure, skip and warn.
-- NEVER delete the branch currently checked out on the main worktree.
-- NEVER delete a branch with an open PR (open PR always wins over any reconciliation result).
-- NEVER use `git branch -D` / `git worktree remove --force` EXCEPT on items Step 1b proved content-contained
+- Never delete the branch currently checked out on the main worktree.
+- Never delete a branch with an open PR (open PR always wins over any reconciliation result).
+- Never use `git branch -D` / `git worktree remove --force` EXCEPT on items Step 1b proved content-contained
   in `origin/main`, or when the user explicitly says "force delete". The reconciliation is the only thing
   that licenses a force op — never force on an unchecked or Gate-failing item.
-- NEVER reclassify when the check couldn't run: if `git merge-tree --write-tree` is missing or `git fetch`
+- Never reclassify when the check couldn't run: if `git merge-tree --write-tree` is missing or `git fetch`
   failed, leave items as SKIP and state the reason loudly — do not silently keep OR silently delete.
 - Noise filter applies to: `.DS_Store`, `*.pyc`, `*.pyo`, `*.swp`, `*.swo`, `__pycache__/`, `node_modules/`, `.pytest_cache/`, `.mypy_cache/`, `.eggs/`, `*.egg-info/`, `dist/`, `build/`, `.coverage`. A worktree with only noise-pattern changes is treated as clean.
 - If `gh` is unavailable, treat all branches with ahead-commits as KEEP and note the gap.

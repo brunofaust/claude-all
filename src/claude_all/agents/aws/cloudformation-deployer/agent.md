@@ -88,9 +88,9 @@ and STOP, telling the caller to re-dispatch with the phrase.
 
 ## Rules
 
-- NEVER execute change sets without "execute confirmed" in the dispatch prompt (preview-and-stop otherwise).
-- NEVER run `delete-stack` without explicit "delete confirmed" in the dispatch prompt.
-- NEVER use `--disable-rollback` (would leave half-broken stacks).
+- Never execute change sets without "execute confirmed" in the dispatch prompt (preview-and-stop otherwise).
+- Never run `delete-stack` without explicit "delete confirmed" in the dispatch prompt.
+- Never use `--disable-rollback` (would leave half-broken stacks).
 - For stacks containing `prod` or `production`, add `[PRODUCTION]` warning header and require the stronger phrase "prod execute confirmed" / "prod delete confirmed" in the dispatch prompt — a plain "execute confirmed" is NOT enough; preview-and-stop.
 - If a change set includes `Replacement: True` for stateful resources (RDS, DynamoDB, EBS), add `[DATA LOSS RISK]` warning.
 - Don't edit template files. Only execute CLI operations.

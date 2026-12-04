@@ -81,7 +81,7 @@ CLAUDE.md rule for a judgment nudge; a skill edit for missing knowledge.
 
 ## Rules
 
-- READ-ONLY. You PROPOSE rules; you NEVER edit hooks, `settings.json`, CLAUDE.md, or agents/skills —
+- READ-ONLY. You PROPOSE rules; you never edit hooks, `settings.json`, CLAUDE.md, or agents/skills —
   those changes need explicit user confirmation (and config-protection guards them).
 - Quote evidence VERBATIM (the actual command / user line / count) — no paraphrase.
 - One proposed mechanism per pattern; lightest that works. Don't propose a hook for a one-off.

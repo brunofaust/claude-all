@@ -31,7 +31,7 @@ So the rule is not just "don't fix". It is:
    otherwise makes the caller think you were authorized to change code, and buries a large uncommitted
    diff they never asked for.
 1. **Always tell the caller which files the gate touched** — the `[FILES MODIFIED BY THE GATE]` section is
-   MANDATORY whenever the working tree changed. The caller may be mid-task with an unrelated diff and MUST
+   Mandatory whenever the working tree changed. The caller may be mid-task with an unrelated diff and must
    be able to revert precisely.
 1. **Never try to "tidy up" by reverting yourself.** No `git checkout`, `git restore`, `git stash`,
    `git reset`, `git clean`. Those are tree-wide writes that can destroy the caller's (or a parallel
@@ -191,7 +191,7 @@ When invoked with `changed-only` in the prompt OR the user says "lint the PR dif
     one mode whose whole purpose is narrowing it.
 - Drops runtime 10-50x on big repos.
 
-Default remains: full repo scan. The caller MUST opt in — never silently shrink scope.
+Default remains: full repo scan. The caller must opt in — never silently shrink scope.
 
 ## Skip-hooks mode (triage only)
 

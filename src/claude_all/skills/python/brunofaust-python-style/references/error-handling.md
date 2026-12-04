@@ -418,7 +418,7 @@ Non-negotiable design points:
   in the raising thread).
 - **Idempotent install + `uninstall()`.** Guard the claimed tool id so repeated installs (warm Lambda
   cold-starts, multiple entry points) are no-ops. Provide `uninstall()` that frees the tool id — tests
-  MUST free it or it leaks across cases (breaks under `pytest-xdist`).
+  Must free it or it leaks across cases (breaks under `pytest-xdist`).
 - **Install once per process entry point** (each handler's logging init; the ASGI/module-load path
   for an API that bypasses the standard wrapper; the ECS `__main__`).
 
