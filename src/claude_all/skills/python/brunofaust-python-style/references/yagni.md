@@ -35,7 +35,7 @@ limit, the upgrade trigger and a ticket, when the project has that convention.
 "no type conversions / keep values in the platform's form" (we validate into Pydantic models
 everywhere), "tests only for non-trivial logic" (our gates are stricter), and "challenge the
 request before building" (a green light means act). Pydantic, no `.get()`, no default or
-hardcoded values, no singletons in Lambdas or reused multi-tenant instances, and every quality
+hardcoded values, no singletons in multi-tenant instances like Lambdas, because a warm start can keep another tenant's data and leak it, and every quality
 gate always apply — minimalism governs how much you build, not whether those hold.
 
 ## Target shapes — start here, argue in writing before exceeding

@@ -29,7 +29,7 @@ accessibility. End every reply with one line on what was skipped or left uncheck
 **Project rules override minimalism**: runtime-validated schemas at every boundary (the frontend
 equivalent of Pydantic, e.g. zod — never trust a raw API payload), no silent fallbacks or
 hardcoded default values for required data, no module-level singletons holding per-user or
-per-tenant state, and every quality gate (tsc, eslint, tests, `prek.toml.example`) always apply.
+per-tenant state (a reused server instance can leak one tenant's data to another), and every quality gate (tsc, eslint, tests, `prek.toml.example`) always apply.
 
 ## Core principles
 

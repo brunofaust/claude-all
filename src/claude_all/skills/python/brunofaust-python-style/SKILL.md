@@ -32,7 +32,7 @@ Lazy about the solution, never about reading. Adapted from [ponytail](https://gi
 1. **Moved or merged code keeps its validation and error handling.**
 1. **End every reply with one line** saying what was skipped or left unchecked.
 
-**Project rules override minimalism.** Pydantic models everywhere (never "keep the platform's raw dict"), no `.get()`, no hardcoded or default values on required data, no singletons in Lambdas or reused multi-tenant instances, and the full quality gates (prek, mypy strict, the checkers below, tests through callers) always apply. Minimalism decides *how much* to build, never whether those rules hold.
+**Project rules override minimalism.** Pydantic models everywhere (never "keep the platform's raw dict"), no `.get()`, no hardcoded or default values on required data, no singletons in multi-tenant instances like Lambdas, because a warm start can keep another tenant's data and leak it, and the full quality gates (prek, mypy strict, the checkers below, tests through callers) always apply. Minimalism decides *how much* to build, never whether those rules hold.
 
 ## Wiring the gates — shipped ≠ enforced (check this ON EVERY INVOCATION)
 

@@ -3,25 +3,6 @@
 `claude-all` is the single installer command for both Claude Code and Codex.
 It detects the locally available host CLIs; it never installs either CLI.
 
-## Ponytail summary — don't over-engineer
-
-Adapted from [ponytail](https://github.com/DietrichGebert/ponytail) (MIT). Shipped globally as the
-`ponytail` instruction snippet; it applies to work on this repo too.
-
-- Lazy about the solution, never about reading. Before editing, list every place the change
-  reaches: callers, tests, fixtures, config, exports, README rows.
-- Take the first option that works: skip what wasn't asked (name it in one line), reuse what the
-  repo already has, then the standard library or platform, then an existing dependency, then the
-  minimum new code. Never add a dependency for a few lines.
-- Bug fix: grep every caller first, then fix the root cause once in shared code.
-- Deletion beats addition. No "for later" code. Moved or merged code keeps its validation and
-  error handling.
-- Never cut trust-boundary validation, data-loss handling, security or accessibility.
-- **Project rules override minimalism**: Pydantic models, no defaults on required values, no
-  `.get()`, no singletons in Lambdas or reused multi-tenant instances, and every quality gate
-  (prek, README coverage, tests) stay, however small the change.
-- End each reply with one line on what was skipped or left unchecked.
-
 ## Commands
 
 ```bash
