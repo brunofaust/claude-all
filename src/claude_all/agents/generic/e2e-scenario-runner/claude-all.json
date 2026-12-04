@@ -1,0 +1,9 @@
+{
+  "requires": [
+    "agents/cloudwatch-inspector",
+    "agents/dynamodb-inspector",
+    "agents/aws-lambda-deployer",
+    "agents/step-functions-tracer",
+    "agents/sqs-monitor"
+  ]
+}

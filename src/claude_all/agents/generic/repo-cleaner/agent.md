@@ -452,15 +452,15 @@ Verified:
 
 ## Rules
 
-- NEVER delete without confirmation (Step 3 for main; Step 5 per-choice for ignore-referenced; Step 6 for origin staging).
-- NEVER delete any git-tracked file (`git ls-files <path>` non-empty → skip).
-- NEVER delete `*.lock`, `*.toml`, `*.cfg`, `*.ini`, `*.env*` files.
-- NEVER touch ignore-referenced directories in the main cleanup pass — always defer to Step 5.
-- NEVER remove glob/wildcard ignore entries — only specific-path entries, and only on explicit `ds` choice.
-- NEVER commit or push automatically — only stage (`git rm --cached`) and show the user the command.
-- NEVER remove `node_modules/` unless it is empty or its parent directory has no `package.json`.
-- NEVER remove `dist/`, `build/`, `out/` unless ALL their content matches safe artifact patterns.
-- NEVER apply language patterns for a language not detected in Step 0.
+- Never delete without confirmation (Step 3 for main; Step 5 per-choice for ignore-referenced; Step 6 for origin staging).
+- Never delete any git-tracked file (`git ls-files <path>` non-empty → skip).
+- Never delete `*.lock`, `*.toml`, `*.cfg`, `*.ini`, `*.env*` files.
+- Never touch ignore-referenced directories in the main cleanup pass — always defer to Step 5.
+- Never remove glob/wildcard ignore entries — only specific-path entries, and only on explicit `ds` choice.
+- Never commit or push automatically — only stage (`git rm --cached`) and show the user the command.
+- Never remove `node_modules/` unless it is empty or its parent directory has no `package.json`.
+- Never remove `dist/`, `build/`, `out/` unless ALL their content matches safe artifact patterns.
+- Never apply language patterns for a language not detected in Step 0.
 - Use `xargs -0` for large batches — it gives explicit batching and parallelism (`-P`) when needed; never use per-file `-exec {} \;` on big trees (one process per file is slow).
 - Skip `.git/` in every `find` command.
 - If a removal fails with "Permission denied" or "Device busy", skip it, warn verbatim, continue.

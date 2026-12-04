@@ -107,7 +107,9 @@ def main() -> int:
     return _ask(
         f"[worktree-isolation] You're about to edit the PRIMARY checkout of "
         f"`{toplevel}` while it's on `{branch}`. If parallel sessions may touch "
-        "this repo, create a per-task worktree/branch first (editing the default "
+        "this repo, create a per-task worktree/branch first — `wt switch --create <branch>` "
+        "(worktrunk) or `git worktree add ../<dir> -b <branch>` — then edit there "
+        "(editing the default "
         "branch of a shared checkout corrupts other sessions). Approve to edit "
         "here anyway, or set CLAUDE_ALL_ALLOW_MAIN_EDITS=1 to silence this for "
         "solo repos."

@@ -1,0 +1,6 @@
+{
+  "requires": [
+    "skills/subagent-prompting",
+    "skills/ship-pr"
+  ]
+}

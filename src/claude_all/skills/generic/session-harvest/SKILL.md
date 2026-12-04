@@ -191,6 +191,27 @@ extended to all five types):
 
 Before proposing, check it doesn't already exist (`research-before-build`) — a duplicate is noise.
 
+### Attribute every block before proposing a fix
+
+A blocked or failed tool call has one of three owners, and the fix lives with the owner:
+
+| The message comes from… | How to tell | Fix belongs in… |
+| --- | --- | --- |
+| **The harness** (e.g. "File has not been read yet", "requires approval", "too complex to verify") | no hook in any repo prints that text | an instruction, a reminder hook, or a settings allowlist — a hook cannot change the harness |
+| **A project-local hook** | `grep -rn "<message text>"` hits the project's own `.claude/hooks/` | a bug or change in that project |
+| **A shared installed hook** | the grep hits the shared tooling repo | the shared repo |
+
+- **Grep the message text and read the hook's source before judging it.** Do not claim a block
+  message "lacks a remedy" from the transcript alone; open the hook and quote its message.
+- **Reproduce the top item** with one minimal command before ranking it. The dominant trigger is
+  often narrower than the message suggests (one input shape, such as a heredoc body with an
+  apostrophe).
+- **Count each blocked call once.** A block followed by its retries is one event, not several.
+- **Dedupe against the remote default branch** (`git fetch` then compare with `origin/main`), not
+  a local clone that may be many commits behind.
+- **State the denominator.** Give counted errors as a share of all tool calls in the window, so
+  the estimate reads as "fewer retries" and not as a cost claim it cannot support.
+
 ______________________________________________________________________
 
 ## Estimating % improvement (transparent, evidence-bound)
@@ -273,3 +294,5 @@ ______________________________________________________________________
 | Proposing a heavy skill/agent for a one-off | carrying cost > benefit | only recurring patterns earn a resource |
 | Auto-creating hooks/settings from the backlog | changes behaviour silently | propose; confirm before creating |
 | Proposing a resource that already exists | duplicate noise | `research-before-build` first |
+| Blaming a hook for a harness message, or the wrong repo's hook | the fix lands where it cannot work | grep the message text; read the owning hook's source |
+| A backlog of only message tweaks | the point is new or changed resources | each top pattern names a resource to create or change, or says why none fits |

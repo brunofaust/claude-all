@@ -91,7 +91,7 @@ Record, per gate: **wired & blocking / wired but advisory / absent**, across com
 session-time guards (the `.claude/hooks/` stack — see `hook-authoring`). A boundary with no gate is the
 highest-leverage fix.
 
-### Phase 1 — Measure each dimension (count-only, NEVER fix)
+### Phase 1 — Measure each dimension (count-only, never fix)
 
 For every dimension, run the stack's measure command in **statistics / count mode** (`--statistics`,
 `--max-warnings`, `| wc -l`, coverage totals). Capture the number + one example, not a 400-line dump.

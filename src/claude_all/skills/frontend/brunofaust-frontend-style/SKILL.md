@@ -16,6 +16,21 @@ requirement — no speculative abstraction, no prop-drilling ceremony, no wrappe
 → [`brunofaust-python-style`'s `yagni.md`](../../python/brunofaust-python-style/references/yagni.md)
 (the principle is language-agnostic; the target shapes there translate directly to components).
 
+**Solution order (from [ponytail](https://github.com/DietrichGebert/ponytail), MIT).** Before
+editing, list every place the change reaches: callers, tests, fixtures, config, exports. Then take
+the first option that fully works: skip what wasn't asked (name it in one line) → reuse a house
+component, hook or pattern already in the repo (a house component beats a native widget) → the
+platform/browser or framework → an installed dependency → the minimum new code. Never add a
+package for a few lines. Bug fixes: grep every caller and fix the root cause once in the shared
+component or hook. Deletion beats addition; no "for later" props or variants; moved code keeps its
+validation, error and loading states. Never cut validation at trust boundaries, security or
+accessibility. End every reply with one line on what was skipped or left unchecked.
+
+**Project rules override minimalism**: runtime-validated schemas at every boundary (the frontend
+equivalent of Pydantic, e.g. zod — never trust a raw API payload), no silent fallbacks or
+hardcoded default values for required data, no module-level singletons holding per-user or
+per-tenant state (a reused server instance can leak one tenant's data to another), and every quality gate (tsc, eslint, tests, `prek.toml.example`) always apply.
+
 ## Core principles
 
 1. **`useEffect` is for syncing with an EXTERNAL system** — not derived state, not

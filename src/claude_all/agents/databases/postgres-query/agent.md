@@ -127,7 +127,7 @@ Index-suggestion heuristics:
 - `ILIKE '%...%'` / full-text → suggest `pg_trgm` GIN index, not plain btree.
 - JOIN on FK column with no index on the FK side → btree on the FK column.
 
-Always prefix DDL suggestions with `CREATE INDEX CONCURRENTLY` (non-blocking) — never bare `CREATE INDEX`. NEVER execute the suggestion; this agent is read-only.
+Always prefix DDL suggestions with `CREATE INDEX CONCURRENTLY` (non-blocking) — never bare `CREATE INDEX`. Never execute the suggestion; this agent is read-only.
 
 ## Rules
 

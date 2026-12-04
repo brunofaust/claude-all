@@ -23,7 +23,7 @@ This opens an interactive picker — choose items, then install them user-wide o
 Injected instructions are compact model-facing triggers and safety constraints.
 Resource descriptions guide selection; detailed procedures stay in the agent or
 skill and load when needed. Tests cap the full rendered instruction catalog at
-14,500 bytes, including ownership markers. Reinstalling replaces managed blocks
+15,500 bytes, including ownership markers. Reinstalling replaces managed blocks
 while preserving personal content and existing `AGENTS.md` → `CLAUDE.md` symlinks.
 
 Claude Code artifacts are the source of truth: agent models, skill names, hook events,
@@ -132,12 +132,12 @@ Subagents Claude Code delegates to for specific jobs. Haiku 5.5 for mechanical w
 | --- | --- | --- |
 | [`code-quality`](src/claude_all/agents/generic/code-quality/agent.md) | haiku | Runs all available linters and reports the results. |
 | [`bug-hunter`](src/claude_all/agents/generic/bug-hunter/agent.md) | sonnet | Hunts for real bugs in a given part of the code — not style. |
-| [`diff-weakening-auditor`](src/claude_all/agents/generic/diff-weakening-auditor.md) | sonnet | Checks a diff for changes that make gates pass by loosening them (deleted asserts, new skips, baseline growth). |
+| [`diff-weakening-auditor`](src/claude_all/agents/generic/diff-weakening-auditor/agent.md) | sonnet | Checks a diff for changes that make gates pass by loosening them (deleted asserts, new skips, baseline growth). |
 | [`lint-fixer`](src/claude_all/agents/generic/lint-fixer/agent.md) | sonnet | Fixes lint/type errors that `code-quality` found. |
 | [`git-committer`](src/claude_all/agents/generic/git-committer/agent.md) | haiku | Stages, commits, and optionally pushes your changes. |
 | [`git-runner`](src/claude_all/agents/generic/git-runner/agent.md) | haiku | Reads git log, diff, status, blame. |
-| [`log-filter`](src/claude_all/agents/generic/log-filter.md) | haiku | Filters and summarizes logs you already have. |
-| [`docs-updater`](src/claude_all/agents/generic/docs-updater.md) | sonnet | Updates README/CLAUDE.md after a code change. |
+| [`log-filter`](src/claude_all/agents/generic/log-filter/agent.md) | haiku | Filters and summarizes logs you already have. |
+| [`docs-updater`](src/claude_all/agents/generic/docs-updater/agent.md) | sonnet | Updates README/CLAUDE.md after a code change. |
 | [`docker-runner`](src/claude_all/agents/generic/docker-runner/agent.md) | haiku | Builds, runs, and inspects Docker containers. |
 | [`docker-log-inspector`](src/claude_all/agents/generic/docker-log-inspector/agent.md) | haiku | Reads container logs and diagnoses a crash. |
 | [`frontend-builder`](src/claude_all/agents/generic/frontend-builder/agent.md) | haiku | Runs your frontend build and reports the result. |
@@ -148,8 +148,8 @@ Subagents Claude Code delegates to for specific jobs. Haiku 5.5 for mechanical w
 | [`git-audit`](src/claude_all/agents/generic/git-audit/agent.md) | haiku | Reports which branches and worktrees are safe to remove. |
 | [`git-cleanup`](src/claude_all/agents/generic/git-cleanup/agent.md) | haiku | Cleans up branches and worktrees at the end of a session. |
 | [`repo-cleaner`](src/claude_all/agents/generic/repo-cleaner/agent.md) | haiku | Removes build artifacts, caches, and empty folders. |
-| [`env-audit`](src/claude_all/agents/generic/env-audit.md) | haiku | Checks whether a deployed environment is behind the code. |
-| [`env-sync`](src/claude_all/agents/generic/env-sync.md) | sonnet | Brings a dev/staging environment up to date, with your approval. |
+| [`env-audit`](src/claude_all/agents/generic/env-audit/agent.md) | haiku | Checks whether a deployed environment is behind the code. |
+| [`env-sync`](src/claude_all/agents/generic/env-sync/agent.md) | sonnet | Brings a dev/staging environment up to date, with your approval. |
 | [`code-review-graph-analyst`](src/claude_all/agents/generic/code-review-graph-analyst/agent.md) | haiku | Risk-scores diffs, finds dead code, hub/bridge nodes, surprise-scoring, knowledge gaps via the code-review-graph MCP server. |
 
 ### AWS
@@ -185,7 +185,7 @@ Subagents Claude Code delegates to for specific jobs. Haiku 5.5 for mechanical w
 
 | Agent | Model | What it does |
 | --- | --- | --- |
-| [`python-refactorer`](src/claude_all/agents/python/python-refactorer.md) | sonnet | Proposes modern-Python refactors — doesn't apply them. |
+| [`python-refactorer`](src/claude_all/agents/python/python-refactorer/agent.md) | sonnet | Proposes modern-Python refactors — doesn't apply them. |
 | [`python-deps`](src/claude_all/agents/python/python-deps/agent.md) | haiku | Installs, updates, and locks Python dependencies. |
 | [`migration-reviewer`](src/claude_all/agents/python/migration-reviewer/agent.md) | sonnet | Reviews an Alembic migration for safety. |
 | [`python-module-migrator`](src/claude_all/agents/python/python-module-migrator/agent.md) | haiku | Moves a Python module and fixes every import. |
@@ -202,11 +202,11 @@ Subagents Claude Code delegates to for specific jobs. Haiku 5.5 for mechanical w
 
 | Agent | Model | What it does |
 | --- | --- | --- |
-| [`debugger`](src/claude_all/agents/support/debugger.md) | sonnet | Finds the root cause of a bug or failing test. |
+| [`debugger`](src/claude_all/agents/support/debugger/agent.md) | sonnet | Finds the root cause of a bug or failing test. |
 | [`incident-responder`](src/claude_all/agents/support/incident-responder/agent.md) | sonnet | Investigates a production incident across services. |
 | [`test-runner`](src/claude_all/agents/support/test-runner/agent.md) | haiku | Runs your test suite and reports results. |
 | [`friction-analyzer`](src/claude_all/agents/support/friction-analyzer/agent.md) | sonnet | Reads a session transcript and proposes a fix for what went wrong. |
-| [`lessons-extractor`](src/claude_all/agents/support/lessons-extractor.md) | sonnet | Reads merged PRs and proposes guardrails for recurring bugs. |
+| [`lessons-extractor`](src/claude_all/agents/support/lessons-extractor/agent.md) | sonnet | Reads merged PRs and proposes guardrails for recurring bugs. |
 
 ## Skills
 
@@ -298,7 +298,7 @@ Scripts Claude Code runs automatically around tool calls — mostly quiet remind
 | [`secret-leak-guard.py`](src/claude_all/hooks/secret-leak-guard.py) | PreToolUse | Blocks a commit that would leak a credential. |
 | [`supply-chain-guard.py`](src/claude_all/hooks/supply-chain-guard.py) | PreToolUse | Flags risky package installs before they run. |
 | [`dev-server-tmux.py`](src/claude_all/hooks/dev-server-tmux.py) | PreToolUse | Blocks starting a dev server outside tmux. |
-| [`uv-run-guard.py`](src/claude_all/hooks/uv-run-guard.py) | PreToolUse | In a uv project, blocks running a `.venv` tool outside `uv run` (`pytest`, `.venv/bin/ruff`, `uvx mypy`, `python -m pytest`) and `pgrep -f`. |
+| [`uv-run-guard.py`](src/claude_all/hooks/uv-run-guard.py) | PreToolUse | In a uv project, blocks running a `.venv` tool outside `uv run` (`pytest`, `.venv/bin/ruff`, `uvx mypy`, `python -m pytest`), a bare `python`/`python3`, and `pgrep -f`. |
 | [`edited-files-accumulator.py`](src/claude_all/hooks/edited-files-accumulator.py) | PostToolUse | Tracks which files changed this turn. |
 | [`prek-stop-runner.py`](src/claude_all/hooks/prek-stop-runner.py) | Stop | Runs prek once per response instead of once per edit. |
 | [`suggest-compact.py`](src/claude_all/hooks/suggest-compact.py) | PreToolUse | Reminds you to run `/compact` when context is getting full. |
@@ -357,13 +357,14 @@ Standalone rules injected into `~/.claude/CLAUDE.md` — no agent or skill attac
 | [`worktree-isolation`](src/claude_all/instructions/worktree-isolation/claude_md.md) | Branch before editing a shared repo; never wipe another session's work. |
 | [`secrets-in-shell`](src/claude_all/instructions/secrets-in-shell/claude_md.md) | Fetch secrets at point of use; never print them to the transcript. |
 | [`commit-cadence`](src/claude_all/instructions/commit-cadence/claude_md.md) | Commit early and often, WIP commits included. |
+| [`ponytail`](src/claude_all/instructions/ponytail/claude_md.md) | Anti-over-engineering summary (solution order, deletion over addition, project rules win), adapted from [ponytail](https://github.com/DietrichGebert/ponytail) (MIT). |
 
 ## Model strategy
 
 - **Haiku** (`claude-haiku-5-5`) — mechanical work: read, run, report.
 - **Sonnet** (`claude-sonnet-5-5`) — judgment work: review, refactor, debug.
 - **Opus** (`claude-opus-5-5`) — reserved for the main session, not delegated to agents.
-- **Fable** (`claude-fable-5-1`) — not used by any shipped agent; costs more than Opus, so opt in per agent only when you need it.
+- **Fable** (`claude-fable-5-2`) — not used by any shipped agent; costs more than Opus, so opt in per agent only when you need it.
 
 ## Contributing back
 

@@ -1,6 +1,6 @@
 ---
 name: vercel-react-view-transitions
-description: "Use when adding page transitions, route-change or shared-element animations in React/Next.js with the View Transition API (<ViewTransition>)."
+description: "Use when adding page transitions, route-change or shared-element animations in React/Next.js with the View Transition API (the ViewTransition component)."
 license: MIT
 metadata:
   author: vercel

@@ -1,6 +1,13 @@
 {
   "requires": [
     "agents/code-quality",
-    "agents/test-runner"
+    "agents/test-runner",
+    "skills/brunofaust-python-style",
+    "agents/test-author",
+    "skills/alembic-migration",
+    "skills/seo",
+    "skills/web-design-guidelines",
+    "skills/aws-architecture",
+    "skills/aws-cost-optimization"
   ]
 }

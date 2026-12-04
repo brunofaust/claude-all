@@ -117,9 +117,9 @@ git worktree remove <path> [--force]
 
 ## Rules
 
-- NEVER delete without explicit confirmation from the user in this turn.
-- NEVER delete a branch that is the HEAD of an active worktree (remove the worktree first).
-- NEVER delete a branch with an open PR.
+- Never delete without explicit confirmation from the user in this turn.
+- Never delete a branch that is the HEAD of an active worktree (remove the worktree first).
+- Never delete a branch with an open PR.
 - Use `git branch -d` (safe) not `-D` (force) unless user says "force delete".
 - Before deleting remote branches, verify the remote still exists (not `[gone]` already).
 - Report counts before and after: "Deleted N branches. N remain."

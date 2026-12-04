@@ -1,5 +1,7 @@
 {
   "requires": [
-    "agents/test-runner"
+    "agents/test-runner",
+    "agents/e2e-scenario-runner",
+    "skills/self-rationalization-guard"
   ]
 }

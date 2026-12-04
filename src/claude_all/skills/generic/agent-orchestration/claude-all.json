@@ -1,0 +1,7 @@
+{
+  "requires": [
+    "skills/adversarial-verification",
+    "skills/wait-for-ready",
+    "skills/merge-main"
+  ]
+}

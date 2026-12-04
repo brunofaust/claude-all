@@ -50,7 +50,7 @@ sys.exit(0)
    real work, so scope patterns tightly and provide an explicit override (see below). Failing closed
    is the point.
 2. **Utility / reminder hook** — *adds a nudge or reaction* (a style reminder, a suggestion,
-   telemetry, auto-formatting trigger). It must **NEVER break a turn**: if the hook's *own* machinery
+   telemetry, auto-formatting trigger). It must **Never break a turn**: if the hook's *own* machinery
    fails (missing dep, bad parse, unset env var), **exit 0**. A reminder that crashes is worse than no
    reminder. Use exit `1` only for an intended non-blocking warning, never for an internal crash.
 

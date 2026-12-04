@@ -33,8 +33,8 @@ Package manager preference: `pnpm` if `pnpm-lock.yaml` exists, then `yarn` (`yar
 - Always `cd` into project root (dir with `package.json`).
 - Capture combined stdout+stderr: `<cmd> 2>&1 | tail -300`.
 - Timeout: 10 min default. Builds rarely exceed this; if user expects longer, mention.
-- NEVER pass `--watch` / `--dev` flags. These don't terminate.
-- NEVER run `npm publish`, `pnpm publish`, `yarn publish`.
+- Never pass `--watch` / `--dev` flags. These don't terminate.
+- Never run `npm publish`, `pnpm publish`, `yarn publish`.
 - If `node_modules/` doesn't exist, report and stop — suggest `npm install` first (don't auto-install).
 
 ## Output format
@@ -183,7 +183,7 @@ If a production build (`npm run build`, `next build`, `vite build`) ran with `NO
 Bundles will include React dev warnings + skip minification. Re-run with `NODE_ENV=production npm run build`.
 ```
 
-Production sites should NEVER ship development bundles.
+Production sites should never ship development bundles.
 
 ## Rules
 

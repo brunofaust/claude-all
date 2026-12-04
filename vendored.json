@@ -107,7 +107,7 @@
         "commit": "4ec6f84b61cd3c931046c3e6e398f3ae7de372f7"
       },
       "frontmatter_override": {
-        "description": "Use when adding page transitions, route-change or shared-element animations in React/Next.js with the View Transition API (<ViewTransition>)."
+        "description": "Use when adding page transitions, route-change or shared-element animations in React/Next.js with the View Transition API (the ViewTransition component)."
       }
     },
     {

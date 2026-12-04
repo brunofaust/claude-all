@@ -5,6 +5,7 @@
     "agents/docs-updater",
     "agents/git-committer",
     "skills/verification-loop",
-    "skills/code-review-discipline"
+    "skills/code-review-discipline",
+    "agents/code-quality"
   ]
 }

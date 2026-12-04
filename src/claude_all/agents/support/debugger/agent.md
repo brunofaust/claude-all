@@ -108,9 +108,9 @@ Prevent: <test/monitor/process to avoid recurrence>
 
 ## Evidence must be verbatim
 
-Every `Evidence:` field in the Investigation section MUST quote the actual error text verbatim — the exact exception class, message, resource ARN, line number, or log line. Never paraphrase.
+Every `Evidence:` field in the Investigation section must quote the actual error text verbatim — the exact exception class, message, resource ARN, line number, or log line. Never paraphrase.
 
-Anti-pattern (NEVER):
+Anti-pattern (Never):
 
 - ❌ `Evidence: IAM policy missing ssm:GetParameter` ← paraphrase; the actual error had the resource ARN that would have proven the policy was fine
 - ❌ `Evidence: database error on line 42` ← interpretation; what error? what query?

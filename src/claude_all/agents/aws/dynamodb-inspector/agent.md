@@ -81,7 +81,7 @@ Layout:
 - key: {"org_id": "TENANT#tenant-1", "ticket_key": "TICK-7"}
 ```
 
-Anti-pattern (NEVER): "looks like a permission issue" / "probably wrong key shape".
+Anti-pattern (Never): "looks like a permission issue" / "probably wrong key shape".
 Quote the actual AWS exception. The caller diagnoses; you report.
 
 Redact only DSN credentials in surrounding context. Never redact the AWS error message.
@@ -120,6 +120,6 @@ This lets the caller reason about cost/latency without re-running `describe-tabl
 - Never run: `put-item`, `update-item`, `delete-item`, `batch-write-item`, `transact-write-items`.
 - Never modify table: `update-table`, `delete-table`, `create-table`.
 - Never enable/disable streams or PITR.
-- Scan limits ALWAYS apply — cap at 100 items max even if user asks for more (warn and suggest export).
+- Scan limits always apply — cap at 100 items max even if user asks for more (warn and suggest export).
 - For tables with `prod` or `production` in name, add `[PRODUCTION]` warning header.
 - Redact common sensitive attributes: `password`, `secret`, `token`, `api_key`, `auth`.

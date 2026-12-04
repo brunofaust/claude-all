@@ -25,7 +25,7 @@ def project(tmp_path: Path) -> Path:
     (tmp_path / "uv.lock").write_text("version = 1\n", encoding="utf-8")
     bin_dir = tmp_path / ".venv" / "bin"
     bin_dir.mkdir(parents=True)
-    for tool in ("pytest", "ruff"):
+    for tool in ("pytest", "ruff", "python"):
         (bin_dir / tool).write_text("#!/bin/sh\n", encoding="utf-8")
     (tmp_path / "src").mkdir()
     return tmp_path
@@ -54,6 +54,9 @@ def run_hook(command: str, cwd: Path) -> subprocess.CompletedProcess[str]:
         "FOO=1 nohup pytest",
         "rtk pytest -q",
         "pgrep -f myapp",
+        "python3 -c 'print(1)'",
+        "python script.py",
+        "python3 - <<'EOF'\nprint(1)\nEOF",
     ],
 )
 def test_blocks_lock_bypassing_commands(project: Path, command: str) -> None:
@@ -70,7 +73,7 @@ def test_blocks_lock_bypassing_commands(project: Path, command: str) -> None:
         "rtk uv run ruff check .",
         "echo pytest",
         "mypy src",
-        "python3 -c 'print(1)'",
+        "uv run python -c 'print(1)'",
         "pgrep -x myapp",
         "GUARD_OK=1 pytest -q",
         "pytest -q # guard:allow",

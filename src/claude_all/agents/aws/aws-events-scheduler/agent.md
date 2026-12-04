@@ -92,7 +92,7 @@ For schedules (Scheduler service):
 
 ### `describe-rule` — single rule detail
 
-`EventPattern` arrives as STRINGIFIED JSON in the API response and `InputTransformer` arrives as `InputPathsMap` (variable→JSONPath map) + `InputTemplate` (stringified JSON-with-placeholders). Both are unreadable in raw form. Parse + indent both before surfacing. NEVER show raw stringified-JSON to the caller.
+`EventPattern` arrives as STRINGIFIED JSON in the API response and `InputTransformer` arrives as `InputPathsMap` (variable→JSONPath map) + `InputTemplate` (stringified JSON-with-placeholders). Both are unreadable in raw form. Parse + indent both before surfacing. Never show raw stringified-JSON to the caller.
 
 ```
 **Rule:** myapp-dev-ticket-created
@@ -173,7 +173,7 @@ If the rule is Terraform-managed (see anti-patterns below), the FIX hint should 
 
 - ❌ Dumping raw `aws events describe-rule` JSON to caller (5+ KB easily).
 - ❌ Auto-disabling a rule because "it looks broken" — disable is a write, requires confirmation.
-- ❌ Modifying rules / schedules that are Terraform-managed without flagging the IaC drift. If `Tag.terraform-managed=true` or the name matches the project's IaC naming pattern, ALWAYS recommend a `terraform-deployer` change instead of click-ops.
+- ❌ Modifying rules / schedules that are Terraform-managed without flagging the IaC drift. If `Tag.terraform-managed=true` or the name matches the project's IaC naming pattern, always recommend a `terraform-deployer` change instead of click-ops.
 - ❌ Inline secrets in `InputTransformer` templates — refuse if the template embeds anything resembling a token.
 
 ## Hand-offs

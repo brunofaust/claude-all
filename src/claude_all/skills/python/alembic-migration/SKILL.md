@@ -48,7 +48,7 @@ Create Date: 2026-05-19 10:00:00
 
 ### New NOT NULL columns
 
-NEVER add a NOT NULL column without `server_default` — existing rows have
+Never add a NOT NULL column without `server_default` — existing rows have
 nothing to put there and the migration fails on tables with data.
 
 Pattern: two-migration backfill.
@@ -114,7 +114,7 @@ block is fine — see "ENUM ALTER inside autocommit block" below.
 
 ### Adding + dropping columns
 
-NEVER add and drop columns on the same table in the same migration. Two
+Never add and drop columns on the same table in the same migration. Two
 separate migrations. Acquires fewer + shorter locks, easier rollback.
 
 ### Renames
@@ -131,7 +131,7 @@ postgres only. Adding it is noise and obscures the actual ALTER TABLE.
 
 ## Query syntax (asyncpg)
 
-`= ANY(:param)` with a list, NEVER `IN :param`:
+`= ANY(:param)` with a list, never `IN :param`:
 
 ```python
 # YES
@@ -379,7 +379,7 @@ uv run alembic upgrade head --sql > /tmp/expected.sql
 # compare against current DB structure
 ```
 
-NEVER use `stamp` to "fix" a failed migration on a normal flow — debug the
+Never use `stamp` to "fix" a failed migration on a normal flow — debug the
 migration, downgrade properly, retry. Stamp is for genuine drift recovery
 (post-restore, post-manual-hotfix) only.
 

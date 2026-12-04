@@ -442,7 +442,7 @@ hooks = [{
 }]
 ```
 
-Read each allowlist entry as `(path suffix, name)` + a REQUIRED reason:
+Read each allowlist entry as `(path suffix, name)` + a required reason:
 
 | Flag | `(path suffix, name)` | Required reason (inline comment) |
 | --- | --- | --- |

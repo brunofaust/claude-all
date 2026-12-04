@@ -36,8 +36,8 @@ Prefer `pnpm` if `pnpm-lock.yaml` exists, then `yarn` (`yarn.lock`), else `npm`.
 - Pytest scope: if user named files/dirs/markers, pass them; else run everything.
 - Coverage: only run with coverage if user asked ("show coverage", "coverage report"). Default: no coverage (faster, less noise).
 - Capture combined stdout+stderr: `<cmd> 2>&1 | tail -300`.
-- NEVER pass `--lf`/`--ff` unless the user said "rerun last failures" / "failed first" OR you're in the TARGET-unset last-failed fallback (see "Targeted re-run recipe").
-- NEVER modify pytest.ini/pyproject.toml/jest.config.\* — read-only.
+- Never pass `--lf`/`--ff` unless the user said "rerun last failures" / "failed first" OR you're in the TARGET-unset last-failed fallback (see "Targeted re-run recipe").
+- Never modify pytest.ini/pyproject.toml/jest.config.\* — read-only.
 - Timeout: default 5 min. If user expects a long run (`-m slow`, e2e), allow longer and mention.
 
 ## Output format

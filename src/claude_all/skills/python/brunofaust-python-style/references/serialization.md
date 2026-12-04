@@ -2,7 +2,7 @@
 
 **Decision rule:** a model that looks right in memory can still change the bytes on
 the wire. When you replace a dict with a Pydantic model at a boundary, the
-serialized output MUST stay byte-identical — and you prove it with a round-trip
+serialized output must stay byte-identical — and you prove it with a round-trip
 test, not by reading the code.
 
 A "boundary" is anywhere the payload leaves the process: a Step Functions state

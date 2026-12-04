@@ -108,6 +108,11 @@ def segment_reasons(words: Sequence[str], venv_bin: Path | None) -> list[str]:
         tool, how = arguments[1], f"`{name} -m {arguments[1]}` bypasses uv;"
     if tool is not None and (venv_bin / tool).exists():
         return [f"{how} run the project's locked tool with `uv run {tool} ...`."]
+    if tool is None and PYTHON_NAME.match(name) and (venv_bin / "python").exists():
+        return [
+            f"bare `{name}` runs the system interpreter, not the project's locked one; "
+            f"use `uv run python ...` (same for `-c`, `-m` and heredoc scripts)."
+        ]
     return []
 
 

@@ -46,16 +46,18 @@ Write into the repo's own `.claude/` (these are what session-history mining usua
 
 ## claude-all layout (target = `claude-all`)
 
-Follow this repo's `CLAUDE.md` exactly: pick the category folder (`generic`/`python`/`aws`/…); flat vs
-folder agent; `claude_md.md` naming; add the README table row (§1.x agent / §2.x skill / §3 hook); use
+Follow this repo's `CLAUDE.md` exactly: pick the category folder (`generic`/`python`/`aws`/…); agents are always
+folders (`<name>/agent.md`); `claude_md.md` naming; add the README table row (§1.x agent / §2.x skill / §3 hook); use
 only the approved generic placeholders. Then `./claude-all --all --user <name>` to activate.
 
 ## Conventions to honour (both targets)
 
+- **Calm wording.** Plain-case imperatives; current Claude models over-trigger on shouted
+  must/never/always/important. Description ≤ 1,024 chars, no XML tags; SKILL.md under 500 lines.
 - **Description = router fuel.** Be explicit about WHEN to trigger AND when not; list real phrasings.
 - **Model strategy** (agents) — write the full ID in `model:` (`tests/test_agent_models.py` enforces
   it): `claude-haiku-5-5` = mechanical read/run/report; `claude-sonnet-5-5` = judgment (review, debug,
-  refactor); `claude-opus-5-5` = hard multi-step reasoning/design, used sparingly; `claude-fable-5-1` =
+  refactor); `claude-opus-5-5` = hard multi-step reasoning/design, used sparingly; `claude-fable-5-2` =
   only when explicitly requested — it costs more than Opus. Don't put judgment work on Haiku.
 - **Generic + public-safe** — no real project/company/domain/ARN/secret names; scrub evidence snippets.
 - **Hooks fail safe** — guards block deliberately; utilities never break a turn.

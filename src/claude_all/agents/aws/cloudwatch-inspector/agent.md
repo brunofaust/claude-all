@@ -91,7 +91,7 @@ Use this layout for the verbatim block:
 
 If the underlying log is multiline JSON / structlog, output the relevant fields verbatim (NOT pretty-printed). If the error message is truncated by CloudWatch, say so explicitly and offer the longer fetch (`aws logs get-log-events --log-group-name X --log-stream-name Y`).
 
-**Anti-pattern (NEVER do this):**
+**Anti-pattern (Never do this):**
 
 - ❌ "Database query failed — looks like a SQL syntax issue with named parameters"
 - ❌ "ECS task role missing ssm:GetParameter" ← paraphrase; destroyed the resource ARN and policy context
@@ -102,7 +102,7 @@ Correct:
 - ✅ `syntax error at or near ":"` (verbatim from log)
 - ✅ `An error occurred (AccessDeniedException) when calling the GetParameter operation: User: arn:aws:sts::123456789012:assumed-role/myapp-dev-worker/... is not authorized to perform: ssm:GetParameter on resource: arn:aws:ssm:us-east-1:123456789012:parameter/... because no identity-based policy allows the ssm:GetParameter action` (verbatim from log)
 
-The agent's summary is OK, but the verbatim block above MUST appear for every distinct error found.
+The agent's summary is OK, but the verbatim block above must appear for every distinct error found.
 
 ## Inline alarm correlation
 

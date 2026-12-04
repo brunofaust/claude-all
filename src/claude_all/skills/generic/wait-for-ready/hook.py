@@ -78,7 +78,10 @@ def main() -> int:
         f"[wait-for-ready] Detected {reason}. Fixed-delay waits stall the session and are flaky "
         "(too short → probe fails; too long → wasted wait). Use the `wait-for-ready` skill to poll "
         "the URL/container until it is actually healthy (with a timeout + interval) instead of a "
-        "fixed `sleep`. For a genuinely long wait, run it in the background rather than blocking. "
+        "fixed `sleep`, e.g. `timeout 120 bash -c 'until curl -fsS URL >/dev/null; do sleep 2; "
+        "done'` (a short sleep inside a bounded until-loop is the pattern; to wait on a process "
+        "use `pgrep -x NAME`, never `pgrep -f`). For a genuinely long wait, run it in the "
+        "background rather than blocking. "
         "Prefix the command with `CC_ALLOW_SLEEP=1 ` to bypass when a literal fixed sleep is "
         "truly intended."
     )
