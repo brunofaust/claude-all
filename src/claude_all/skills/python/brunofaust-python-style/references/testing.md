@@ -28,10 +28,70 @@ before authoring them.
 1. **Use descriptive test names** that explain behavior
 1. **Keep tests independent** and isolated
 1. **Use fixtures** for setup and teardown
-1. **Mock external dependencies** appropriately
+1. **Test through callers and public entry points; mock only external boundaries** (see below)
 1. **Parametrize tests** to reduce duplication
 1. **Test edge cases** and error conditions
 1. **Measure coverage** but focus on quality
+
+### Test behaviour through callers, not each helper
+
+Unit tests are a contract on behaviour, not a mirror of the call graph. A suite
+that maps one test file of cases onto every small helper grows with every
+refactor, breaks when internals move, and still misses bugs in how functions
+call each other. Industry evidence points the same way:
+
+- **Google** ("Test Behavior, Not Implementation", *Software Engineering at Google*
+  ch. 12): no 1:1 mapping between tests and internal methods. Drive public entry
+  points and assert on resulting state, not on interactions with mocks.
+- **Spotify** (Testing Honeycomb): most tests run the real internal call path
+  from a service's API down to real infrastructure boundaries; only external
+  boundaries are mocked, which removes mock-drift false positives.
+- **Testing Trophy** (Kent C. Dodds): tests mirror how callers use the code;
+  far less test code, more integration regressions caught.
+- **Meta** (predictive test selection): the dependency graph picks which
+  callers' tests a change affects. That works because callers' tests exercise
+  the code beneath them.
+
+Isolated tests still win for pure algorithms, parsers and math with no
+callers. Everywhere else:
+
+1. **Inline small single-use helpers** (YAGNI "called once → inline"): under
+   10 body lines with exactly one production caller, or under 5 lines with at
+   most 3 callers. Keep a helper only when it is a real test seam at an external
+   boundary, a shared contract (key builder, hash, guard), a type guard, or when
+   inlining would copy logic or make the caller hard to read.
+1. **At most 3 direct tests per non-entry function** (one with production
+   callers): the happy path plus the 2 edge cases that matter, folded into one
+   parametrized test where they share a shape. Entry points (handlers, routes,
+   public module APIs) carry the bulk of the cases.
+1. **Exempt from the cap:** regression tests that cite a ticket (`TICK-123`) and
+   security, tenant-isolation and redaction tests. Retiring one needs the
+   owner's explicit approval.
+1. **Keep boundaries and exact outputs when moving a test to the caller.**
+   The checks lost most often are exact truncation limits, a `None` cell's
+   rendering, a midnight cut-off and a month-end rollover. List what the old
+   test asserted and make sure a caller-level test asserts each one. Then flip
+   one comparison or boundary by hand in each rewritten block and confirm a
+   test fails.
+
+#### Removing tests: measure, don't judge
+
+Judging tests one by one, by a person or an LLM, removes about 1% and misses
+the real overlap. Pick removals mechanically instead:
+
+1. **Per-test coverage with branch arcs**:
+   `pytest --cov=src/myapp --cov-branch --cov-context=test`. On Python 3.14 set
+   `COVERAGE_CORE=ctrace`, because the default `sysmon` core drops repeat hits
+   per context and leaves many tests with empty coverage.
+1. **Joint redundancy, not pairwise.** Remove a test only if every arc it covers
+   stays covered by a test that is kept. Recount after each removal, because two
+   tests that share an arc cannot both go.
+1. **Mutation gate.** Mutate the functions the removed tests touched: flip
+   comparisons, `and` and `or`, constants and `return` values. Run the kept tests
+   first and the removed ones only for mutants that survive. Any mutant that only
+   a removed test kills brings that test back. Coverage shows a line ran;
+   mutation shows it was checked.
+1. **Hard keeps** (above) never enter the candidate set.
 
 ### Anti-patterns — what NOT to do
 
