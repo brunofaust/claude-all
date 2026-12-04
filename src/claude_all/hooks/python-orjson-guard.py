@@ -25,7 +25,10 @@ _ALLOW_RE: re.Pattern[str] = re.compile(r"#\s?guard:allow")
 
 _MESSAGE = (
     "stdlib `json` is banned by brunofaust-python-style — use `orjson.loads` / "
-    "`orjson.dumps`. (One serde/codec boundary may keep it: add `# guard:allow` "
+    "`orjson.dumps`. Replace `json.loads(s)` with `orjson.loads(s)` and `json.dumps(o)` with "
+    "`orjson.dumps(o).decode()` (orjson returns bytes; `indent=2` is "
+    "`option=orjson.OPT_INDENT_2`, `sort_keys=True` is `option=orjson.OPT_SORT_KEYS`). "
+    "(One serde/codec boundary may keep it: add `# guard:allow` "
     "or set CLAUDE_ALL_ALLOW_STDLIB_JSON=1.)"
 )
 

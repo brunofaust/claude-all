@@ -97,7 +97,8 @@ def main() -> int:
             return suggest(
                 f"[suggest-compact] Context is ~{occupancy:,} tokens (~{pct}% of the "
                 f"{TOKEN_THRESHOLD:,} threshold). Consider /compact now to avoid an abrupt "
-                "auto-compaction mid-task."
+                "auto-compaction mid-task. Until then, stop spawning new agents and keep "
+                "tool output short; commit and summarize the current state first."
             )
         return 0
 

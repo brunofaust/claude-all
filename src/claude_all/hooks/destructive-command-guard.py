@@ -99,7 +99,9 @@ BLOCK_PATTERNS: list[tuple[re.Pattern[str], str]] = [
         ),
         "git stash (removes changes from a shared working tree — another session's "
         "uncommitted work can be silently pulled out from under it; to revert-proof "
-        "an edit instead, copy the file to a scratchpad, edit there, then copy back)",
+        "an edit instead, copy the file to a scratchpad, edit there, then copy back; to "
+        "park work, commit it as WIP on a branch or move to a task worktree with "
+        "`wt switch --create <branch>` / `git worktree add`)",
     ),
     (
         re.compile(r"\bdocker\s+system\s+prune\b[^\n]*(--volumes|-a)"),
