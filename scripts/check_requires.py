@@ -27,10 +27,15 @@ def load_resource_keys() -> set[str]:
     return {state_key(it.kind, it.name) for it in discover([])}
 
 
-def find_violations(known: set[str]) -> list[str]:
+def find_violations(known: set[str], manifests: list[Path] | None = None) -> list[str]:
+    if manifests is None:
+        manifests = sorted((SRC / "claude_all").rglob("claude-all.json"))
     findings: list[str] = []
-    for manifest in sorted((SRC / "claude_all").rglob("claude-all.json")):
-        rel = manifest.relative_to(REPO_ROOT)
+    for manifest in manifests:
+        try:
+            rel = manifest.relative_to(REPO_ROOT)
+        except ValueError:
+            rel = manifest
         try:
             config = json.loads(manifest.read_text(encoding="utf-8"))
         except (json.JSONDecodeError, OSError) as exc:
@@ -52,13 +57,17 @@ def find_violations(known: set[str]) -> list[str]:
 
 
 def find_undeclared_instruction_refs(
-    known: set[str], instructions_dir: Path = INSTRUCTIONS_DIR
+    known: set[str],
+    instructions_dir: Path = INSTRUCTIONS_DIR,
+    snippets: list[Path] | None = None,
 ) -> list[str]:
     keys_by_name: dict[str, set[str]] = {}
     for key in known:
         keys_by_name.setdefault(key.split("/", 1)[1], set()).add(key)
     findings: list[str] = []
-    for snippet in sorted(instructions_dir.glob("*/claude_md.md")):
+    if snippets is None:
+        snippets = sorted(instructions_dir.glob("*/claude_md.md"))
+    for snippet in sorted(snippets):
         manifest = snippet.parent / "claude-all.json"
         declared: set[str] = set()
         if manifest.exists():
@@ -67,7 +76,10 @@ def find_undeclared_instruction_refs(
             except (json.JSONDecodeError, OSError, TypeError):
                 declared = set()
         own = f"instructions/{snippet.parent.name}"
-        rel = snippet.relative_to(instructions_dir.parent)
+        try:
+            rel = snippet.relative_to(instructions_dir.parent)
+        except ValueError:
+            rel = snippet
         for token in sorted(set(CODE_SPAN.findall(snippet.read_text(encoding="utf-8")))):
             candidates = keys_by_name.get(token, set()) - {own}
             if candidates and not candidates & declared:
@@ -78,10 +90,36 @@ def find_undeclared_instruction_refs(
     return findings
 
 
-def main() -> int:
-    """CLI entry point — print findings to stdout, exit 1 on any."""
+def main(manifests: list[Path] | None = None, snippets: list[Path] | None = None) -> int:
+    """CLI entry point: print findings, exit 1 on any, exit 2 on zero discovery."""
     known = load_resource_keys()
-    findings = find_violations(known) + find_undeclared_instruction_refs(known)
+
+    if manifests is None:
+        manifests = sorted((SRC / "claude_all").rglob("claude-all.json"))
+    if snippets is None:
+        snippets = sorted(INSTRUCTIONS_DIR.glob("*/claude_md.md"))
+
+    findings = find_violations(known, manifests=manifests) + find_undeclared_instruction_refs(
+        known, snippets=snippets
+    )
+
+    # Fail closed: any discovery path that matched nothing means the gate
+    # examined nothing and must never exit 0.
+    empty_patterns: list[str] = []
+    if not manifests:
+        empty_patterns.append(f"{SRC / 'claude_all'}/**/claude-all.json")
+    if not snippets:
+        empty_patterns.append(f"{INSTRUCTIONS_DIR}/*/claude_md.md")
+    if empty_patterns:
+        print(
+            "check_requires: zero discovery — matched nothing for: " + ", ".join(empty_patterns),
+            file=sys.stderr,
+        )
+        return 2
+
+    units = len(manifests) + len(snippets)
+    print(f"scanned={units} unit(s) inspected", file=sys.stderr)
+
     for finding in findings:
         print(finding)
     if findings:
