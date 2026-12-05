@@ -12,6 +12,8 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SPEC = importlib.util.spec_from_file_location(
     "check_requires", REPO_ROOT / "scripts" / "check_requires.py"
@@ -68,3 +70,49 @@ def test_shipped_instructions_declare_every_reference() -> None:
     known = check_requires.load_resource_keys()
 
     assert check_requires.find_undeclared_instruction_refs(known) == []
+
+
+def test_success_prints_scanned_count(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """A clean run reports `scanned=N` on stderr and exits 0."""
+
+    root = tmp_path / "repo"
+    (root / "claude_all" / "instructions" / "demo").mkdir(parents=True)
+    (root / "claude_all" / "instructions" / "demo" / "claude_md.md").write_text(
+        "plain snippet, no references\n", encoding="utf-8"
+    )
+
+    rc = check_requires.main(root=root)
+
+    assert rc == 0
+    assert "scanned=1" in capsys.readouterr().err
+
+
+def test_zero_discovery_exits_2(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """A root with no manifests or snippets fails closed with exit 2."""
+
+    root = tmp_path / "empty"
+
+    rc = check_requires.main(root=root)
+
+    assert rc == 2
+    err = capsys.readouterr().err
+    assert "zero units inspected" in err
+    assert "claude-all.json" in err
+    assert "claude_md.md" in err
+
+
+def test_genuine_failure_still_fails(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """A manifest requiring an unknown resource still exits 1 with the finding."""
+
+    root = tmp_path / "repo"
+    (root / "claude_all").mkdir(parents=True)
+    (root / "claude_all" / "claude-all.json").write_text(
+        json.dumps({"requires": ["skills/does-not-exist"]}), encoding="utf-8"
+    )
+
+    rc = check_requires.main(root=root)
+
+    assert rc == 1
+    out = capsys.readouterr().out
+    assert "skills/does-not-exist" in out
+    assert "no such resource" in out

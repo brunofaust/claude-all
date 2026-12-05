@@ -3,7 +3,7 @@
 
 Also checks that resources named by an instruction snippet are in its `requires`.
 Targets are resolved via the installer's own `discover()`, never re-derived here.
-Exit 0 = all resolve, 1 = dangling/malformed entry.
+Exit 0 = all resolve, 1 = dangling/malformed entry, 2 = zero units discovered.
 """
 
 from __future__ import annotations
@@ -27,10 +27,13 @@ def load_resource_keys() -> set[str]:
     return {state_key(it.kind, it.name) for it in discover([])}
 
 
-def find_violations(known: set[str]) -> list[str]:
+def find_violations(known: set[str], root: Path = SRC) -> list[str]:
     findings: list[str] = []
-    for manifest in sorted((SRC / "claude_all").rglob("claude-all.json")):
-        rel = manifest.relative_to(REPO_ROOT)
+    for manifest in sorted((root / "claude_all").rglob("claude-all.json")):
+        try:
+            rel = manifest.relative_to(REPO_ROOT)
+        except ValueError:
+            rel = manifest.relative_to(root)
         try:
             config = json.loads(manifest.read_text(encoding="utf-8"))
         except (json.JSONDecodeError, OSError) as exc:
@@ -78,10 +81,32 @@ def find_undeclared_instruction_refs(
     return findings
 
 
-def main() -> int:
-    """CLI entry point — print findings to stdout, exit 1 on any."""
+def main(root: Path | None = None) -> int:
+    """CLI entry — print findings, exit 1 on findings, 2 on zero discovery.
+
+    Args:
+        root: repo root to scan (defaults to SRC).
+    """
+    base = root or SRC
     known = load_resource_keys()
-    findings = find_violations(known) + find_undeclared_instruction_refs(known)
+    manifests = sorted((base / "claude_all").rglob("claude-all.json"))
+    snippets = sorted((base / "claude_all" / "instructions").glob("*/claude_md.md"))
+    total = len(manifests) + len(snippets)
+
+    if total == 0:
+        print(
+            "check_requires: zero units inspected — no `claude-all.json` manifests under "
+            f"{base / 'claude_all'} and no `*/claude_md.md` snippets under "
+            f"{base / 'claude_all' / 'instructions'}; nothing was examined",
+            file=sys.stderr,
+        )
+        return 2
+
+    print(f"scanned={total}", file=sys.stderr)
+
+    findings = find_violations(known, root=base) + find_undeclared_instruction_refs(
+        known, instructions_dir=base / "claude_all" / "instructions"
+    )
     for finding in findings:
         print(finding)
     if findings:
