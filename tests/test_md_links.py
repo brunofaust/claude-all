@@ -21,8 +21,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 from check_md_links import (
     CODE_SPAN,
     LINK,
+    BrokenLink,
+    UnlinkedResource,
+    build_report,
     check_links,
     is_vendored,
+    main,
+    render_human,
     strip_code_blocks,
 )
 from vendor_sync import clone_upstream
@@ -141,7 +146,11 @@ class TestCheckLinks:
         # tracked-but-deleted file must be skipped, not crash read_text()
         missing = tmp_path / "GONE.md"
         monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [missing])
-        assert check_links(registry=[]) == []
+        findings, counts = check_links(registry=[])
+        assert findings == []
+        assert counts["markdown_files_scanned"] == 0
+        assert counts["links_examined"] == 0
+        assert counts["files_skipped_vendored"] == 0
 
 
 def test_non_vendored_routes_use_discoverable_skill_names() -> None:
@@ -218,3 +227,140 @@ def test_claude_hook_examples_use_timeout_seconds() -> None:
                 findings.append(f"{path.relative_to(ROOT)}: timeout={value}")
 
     assert findings == []
+
+
+def test_render_human_matches_legacy_strings() -> None:
+    """Default (non-JSON) rendering is byte-identical to the old report."""
+    broken = [BrokenLink(file="docs/a.md", line_no=3, target="nope.md", resolved="docs/nope.md")]
+    unlinked = [UnlinkedResource(path="src/x/SKILL.md", kind="skill", name="x")]
+    assert render_human(broken, unlinked) == [
+        "docs/a.md:3: broken-link -> nope.md",
+        "README.md: undocumented -> skill/x (add a row linking src/x/SKILL.md)",
+    ]
+
+
+def test_build_report_shape() -> None:
+    """The JSON object carries pass, counts, broken_links and unlinked_resources."""
+    broken = [BrokenLink(file="docs/a.md", line_no=1, target="nope.md", resolved="docs/nope.md")]
+    unlinked = [UnlinkedResource(path="src/x/SKILL.md", kind="skill", name="x")]
+    counts = {
+        "markdown_files_scanned": 2,
+        "links_examined": 1,
+        "resources_checked": 3,
+        "files_skipped_vendored": 1,
+    }
+    report = build_report(broken, unlinked, counts)
+    assert report == {
+        "pass": False,
+        "counts": counts,
+        "broken_links": [{"file": "docs/a.md", "target": "nope.md", "resolved": "docs/nope.md"}],
+        "unlinked_resources": [{"path": "src/x/SKILL.md"}],
+    }
+
+
+def test_build_report_pass_when_clean() -> None:
+    report = build_report(
+        [],
+        [],
+        {
+            "markdown_files_scanned": 0,
+            "links_examined": 0,
+            "resources_checked": 0,
+            "files_skipped_vendored": 0,
+        },
+    )
+    assert report["pass"] is True
+    assert report["broken_links"] == []
+    assert report["unlinked_resources"] == []
+
+
+def _run_main_json(monkeypatch, broken, unlinked, link_counts, resources_checked):
+    monkeypatch.setattr(sys, "argv", ["check_md_links.py", "--json"])
+    monkeypatch.setattr(
+        "check_md_links.check_links",
+        lambda reg: (broken, link_counts),
+    )
+    monkeypatch.setattr(
+        "check_md_links.check_readme_coverage",
+        lambda: (unlinked, resources_checked),
+    )
+
+
+class TestMainJson:
+    def test_json_on_clean_tree(self, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
+        _run_main_json(
+            monkeypatch,
+            [],
+            [],
+            {"markdown_files_scanned": 3, "links_examined": 5, "files_skipped_vendored": 0},
+            4,
+        )
+        assert main() == 0
+        captured = capsys.readouterr()
+        data = json.loads(captured.out)
+        assert data["pass"] is True
+        assert data["counts"] == {
+            "markdown_files_scanned": 3,
+            "links_examined": 5,
+            "resources_checked": 4,
+            "files_skipped_vendored": 0,
+        }
+        assert data["broken_links"] == []
+        assert data["unlinked_resources"] == []
+        # diagnostics go to stderr; stdout is pure JSON
+        assert captured.err == ""
+
+    def test_json_with_broken_link(self, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
+        broken = [
+            BrokenLink(file="docs/a.md", line_no=3, target="nope.md", resolved="docs/nope.md")
+        ]
+        _run_main_json(
+            monkeypatch,
+            broken,
+            [],
+            {"markdown_files_scanned": 1, "links_examined": 1, "files_skipped_vendored": 0},
+            2,
+        )
+        assert main() == 1
+        captured = capsys.readouterr()
+        data = json.loads(captured.out)
+        assert data["pass"] is False
+        assert data["broken_links"] == [
+            {"file": "docs/a.md", "target": "nope.md", "resolved": "docs/nope.md"}
+        ]
+        assert data["unlinked_resources"] == []
+        assert "finding(s)." in captured.err
+
+    def test_json_with_unlinked_resource(self, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
+        unlinked = [
+            UnlinkedResource(path="src/claude_all/skills/x/SKILL.md", kind="skill", name="x")
+        ]
+        _run_main_json(
+            monkeypatch,
+            [],
+            unlinked,
+            {"markdown_files_scanned": 2, "links_examined": 0, "files_skipped_vendored": 0},
+            3,
+        )
+        assert main() == 1
+        captured = capsys.readouterr()
+        data = json.loads(captured.out)
+        assert data["pass"] is False
+        assert data["unlinked_resources"] == [{"path": "src/claude_all/skills/x/SKILL.md"}]
+        assert data["broken_links"] == []
+        assert "finding(s)." in captured.err
+
+    def test_json_exit_code_matches_default_mode(
+        self, monkeypatch: pytest.MonkeyPatch, capsys
+    ) -> None:
+        broken = [
+            BrokenLink(file="docs/a.md", line_no=1, target="nope.md", resolved="docs/nope.md")
+        ]
+        _run_main_json(
+            monkeypatch,
+            broken,
+            [],
+            {"markdown_files_scanned": 1, "links_examined": 1, "files_skipped_vendored": 0},
+            0,
+        )
+        assert main() == 1  # same input -> same exit code as default mode
