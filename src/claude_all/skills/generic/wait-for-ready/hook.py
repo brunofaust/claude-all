@@ -65,13 +65,16 @@ def main() -> int:
     if not sleeps:
         return 0
 
-    has_probe = bool(PROBE_RE.search(command))
+    probe_match = PROBE_RE.search(command)
+    has_probe = bool(probe_match)
     long_sleep = any(s >= SLEEP_THRESHOLD_SECONDS for s in sleeps)
     if not (has_probe or long_sleep):
         return 0  # short, standalone sleep — fine
 
     if has_probe:
-        reason = "a fixed `sleep` paired with a readiness probe (poll-by-delay)"
+        assert probe_match is not None
+        probe_name = probe_match.group(0).strip()
+        reason = f"a fixed `sleep` paired with a readiness probe (`{probe_name}`) (poll-by-delay)"
     else:
         reason = f"a blocking `sleep {max(sleeps):g}` in the main session"
     return nudge(
