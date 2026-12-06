@@ -23,6 +23,7 @@ from check_md_links import (
     LINK,
     check_links,
     is_vendored,
+    main,
     strip_code_blocks,
 )
 from vendor_sync import clone_upstream
@@ -218,3 +219,119 @@ def test_claude_hook_examples_use_timeout_seconds() -> None:
                 findings.append(f"{path.relative_to(ROOT)}: timeout={value}")
 
     assert findings == []
+
+
+class TestJsonMode:
+    def _run_json(self, monkeypatch, capsys, link_data, coverage_data) -> tuple:
+        monkeypatch.setattr("check_md_links.scan_links", lambda registry: link_data)
+        monkeypatch.setattr("check_md_links.scan_readme_coverage", lambda: coverage_data)
+        rc = main(["--json"])
+        captured = capsys.readouterr()
+        return rc, json.loads(captured.out), captured
+
+    def test_json_clean_tree(self, monkeypatch, capsys) -> None:
+        link_data = {
+            "findings": [],
+            "broken_links": [],
+            "counts": {
+                "markdown_files_scanned": 3,
+                "links_resolved": 5,
+                "files_skipped_vendored": 1,
+            },
+        }
+        coverage_data = {
+            "findings": [],
+            "unlinked_resources": [],
+            "counts": {"resources_checked": 2},
+        }
+        rc, data, captured = self._run_json(monkeypatch, capsys, link_data, coverage_data)
+        assert rc == 0
+        assert data["pass"] is True
+        assert data["counts"] == {
+            "markdown_files_scanned": 3,
+            "links_resolved": 5,
+            "resources_checked": 2,
+            "files_skipped_vendored": 1,
+        }
+        assert data["broken_links"] == []
+        assert data["unlinked_resources"] == []
+        assert captured.err == ""
+
+    def test_json_broken_link(self, monkeypatch, capsys) -> None:
+        link_data = {
+            "findings": ["docs/guide.md:7: broken-link -> nope.md"],
+            "broken_links": [
+                {
+                    "file": "docs/guide.md",
+                    "line": 7,
+                    "target": "nope.md",
+                    "resolved_path": "/abs/path/docs/nope.md",
+                }
+            ],
+            "counts": {
+                "markdown_files_scanned": 1,
+                "links_resolved": 1,
+                "files_skipped_vendored": 0,
+            },
+        }
+        coverage_data = {
+            "findings": [],
+            "unlinked_resources": [],
+            "counts": {"resources_checked": 0},
+        }
+        rc, data, captured = self._run_json(monkeypatch, capsys, link_data, coverage_data)
+        assert rc == 1
+        assert data["pass"] is False
+        assert data["counts"]["markdown_files_scanned"] == 1
+        assert data["counts"]["links_resolved"] == 1
+        assert len(data["broken_links"]) == 1
+        bl = data["broken_links"][0]
+        assert bl["file"] == "docs/guide.md"
+        assert bl["line"] == 7
+        assert bl["target"] == "nope.md"
+        assert bl["resolved_path"] == "/abs/path/docs/nope.md"
+        assert data["unlinked_resources"] == []
+        assert "1 finding(s)." in captured.err
+
+    def test_json_unlinked_resource(self, monkeypatch, capsys) -> None:
+        link_data = {
+            "findings": [],
+            "broken_links": [],
+            "counts": {
+                "markdown_files_scanned": 0,
+                "links_resolved": 0,
+                "files_skipped_vendored": 0,
+            },
+        }
+        coverage_data = {
+            "findings": [
+                "README.md: undocumented -> skill/foo (add a row linking src/skills/foo/SKILL.md)"
+            ],
+            "unlinked_resources": ["src/skills/foo/SKILL.md"],
+            "counts": {"resources_checked": 1},
+        }
+        rc, data, _captured = self._run_json(monkeypatch, capsys, link_data, coverage_data)
+        assert rc == 1
+        assert data["pass"] is False
+        assert data["counts"]["resources_checked"] == 1
+        assert data["broken_links"] == []
+        assert data["unlinked_resources"] == ["src/skills/foo/SKILL.md"]
+
+    def test_default_output_unaffected(self, monkeypatch, capsys) -> None:
+        link_data = {
+            "findings": ["docs/guide.md:7: broken-link -> nope.md"],
+            "broken_links": [],
+            "counts": {},
+        }
+        coverage_data: dict = {
+            "findings": [],
+            "unlinked_resources": [],
+            "counts": {},
+        }
+        monkeypatch.setattr("check_md_links.scan_links", lambda registry: link_data)
+        monkeypatch.setattr("check_md_links.scan_readme_coverage", lambda: coverage_data)
+        rc = main([])
+        assert rc == 1
+        captured = capsys.readouterr()
+        assert captured.out == "docs/guide.md:7: broken-link -> nope.md\n"
+        assert "1 finding(s)." in captured.err
