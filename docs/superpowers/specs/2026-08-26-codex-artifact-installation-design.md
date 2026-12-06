@@ -44,7 +44,7 @@ Claude model aliases map to Codex model and effort as follows:
 
 | Claude model | Codex model | Reasoning effort |
 | --- | --- | --- |
-| `claude-haiku-4-5` | `gpt-5.6-luna` | `medium` |
+| `claude-haiku-5-5` | `gpt-5.6-luna` | `medium` |
 | `claude-sonnet-5` | `gpt-5.6-terra` | `high` |
 | an Opus alias | `gpt-5.6-sol` | `high` |
 
