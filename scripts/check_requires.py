@@ -27,9 +27,11 @@ def load_resource_keys() -> set[str]:
     return {state_key(it.kind, it.name) for it in discover([])}
 
 
-def find_violations(known: set[str]) -> list[str]:
+def find_violations(known: set[str]) -> tuple[list[str], int]:
     findings: list[str] = []
+    inspected = 0
     for manifest in sorted((SRC / "claude_all").rglob("claude-all.json")):
+        inspected += 1
         rel = manifest.relative_to(REPO_ROOT)
         try:
             config = json.loads(manifest.read_text(encoding="utf-8"))
@@ -48,17 +50,19 @@ def find_violations(known: set[str]) -> list[str]:
                     f"{rel}: requires '{dep}' — no such resource (renamed/deleted? "
                     "a built-in like /code-review does not belong in requires)"
                 )
-    return findings
+    return findings, inspected
 
 
 def find_undeclared_instruction_refs(
     known: set[str], instructions_dir: Path = INSTRUCTIONS_DIR
-) -> list[str]:
+) -> tuple[list[str], int]:
     keys_by_name: dict[str, set[str]] = {}
     for key in known:
         keys_by_name.setdefault(key.split("/", 1)[1], set()).add(key)
     findings: list[str] = []
+    inspected = 0
     for snippet in sorted(instructions_dir.glob("*/claude_md.md")):
+        inspected += 1
         manifest = snippet.parent / "claude-all.json"
         declared: set[str] = set()
         if manifest.exists():
@@ -75,13 +79,30 @@ def find_undeclared_instruction_refs(
                     f"{rel}: names `{token}` but its claude-all.json does not require "
                     + " or ".join(sorted(candidates))
                 )
-    return findings
+    return findings, inspected
 
 
 def main() -> int:
     """CLI entry point — print findings to stdout, exit 1 on any."""
     known = load_resource_keys()
-    findings = find_violations(known) + find_undeclared_instruction_refs(known)
+    findings, manifest_count = find_violations(known)
+    snippet_findings, snippet_count = find_undeclared_instruction_refs(known, INSTRUCTIONS_DIR)
+    findings.extend(snippet_findings)
+    total_inspected = manifest_count + snippet_count
+
+    # Zero-discovery: a gate that examined nothing must never exit 0.
+    if total_inspected == 0:
+        unmatched: list[str] = []
+        if manifest_count == 0:
+            unmatched.append(f"claude-all.json manifests under {SRC / 'claude_all'}")
+        if snippet_count == 0:
+            unmatched.append(f"*/claude_md.md snippets under {INSTRUCTIONS_DIR}")
+        print(
+            f"check_requires: zero units discovered — no matches for: {', '.join(unmatched)}",
+            file=sys.stderr,
+        )
+        return 2
+
     for finding in findings:
         print(finding)
     if findings:
@@ -92,6 +113,8 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
+
+    print(f"check_requires: inspected {total_inspected} units")
     return 0
 
 
