@@ -68,3 +68,19 @@ def test_shipped_instructions_declare_every_reference() -> None:
     known = check_requires.load_resource_keys()
 
     assert check_requires.find_undeclared_instruction_refs(known) == []
+
+
+def test_main_prints_summary_on_success(capsys) -> None:
+    """A successful run prints a one-line summary of resources inspected.
+
+    Args:
+        capsys: pytest fixture capturing stdout/stderr.
+    """
+    rc = check_requires.main()
+    out = capsys.readouterr().out
+
+    assert rc == 0
+    assert "no findings" in out
+    manifest_count = sum(1 for _ in (check_requires.SRC / "claude_all").rglob("claude-all.json"))
+    snippet_count = sum(1 for _ in check_requires.INSTRUCTIONS_DIR.glob("*/claude_md.md"))
+    assert str(manifest_count + snippet_count) in out

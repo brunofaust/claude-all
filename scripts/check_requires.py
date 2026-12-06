@@ -92,6 +92,9 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
+    manifest_count = sum(1 for _ in (SRC / "claude_all").rglob("claude-all.json"))
+    snippet_count = sum(1 for _ in INSTRUCTIONS_DIR.glob("*/claude_md.md"))
+    print(f"check_requires: inspected {manifest_count + snippet_count} resources — no findings")
     return 0
 
 
