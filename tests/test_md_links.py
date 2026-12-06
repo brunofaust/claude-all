@@ -23,6 +23,7 @@ from check_md_links import (
     LINK,
     check_links,
     is_vendored,
+    main,
     strip_code_blocks,
 )
 from vendor_sync import clone_upstream
@@ -142,6 +143,112 @@ class TestCheckLinks:
         missing = tmp_path / "GONE.md"
         monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [missing])
         assert check_links(registry=[]) == []
+
+
+class TestJsonOutput:
+    def test_json_clean_tree(self, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
+        monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [])
+        monkeypatch.setattr(
+            "check_md_links.collect_coverage_findings",
+            lambda: ([], {"resources_checked": 0}),
+        )
+        exit_code = main(["--json"])
+        captured = capsys.readouterr()
+        result = json.loads(captured.out)
+        assert result == {
+            "passed": True,
+            "counts": {
+                "markdown_files_scanned": 0,
+                "links_resolved": 0,
+                "resources_checked": 0,
+                "files_skipped_as_vendored": 0,
+            },
+            "broken_links": [],
+            "unlinked_resources": [],
+        }
+        assert captured.err == ""
+        assert exit_code == 0
+
+    def test_json_broken_link(self, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
+        md_file = ROOT / "tmp_test_broken_link.md"
+        md_file.write_text("see [the thing](missing.md)\n")
+        try:
+            monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [md_file])
+            monkeypatch.setattr(
+                "check_md_links.collect_coverage_findings",
+                lambda: ([], {"resources_checked": 0}),
+            )
+            exit_code = main(["--json"])
+            captured = capsys.readouterr()
+            result = json.loads(captured.out)
+            assert result["passed"] is False
+            assert len(result["broken_links"]) == 1
+            bl = result["broken_links"][0]
+            assert bl["file"] == str(md_file.relative_to(ROOT))
+            assert bl["target"] == "missing.md"
+            assert bl["resolved"] == str((md_file.parent / "missing.md").resolve())
+            assert result["unlinked_resources"] == []
+            assert result["counts"]["markdown_files_scanned"] == 1
+            assert result["counts"]["links_resolved"] == 1
+            assert exit_code == 1
+        finally:
+            md_file.unlink(missing_ok=True)
+
+    def test_json_unlinked_resource(self, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
+        monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [])
+        monkeypatch.setattr(
+            "check_md_links.collect_coverage_findings",
+            lambda: (
+                [
+                    {
+                        "kind": "skill",
+                        "name": "test-skill",
+                        "path": "src/skills/test/SKILL.md",
+                    }
+                ],
+                {"resources_checked": 1},
+            ),
+        )
+        exit_code = main(["--json"])
+        captured = capsys.readouterr()
+        result = json.loads(captured.out)
+        assert result["passed"] is False
+        assert result["broken_links"] == []
+        assert result["unlinked_resources"] == ["src/skills/test/SKILL.md"]
+        assert result["counts"]["resources_checked"] == 1
+        assert exit_code == 1
+
+    def test_json_stdout_only_json(self, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
+        # --json must emit only the JSON object on stdout; nothing else.
+        monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [])
+        monkeypatch.setattr(
+            "check_md_links.collect_coverage_findings",
+            lambda: ([], {"resources_checked": 0}),
+        )
+        exit_code = main(["--json"])
+        captured = capsys.readouterr()
+        # stdout must be parseable as JSON and nothing else
+        json.loads(captured.out)
+        assert captured.err == ""
+        assert exit_code == 0
+
+    def test_default_output_unaffected(self, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
+        md_file = ROOT / "tmp_test_default.md"
+        md_file.write_text("see [the thing](missing.md)\n")
+        try:
+            monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [md_file])
+            monkeypatch.setattr(
+                "check_md_links.collect_coverage_findings",
+                lambda: ([], {"resources_checked": 0}),
+            )
+            exit_code = main([])
+            captured = capsys.readouterr()
+            expected = f"{md_file.relative_to(ROOT)}:1: broken-link -> missing.md\n"
+            assert captured.out == expected
+            assert "1 finding(s)." in captured.err
+            assert exit_code == 1
+        finally:
+            md_file.unlink(missing_ok=True)
 
 
 def test_non_vendored_routes_use_discoverable_skill_names() -> None:
