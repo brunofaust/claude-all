@@ -33,6 +33,13 @@ def snippet(root: Path, body: str, requires: list[str] | None = None) -> Path:
     return root
 
 
+def manifest(root: Path, rel_path: str, requires: list[str]) -> Path:
+    path = root / rel_path
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"requires": requires}), encoding="utf-8")
+    return path
+
+
 def test_undeclared_reference_is_reported(tmp_path: Path) -> None:
     """A named resource missing from ``requires`` is a finding.
 
@@ -41,7 +48,7 @@ def test_undeclared_reference_is_reported(tmp_path: Path) -> None:
     """
     root = snippet(tmp_path, "Load `foo-skill`; delegate to `bar-agent`.\n", ["agents/bar-agent"])
 
-    findings = check_requires.find_undeclared_instruction_refs(KNOWN, root)
+    findings, _ = check_requires.find_undeclared_instruction_refs(KNOWN, root)
 
     assert len(findings) == 1
     assert "`foo-skill`" in findings[0]
@@ -60,11 +67,49 @@ def test_declared_and_non_resource_tokens_pass(tmp_path: Path) -> None:
         ["skills/foo-skill"],
     )
 
-    assert check_requires.find_undeclared_instruction_refs(KNOWN, root) == []
+    assert check_requires.find_undeclared_instruction_refs(KNOWN, root)[0] == []
 
 
 def test_shipped_instructions_declare_every_reference() -> None:
     """Every shipped instruction requires each resource it names."""
     known = check_requires.load_resource_keys()
 
-    assert check_requires.find_undeclared_instruction_refs(known) == []
+    assert check_requires.find_undeclared_instruction_refs(known)[0] == []
+
+
+def test_normal_success_prints_inspected_count(tmp_path: Path, capsys) -> None:
+    """A successful run prints one greppable stdout summary line with the count."""
+    manifest(tmp_path, "claude-all.json", [])
+    snippet(tmp_path, "No resource references here.\n")
+
+    exit_code = check_requires.main(manifest_root=tmp_path, instructions_dir=tmp_path)
+
+    assert exit_code == 0
+    out = capsys.readouterr().out
+    assert "check_requires: inspected 2 units" in out
+
+
+def test_zero_discovery_fails_closed(tmp_path: Path, capsys) -> None:
+    """Zero-discovery is a hard failure naming the patterns that matched nothing."""
+    exit_code = check_requires.main(
+        manifest_root=tmp_path / "manifests",
+        instructions_dir=tmp_path / "instructions",
+    )
+
+    assert exit_code == 2
+    err = capsys.readouterr().err
+    assert "zero units inspected" in err
+    assert "claude-all.json" in err
+    assert "claude_md.md" in err
+
+
+def test_genuine_failure_still_fails(tmp_path: Path, capsys) -> None:
+    """A genuine dangling-require finding still exits 1 with the same message."""
+    manifest(tmp_path, "claude-all.json", ["skills/does-not-exist"])
+
+    exit_code = check_requires.main(manifest_root=tmp_path, instructions_dir=tmp_path)
+
+    assert exit_code == 1
+    out = capsys.readouterr().out
+    assert "skills/does-not-exist" in out
+    assert "no such resource" in out
