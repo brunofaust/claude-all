@@ -23,6 +23,7 @@ from check_md_links import (
     LINK,
     check_links,
     is_vendored,
+    main,
     strip_code_blocks,
 )
 from vendor_sync import clone_upstream
@@ -141,7 +142,7 @@ class TestCheckLinks:
         # tracked-but-deleted file must be skipped, not crash read_text()
         missing = tmp_path / "GONE.md"
         monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [missing])
-        assert check_links(registry=[]) == []
+        assert check_links(registry=[])["broken_links"] == []
 
 
 def test_non_vendored_routes_use_discoverable_skill_names() -> None:
@@ -218,3 +219,84 @@ def test_claude_hook_examples_use_timeout_seconds() -> None:
                 findings.append(f"{path.relative_to(ROOT)}: timeout={value}")
 
     assert findings == []
+
+
+class TestJsonOutput:
+    def test_json_clean_tree(self, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
+        monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [])
+        monkeypatch.setattr(
+            "check_md_links.check_readme_coverage",
+            lambda: {"counts": {"resources_checked": 0}, "unlinked_resources": []},
+        )
+        rc = main(["--json"])
+        captured = capsys.readouterr()
+        data = json.loads(captured.out)
+        assert data["pass"] is True
+        assert data["counts"] == {
+            "markdown_files_scanned": 0,
+            "links_resolved": 0,
+            "resources_checked": 0,
+            "files_skipped_as_vendored": 0,
+        }
+        assert data["broken_links"] == []
+        assert data["unlinked_resources"] == []
+        assert captured.err == ""
+        assert rc == 0
+
+    def test_json_broken_link(
+        self, monkeypatch: pytest.MonkeyPatch, capsys, tmp_path: Path
+    ) -> None:
+        md = ROOT / "test_broken_link_doc.md"
+        md.write_text("see [missing](nope.md)\n")
+        try:
+            monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [md])
+            monkeypatch.setattr("check_md_links.is_vendored", lambda p, r: False)
+            monkeypatch.setattr(
+                "check_md_links.check_readme_coverage",
+                lambda: {"counts": {"resources_checked": 0}, "unlinked_resources": []},
+            )
+            rc = main(["--json"])
+            captured = capsys.readouterr()
+            data = json.loads(captured.out)
+            assert data["pass"] is False
+            assert len(data["broken_links"]) == 1
+            assert data["broken_links"][0]["target"] == "nope.md"
+            assert data["broken_links"][0]["file"] == "test_broken_link_doc.md"
+            assert data["counts"]["links_resolved"] == 1
+            assert captured.err == ""
+            assert rc == 1
+        finally:
+            md.unlink()
+
+    def test_json_unlinked_resource(self, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
+        monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [])
+        monkeypatch.setattr(
+            "check_md_links.check_readme_coverage",
+            lambda: {
+                "counts": {"resources_checked": 1},
+                "unlinked_resources": [
+                    {"path": "skills/foo/SKILL.md", "kind": "skill", "name": "foo"}
+                ],
+            },
+        )
+        rc = main(["--json"])
+        captured = capsys.readouterr()
+        data = json.loads(captured.out)
+        assert data["pass"] is False
+        assert len(data["unlinked_resources"]) == 1
+        assert data["unlinked_resources"][0]["path"] == "skills/foo/SKILL.md"
+        assert data["counts"]["resources_checked"] == 1
+        assert captured.err == ""
+        assert rc == 1
+
+    def test_default_output_unaffected(self, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
+        monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [])
+        monkeypatch.setattr(
+            "check_md_links.check_readme_coverage",
+            lambda: {"counts": {"resources_checked": 0}, "unlinked_resources": []},
+        )
+        rc = main([])
+        captured = capsys.readouterr()
+        assert captured.out == ""
+        assert captured.err == ""
+        assert rc == 0
