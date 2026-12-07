@@ -151,7 +151,10 @@ hooks = [
     # misspellings + multi-language sample words; exclude it so typos doesn't flag or
     # rewrite those examples. (This is the skill's own "scope-exclude a path" lever,
     # applied to itself.)
-    exclude = { glob = ["src/claude_all/skills/generic/prek/**", "src/claude_all/skills/generic/humanink/**"] }
+    # Frontend skill translations (SKILL.pt-br.md / SKILL.es.md) contain
+    # Portuguese/Spanish prose that the English-only typos checker cannot validate;
+    # exclude them so the gate doesn't fail on non-English content.
+    exclude = { glob = ["src/claude_all/skills/generic/prek/**", "src/claude_all/skills/generic/humanink/**", "src/claude_all/skills/frontend/**/*.pt-br.md", "src/claude_all/skills/frontend/**/*.es.md"] }
   }
 ]
 
