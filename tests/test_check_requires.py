@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -68,3 +69,46 @@ def test_shipped_instructions_declare_every_reference() -> None:
     known = check_requires.load_resource_keys()
 
     assert check_requires.find_undeclared_instruction_refs(known) == []
+
+
+def test_main_success_prints_inspected_count(capsys) -> None:
+    """A successful run prints one greppable summary line with the inspected count."""
+    code = check_requires.main()
+
+    assert code == 0
+    captured = capsys.readouterr()
+    match = re.search(r"check_requires: inspected (\d+) unit\(s\)", captured.out)
+    assert match is not None, f"no summary line in stdout: {captured.out!r}"
+    assert int(match.group(1)) > 0, "expected at least one inspected unit"
+
+
+def test_main_zero_discovery_exits_2(tmp_path: Path, capsys) -> None:
+    """Zero discovery exits 2 with a message naming the patterns that matched nothing."""
+    empty_root = tmp_path / "root"
+    empty_root.mkdir()
+    empty_instructions = tmp_path / "instructions"
+    empty_instructions.mkdir()
+
+    code = check_requires.main(root=empty_root, instructions_dir=empty_instructions)
+
+    assert code == 2
+    captured = capsys.readouterr()
+    assert "check_requires: inspected 0 unit(s)" in captured.out
+    assert "claude-all.json" in captured.err
+    assert "claude_md.md" in captured.err
+
+
+def test_main_genuine_failure_still_fails(tmp_path: Path, capsys) -> None:
+    """A manifest with a dangling requires entry still exits 1 with the same message."""
+    bad_root = tmp_path / "bad"
+    bad_root.mkdir()
+    (bad_root / "claude-all.json").write_text(json.dumps({"requires": ["nonexistent/thing"]}))
+    empty_instructions = tmp_path / "instructions"
+    empty_instructions.mkdir()
+
+    code = check_requires.main(root=bad_root, instructions_dir=empty_instructions)
+
+    assert code == 1
+    captured = capsys.readouterr()
+    assert "nonexistent/thing" in captured.out
+    assert "no such resource" in captured.out

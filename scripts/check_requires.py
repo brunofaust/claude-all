@@ -27,10 +27,13 @@ def load_resource_keys() -> set[str]:
     return {state_key(it.kind, it.name) for it in discover([])}
 
 
-def find_violations(known: set[str]) -> list[str]:
+def find_violations(known: set[str], root: Path = SRC / "claude_all") -> list[str]:
     findings: list[str] = []
-    for manifest in sorted((SRC / "claude_all").rglob("claude-all.json")):
-        rel = manifest.relative_to(REPO_ROOT)
+    for manifest in sorted(root.rglob("claude-all.json")):
+        try:
+            rel = manifest.relative_to(REPO_ROOT)
+        except ValueError:
+            rel = manifest.relative_to(root)
         try:
             config = json.loads(manifest.read_text(encoding="utf-8"))
         except (json.JSONDecodeError, OSError) as exc:
@@ -78,10 +81,37 @@ def find_undeclared_instruction_refs(
     return findings
 
 
-def main() -> int:
-    """CLI entry point — print findings to stdout, exit 1 on any."""
+def main(
+    root: Path | None = None,
+    instructions_dir: Path | None = None,
+) -> int:
+    """CLI entry point — print findings, exit 1 on any, 2 on zero discovery.
+
+    Prints `check_requires: inspected N unit(s)` to stdout.
+    """
     known = load_resource_keys()
-    findings = find_violations(known) + find_undeclared_instruction_refs(known)
+    root = root or SRC / "claude_all"
+    instructions_dir = instructions_dir or INSTRUCTIONS_DIR
+
+    violations = find_violations(known, root)
+    instruction_refs = find_undeclared_instruction_refs(known, instructions_dir)
+    findings = violations + instruction_refs
+
+    manifest_count = len(list(root.rglob("claude-all.json")))
+    snippet_count = len(list(instructions_dir.glob("*/claude_md.md")))
+    inspected = manifest_count + snippet_count
+
+    print(f"check_requires: inspected {inspected} unit(s)")
+
+    if inspected == 0:
+        print(
+            "check_requires: zero discovery — rglob('claude-all.json') over "
+            f"{root} matched nothing and glob('*/claude_md.md') over "
+            f"{instructions_dir} matched nothing",
+            file=sys.stderr,
+        )
+        return 2
+
     for finding in findings:
         print(finding)
     if findings:
