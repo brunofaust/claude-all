@@ -68,3 +68,83 @@ def test_shipped_instructions_declare_every_reference() -> None:
     known = check_requires.load_resource_keys()
 
     assert check_requires.find_undeclared_instruction_refs(known) == []
+
+
+def test_find_violations_counts_inspected_entries(tmp_path: Path, monkeypatch) -> None:
+    """find_violations returns the number of requires entries examined."""
+    base = tmp_path / "claude_all"
+    (base / "skill-a").mkdir(parents=True)
+    (base / "skill-a" / "claude-all.json").write_text(
+        json.dumps({"requires": ["skills/foo", "skills/bar"]})
+    )
+    (base / "skill-b").mkdir(parents=True)
+    (base / "skill-b" / "claude-all.json").write_text(json.dumps({"requires": ["skills/baz"]}))
+    (base / "skill-c").mkdir(parents=True)
+    (base / "skill-c" / "claude-all.json").write_text(json.dumps({"requires": "not-a-list"}))
+
+    monkeypatch.setattr(check_requires, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(check_requires, "SRC", tmp_path)
+
+    findings, n_inspected = check_requires.find_violations(
+        {"skills/foo", "skills/bar", "skills/baz"}
+    )
+
+    assert len(findings) == 1
+    assert "`requires` must be a list" in findings[0]
+    assert n_inspected == 3
+
+
+def test_find_violations_count_includes_non_string_deps(tmp_path: Path, monkeypatch) -> None:
+    """Non-string dependencies are still counted as inspected entries."""
+    base = tmp_path / "claude_all"
+    (base / "skill-a").mkdir(parents=True)
+    (base / "skill-a" / "claude-all.json").write_text(
+        json.dumps({"requires": ["skills/foo", 42, None]})
+    )
+
+    monkeypatch.setattr(check_requires, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(check_requires, "SRC", tmp_path)
+
+    findings, n_inspected = check_requires.find_violations({"skills/foo"})
+
+    assert len(findings) == 2
+    assert n_inspected == 3
+
+
+def test_main_success_prints_summary(monkeypatch, capsys) -> None:
+    """On success, main prints the inspected count and exits 0."""
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: {"skills/foo"})
+    monkeypatch.setattr(check_requires, "find_violations", lambda known: ([], 5))
+    monkeypatch.setattr(check_requires, "find_undeclared_instruction_refs", lambda known: [])
+
+    assert check_requires.main() == 0
+
+    captured = capsys.readouterr()
+    assert "Inspected 5 resources" in captured.out
+    assert captured.err == ""
+
+
+def test_main_success_zero_resources(monkeypatch, capsys) -> None:
+    """On success with zero inspected resources, the summary still prints."""
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: set())
+    monkeypatch.setattr(check_requires, "find_violations", lambda known: ([], 0))
+    monkeypatch.setattr(check_requires, "find_undeclared_instruction_refs", lambda known: [])
+
+    assert check_requires.main() == 0
+
+    captured = capsys.readouterr()
+    assert "Inspected 0 resources" in captured.out
+    assert captured.err == ""
+
+
+def test_main_failure_unchanged(monkeypatch, capsys) -> None:
+    """On a finding, main exits 1 with the unchanged stderr message."""
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: {"skills/foo"})
+    monkeypatch.setattr(check_requires, "find_violations", lambda known: (["some/finding"], 5))
+    monkeypatch.setattr(check_requires, "find_undeclared_instruction_refs", lambda known: [])
+
+    assert check_requires.main() == 1
+
+    captured = capsys.readouterr()
+    assert "some/finding" in captured.out
+    assert "requires finding(s)" in captured.err
