@@ -92,6 +92,7 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
+    print(f"Checked {len(known)} resources — all `requires` entries resolve.")
     return 0
 
 
