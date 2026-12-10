@@ -23,6 +23,7 @@ from check_md_links import (
     LINK,
     check_links,
     is_vendored,
+    main,
     strip_code_blocks,
 )
 from vendor_sync import clone_upstream
@@ -141,7 +142,14 @@ class TestCheckLinks:
         # tracked-but-deleted file must be skipped, not crash read_text()
         missing = tmp_path / "GONE.md"
         monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [missing])
-        assert check_links(registry=[]) == []
+        assert check_links(registry=[]) == (
+            [],
+            {
+                "markdown_files_scanned": 0,
+                "links_resolved": 0,
+                "files_skipped_vendored": 0,
+            },
+        )
 
 
 def test_non_vendored_routes_use_discoverable_skill_names() -> None:
@@ -218,3 +226,171 @@ def test_claude_hook_examples_use_timeout_seconds() -> None:
                 findings.append(f"{path.relative_to(ROOT)}: timeout={value}")
 
     assert findings == []
+
+
+class TestJsonOutput:
+    def _stub(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        links: list,
+        link_counts: dict,
+        coverage: list,
+        coverage_counts: dict,
+    ) -> None:
+        # Patch check_md_links' own `json` binding so main() uses a stubbed
+        # registry, while the test's real `json.loads` (imported above) stays
+        # intact for parsing captured stdout.
+        class _FakeJson:
+            def loads(self, s):
+                return {"vendored": []}
+
+            def dumps(self, o):
+                return json.dumps(o)
+
+        monkeypatch.setattr("check_md_links.json", _FakeJson())
+        monkeypatch.setattr(
+            "check_md_links.check_links",
+            lambda registry: (links, link_counts),
+        )
+        monkeypatch.setattr(
+            "check_md_links.check_readme_coverage",
+            lambda: (coverage, coverage_counts),
+        )
+
+    def test_json_clean_tree(self, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
+        self._stub(
+            monkeypatch,
+            links=[],
+            link_counts={
+                "markdown_files_scanned": 0,
+                "links_resolved": 0,
+                "files_skipped_vendored": 0,
+            },
+            coverage=[],
+            coverage_counts={"resources_checked": 0},
+        )
+
+        exit_code = main(["--json"])
+        captured = capsys.readouterr()
+
+        assert exit_code == 0
+        assert captured.err == ""
+        data = json.loads(captured.out)
+        assert data["passed"] is True
+        assert data["counts"] == {
+            "markdown_files_scanned": 0,
+            "links_resolved": 0,
+            "resources_checked": 0,
+            "files_skipped_vendored": 0,
+        }
+        assert data["broken_links"] == []
+        assert data["unlinked_resources"] == []
+
+    def test_json_broken_link(self, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
+        self._stub(
+            monkeypatch,
+            links=[
+                {
+                    "file": "docs/foo.md",
+                    "line": 5,
+                    "target": "nope.md",
+                    "resolved": "/abs/docs/nope.md",
+                }
+            ],
+            link_counts={
+                "markdown_files_scanned": 1,
+                "links_resolved": 1,
+                "files_skipped_vendored": 0,
+            },
+            coverage=[],
+            coverage_counts={"resources_checked": 0},
+        )
+
+        exit_code = main(["--json"])
+        captured = capsys.readouterr()
+
+        assert exit_code == 1
+        assert captured.err == ""
+        data = json.loads(captured.out)
+        assert data["passed"] is False
+        assert data["broken_links"] == [
+            {
+                "file": "docs/foo.md",
+                "line": 5,
+                "target": "nope.md",
+                "resolved": "/abs/docs/nope.md",
+            }
+        ]
+        assert data["unlinked_resources"] == []
+
+    def test_json_unlinked_resource(self, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
+        self._stub(
+            monkeypatch,
+            links=[],
+            link_counts={
+                "markdown_files_scanned": 0,
+                "links_resolved": 0,
+                "files_skipped_vendored": 0,
+            },
+            coverage=[
+                {
+                    "kind": "skills",
+                    "name": "my-skill",
+                    "path": "skills/x/my-skill/SKILL.md",
+                }
+            ],
+            coverage_counts={"resources_checked": 1},
+        )
+
+        exit_code = main(["--json"])
+        captured = capsys.readouterr()
+
+        assert exit_code == 1
+        assert captured.err == ""
+        data = json.loads(captured.out)
+        assert data["passed"] is False
+        assert data["broken_links"] == []
+        assert data["unlinked_resources"] == [
+            {
+                "kind": "skills",
+                "name": "my-skill",
+                "path": "skills/x/my-skill/SKILL.md",
+            }
+        ]
+
+    def test_default_output_unaffected(self, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
+        self._stub(
+            monkeypatch,
+            links=[
+                {
+                    "file": "docs/foo.md",
+                    "line": 5,
+                    "target": "nope.md",
+                    "resolved": "/abs/docs/nope.md",
+                }
+            ],
+            link_counts={
+                "markdown_files_scanned": 1,
+                "links_resolved": 1,
+                "files_skipped_vendored": 0,
+            },
+            coverage=[
+                {
+                    "kind": "skills",
+                    "name": "my-skill",
+                    "path": "skills/x/my-skill/SKILL.md",
+                }
+            ],
+            coverage_counts={"resources_checked": 1},
+        )
+
+        exit_code = main([])
+        captured = capsys.readouterr()
+
+        assert exit_code == 1
+        assert "docs/foo.md:5: broken-link -> nope.md\n" in captured.out
+        assert (
+            "README.md: undocumented -> skills/my-skill "
+            "(add a row linking skills/x/my-skill/SKILL.md)\n"
+        ) in captured.out
+        assert "\n2 finding(s).\n" in captured.err
