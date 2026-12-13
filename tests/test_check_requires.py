@@ -41,7 +41,7 @@ def test_undeclared_reference_is_reported(tmp_path: Path) -> None:
     """
     root = snippet(tmp_path, "Load `foo-skill`; delegate to `bar-agent`.\n", ["agents/bar-agent"])
 
-    findings = check_requires.find_undeclared_instruction_refs(KNOWN, root)
+    findings, _ = check_requires.find_undeclared_instruction_refs(KNOWN, root)
 
     assert len(findings) == 1
     assert "`foo-skill`" in findings[0]
@@ -60,11 +60,74 @@ def test_declared_and_non_resource_tokens_pass(tmp_path: Path) -> None:
         ["skills/foo-skill"],
     )
 
-    assert check_requires.find_undeclared_instruction_refs(KNOWN, root) == []
+    findings, _ = check_requires.find_undeclared_instruction_refs(KNOWN, root)
+
+    assert findings == []
 
 
 def test_shipped_instructions_declare_every_reference() -> None:
     """Every shipped instruction requires each resource it names."""
     known = check_requires.load_resource_keys()
 
-    assert check_requires.find_undeclared_instruction_refs(known) == []
+    findings, _ = check_requires.find_undeclared_instruction_refs(known)
+
+    assert findings == []
+
+
+def test_find_violations_zero_discovery(tmp_path: Path) -> None:
+    """A manifests directory that matches nothing returns zero count and no findings."""
+    findings, count = check_requires.find_violations({"skills/foo-skill"}, tmp_path)
+
+    assert findings == []
+    assert count == 0
+
+
+def test_main_zero_discovery_exits_nonzero(monkeypatch, capsys) -> None:
+    """main() exits 2 and names the pattern when the dependency scan matches nothing."""
+    monkeypatch.setattr(check_requires, "find_violations", lambda known: ([], 0))
+
+    code = check_requires.main()
+
+    out, err = capsys.readouterr()
+    assert code == 2
+    assert "matched zero files" in err
+    assert "claude-all.json" in err
+    assert out == ""
+
+
+def test_main_success_prints_scanned_summary(monkeypatch, capsys) -> None:
+    """A successful run prints one greppable scanned=N summary line to stderr."""
+    monkeypatch.setattr(check_requires, "find_violations", lambda known: ([], 3))
+    monkeypatch.setattr(
+        check_requires,
+        "find_undeclared_instruction_refs",
+        lambda known, instructions_dir=None: ([], 0),
+    )
+
+    code = check_requires.main()
+
+    out, err = capsys.readouterr()
+    assert code == 0
+    assert "scanned=3" in err
+    assert out == ""
+
+
+def test_main_genuine_failure_still_exits_one(monkeypatch, capsys) -> None:
+    """An existing genuine failure still exits 1 with findings printed to stdout."""
+    monkeypatch.setattr(
+        check_requires,
+        "find_violations",
+        lambda known: (["src/claude_all/skills/x/claude-all.json: bad"], 1),
+    )
+    monkeypatch.setattr(
+        check_requires,
+        "find_undeclared_instruction_refs",
+        lambda known, instructions_dir=None: ([], 0),
+    )
+
+    code = check_requires.main()
+
+    out, err = capsys.readouterr()
+    assert code == 1
+    assert "bad" in out
+    assert "requires finding(s)" in err
