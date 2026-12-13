@@ -3,7 +3,7 @@
 
 Also checks that resources named by an instruction snippet are in its `requires`.
 Targets are resolved via the installer's own `discover()`, never re-derived here.
-Exit 0 = all resolve, 1 = dangling/malformed entry.
+Exit 0 = all resolve, 1 = dangling/malformed entry, 2 = zero discovery.
 """
 
 from __future__ import annotations
@@ -27,9 +27,10 @@ def load_resource_keys() -> set[str]:
     return {state_key(it.kind, it.name) for it in discover([])}
 
 
-def find_violations(known: set[str]) -> list[str]:
+def find_violations(known: set[str]) -> tuple[list[str], int]:
     findings: list[str] = []
-    for manifest in sorted((SRC / "claude_all").rglob("claude-all.json")):
+    manifests = sorted((SRC / "claude_all").rglob("claude-all.json"))
+    for manifest in manifests:
         rel = manifest.relative_to(REPO_ROOT)
         try:
             config = json.loads(manifest.read_text(encoding="utf-8"))
@@ -48,17 +49,18 @@ def find_violations(known: set[str]) -> list[str]:
                     f"{rel}: requires '{dep}' — no such resource (renamed/deleted? "
                     "a built-in like /code-review does not belong in requires)"
                 )
-    return findings
+    return findings, len(manifests)
 
 
 def find_undeclared_instruction_refs(
     known: set[str], instructions_dir: Path = INSTRUCTIONS_DIR
-) -> list[str]:
+) -> tuple[list[str], int]:
     keys_by_name: dict[str, set[str]] = {}
     for key in known:
         keys_by_name.setdefault(key.split("/", 1)[1], set()).add(key)
     findings: list[str] = []
-    for snippet in sorted(instructions_dir.glob("*/claude_md.md")):
+    snippets = sorted(instructions_dir.glob("*/claude_md.md"))
+    for snippet in snippets:
         manifest = snippet.parent / "claude-all.json"
         declared: set[str] = set()
         if manifest.exists():
@@ -75,13 +77,40 @@ def find_undeclared_instruction_refs(
                     f"{rel}: names `{token}` but its claude-all.json does not require "
                     + " or ".join(sorted(candidates))
                 )
-    return findings
+    return findings, len(snippets)
 
 
 def main() -> int:
-    """CLI entry point — print findings to stdout, exit 1 on any."""
+    """CLI entry point — fail closed on zero discovery, print findings to stdout."""
     known = load_resource_keys()
-    findings = find_violations(known) + find_undeclared_instruction_refs(known)
+    violations, manifest_count = find_violations(known)
+    instruction_findings, snippet_count = find_undeclared_instruction_refs(known)
+    resource_count = len(known)
+
+    if resource_count == 0:
+        print(
+            "check_requires: zero resources discovered — installer discover() matched "
+            "nothing (agents/*/*/agent.md, skills/*/SKILL.md, "
+            "instructions/*/claude_md.md, ...); aborting",
+            file=sys.stderr,
+        )
+        return 2
+    if manifest_count == 0:
+        print(
+            "check_requires: zero claude-all.json manifests matched — "
+            "(SRC / 'claude_all').rglob('claude-all.json') found nothing; aborting",
+            file=sys.stderr,
+        )
+        return 2
+    if snippet_count == 0:
+        print(
+            "check_requires: zero instruction snippets matched — "
+            "INSTRUCTIONS_DIR.glob('*/claude_md.md') found nothing; aborting",
+            file=sys.stderr,
+        )
+        return 2
+
+    findings = violations + instruction_findings
     for finding in findings:
         print(finding)
     if findings:
@@ -92,6 +121,12 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
+
+    total = resource_count + manifest_count + snippet_count
+    print(
+        f"check_requires: inspected {total} units "
+        f"(resources={resource_count}, manifests={manifest_count}, snippets={snippet_count})"
+    )
     return 0
 
 
