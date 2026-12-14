@@ -68,3 +68,18 @@ def test_shipped_instructions_declare_every_reference() -> None:
     known = check_requires.load_resource_keys()
 
     assert check_requires.find_undeclared_instruction_refs(known) == []
+
+
+def test_main_prints_resource_count_on_clean_run(monkeypatch, capsys) -> None:
+    """On a clean run main() prints how many resources were inspected and exits 0."""
+    monkeypatch.setattr(
+        check_requires, "load_resource_keys", lambda: {"skills/foo-skill", "agents/bar-agent"}
+    )
+    monkeypatch.setattr(check_requires, "find_violations", lambda known: [])
+    monkeypatch.setattr(check_requires, "find_undeclared_instruction_refs", lambda known: [])
+
+    code = check_requires.main()
+
+    assert code == 0
+    out = capsys.readouterr().out
+    assert "2 resources inspected" in out
