@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-__all__ = ["_link_results", "_readme_results", "check_links", "check_readme_coverage"]
+__all__ = ["check_links", "check_readme_coverage", "link_results", "readme_results"]
 
 # [label](target) — skip images, absolute URLs, anchors and mailto. A leading `/` is
 # a site-absolute URL (the SEO skill's llms.txt examples), never a repo path.
@@ -63,10 +63,10 @@ def tracked_markdown() -> list[Path]:
     return [ROOT / p for p in out.split("\0") if p]
 
 
-def _link_results(registry: list[dict]) -> dict:
-    """Structured result of the link-resolution check.
+def link_results(registry: list[dict]) -> dict:
+    """Link-resolution check results.
 
-    Returns dict with files_scanned, links_examined, vendored_skipped,
+    Returns files_scanned, links_examined, vendored_skipped,
     broken_links[{file,line,link,resolved}].
     """
     files_scanned = 0
@@ -112,15 +112,15 @@ def _link_results(registry: list[dict]) -> dict:
 def check_links(registry: list[dict]) -> list[str]:
     """Human-readable findings for broken relative markdown links.
 
-    Thin wrapper around :func:`_link_results`; output format is unchanged.
+    Thin wrapper around :func:`link_results`; output format is unchanged.
     """
     findings = []
-    for bl in _link_results(registry)["broken_links"]:
+    for bl in link_results(registry)["broken_links"]:
         findings.append(f"{bl['file']}:{bl['line']}: broken-link -> {bl['link']}")
     return findings
 
 
-def _readme_results() -> dict:
+def readme_results() -> dict:
     """Structured result of the README-coverage check.
 
     Returns dict with resources_checked, unlinked_resources[str], resources.
@@ -151,10 +151,10 @@ def _readme_results() -> dict:
 def check_readme_coverage() -> list[str]:
     """Human-readable findings for resources not linked from the README.
 
-    Thin wrapper around _readme_results; output format is unchanged.
+    Thin wrapper around readme_results; output format is unchanged.
     """
     findings = []
-    for r in _readme_results()["resources"]:
+    for r in readme_results()["resources"]:
         if not r["linked"]:
             findings.append(
                 f"README.md: undocumented -> {r['kind']}/{r['name']} "
@@ -179,17 +179,17 @@ def main(argv: list[str] | None = None) -> int:
     registry = json.loads((ROOT / "vendored.json").read_text()).get("vendored", [])
 
     if args.json:
-        link_results = _link_results(registry)
-        readme_results = _readme_results()
+        link_data = link_results(registry)
+        readme_data = readme_results()
 
         report = {
-            "pass": not link_results["broken_links"] and not readme_results["unlinked_resources"],
-            "markdown_files_scanned": link_results["files_scanned"],
-            "links_examined": link_results["links_examined"],
-            "links_broken": len(link_results["broken_links"]),
-            "resources_checked": readme_results["resources_checked"],
-            "resources_unlinked": len(readme_results["unlinked_resources"]),
-            "vendored_files_skipped": link_results["vendored_skipped"],
+            "pass": not link_data["broken_links"] and not readme_data["unlinked_resources"],
+            "markdown_files_scanned": link_data["files_scanned"],
+            "links_examined": link_data["links_examined"],
+            "links_broken": len(link_data["broken_links"]),
+            "resources_checked": readme_data["resources_checked"],
+            "resources_unlinked": len(readme_data["unlinked_resources"]),
+            "vendored_files_skipped": link_data["vendored_skipped"],
             "broken_links": [
                 {
                     "file": bl["file"],
@@ -197,14 +197,12 @@ def main(argv: list[str] | None = None) -> int:
                     "link": bl["link"],
                     "resolved": bl["resolved"],
                 }
-                for bl in link_results["broken_links"]
+                for bl in link_data["broken_links"]
             ],
-            "unlinked_resources": readme_results["unlinked_resources"],
+            "unlinked_resources": readme_data["unlinked_resources"],
         }
         print(json.dumps(report))
-        findings_count = len(link_results["broken_links"]) + len(
-            readme_results["unlinked_resources"]
-        )
+        findings_count = len(link_data["broken_links"]) + len(readme_data["unlinked_resources"])
         if findings_count:
             print(f"\n{findings_count} finding(s).", file=sys.stderr)
             return 1
