@@ -3,12 +3,51 @@
 
 Vendored files are exempt from the link check (kept byte-identical to upstream);
 their `local_only` sidecars stay checked. README links are the proxy for "documented".
+
+## --json mode
+
+With ``--json``, the script emits a single JSON object to stdout instead of the
+human-readable report, and nothing else on stdout (diagnostics go to stderr).
+Exit codes are identical in both modes for the same input.
+
+JSON shape::
+
+    {
+      "pass": bool,                    # overall pass/fail (true when no findings)
+      "counts": {
+        "markdown_files_scanned": int, # tracked .md files checked for links
+                                       # (excludes vendored-skipped and deleted)
+        "links_resolved": int,         # link candidates examined for resolution
+                                       # (broken + OK)
+        "resources_checked": int,      # discovered resources checked for README
+                                       # linkage
+        "files_skipped_vendored": int, # tracked .md files skipped as vendored
+      },
+      "broken_links": [
+        {"file": str, "line": int, "target": str, "resolved": str}
+      ],
+      "unlinked_resources": [
+        {"kind": str, "name": str, "path": str}
+      ],
+    }
+
+Count semantics:
+
+- ``links_resolved`` counts every link candidate examined for resolution,
+  whether it resolved to an existing path or not. Broken links are listed
+  separately so a caller can detect a vacuous pass (zero files inspected,
+  exit 0).
+- Vendored-skipped markdown files are counted only under ``files_skipped_vendored``
+  and excluded from ``markdown_files_scanned``.
+- Tracked-but-deleted files (in the git index but absent on disk) are excluded
+  from all four counts.
 """
 
 import json
 import re
 import subprocess
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -57,16 +96,41 @@ def tracked_markdown() -> list[Path]:
     return [ROOT / p for p in out.split("\0") if p]
 
 
-def check_links(registry: list[dict]) -> list[str]:
-    findings = []
+@dataclass
+class BrokenLink:
+    """A relative markdown link whose target does not resolve on disk."""
+
+    file: str  # path of the markdown file containing the link, relative to ROOT
+    line: int  # line number within that file
+    target: str  # raw link target as written in the markdown
+    resolved: str  # resolved path that was checked and does not exist
+
+
+@dataclass
+class LinkCheckResult:
+    """Structured result of check_links."""
+
+    broken: list[BrokenLink]
+    markdown_files_scanned: int
+    links_resolved: int
+    files_skipped_vendored: int
+
+
+def check_links(registry: list[dict]) -> LinkCheckResult:
+    broken: list[BrokenLink] = []
+    markdown_files_scanned = 0
+    links_resolved = 0
+    files_skipped_vendored = 0
     for md in tracked_markdown():
         if is_vendored(md, registry):
+            files_skipped_vendored += 1
             continue
         if not md.exists():
             # `git ls-files` reflects the INDEX: a tracked file deleted from the
             # working tree but not yet re-staged (`git rm`/`git add`) still shows up
-            # here. Nothing left to check its links against.
+            # here. Nothing left to check its links against. Excluded from all counts.
             continue
+        markdown_files_scanned += 1
         for line_no, line in strip_code_blocks(md.read_text()):
             for target in LINK.findall(CODE_SPAN.sub("", line)):
                 if target.startswith(SKIP_PREFIX):
@@ -74,10 +138,28 @@ def check_links(registry: list[dict]) -> list[str]:
                 bare = target.split("#", 1)[0]
                 if not bare:
                     continue  # pure anchor
-                if not (md.parent / bare).resolve().exists():
+                links_resolved += 1
+                resolved_path = (md.parent / bare).resolve()
+                if not resolved_path.exists():
                     rel = md.relative_to(ROOT)
-                    findings.append(f"{rel}:{line_no}: broken-link -> {target}")
-    return findings
+                    try:
+                        resolved_str = resolved_path.relative_to(ROOT).as_posix()
+                    except ValueError:
+                        resolved_str = str(resolved_path)
+                    broken.append(
+                        BrokenLink(
+                            file=str(rel),
+                            line=line_no,
+                            target=target,
+                            resolved=resolved_str,
+                        )
+                    )
+    return LinkCheckResult(
+        broken=broken,
+        markdown_files_scanned=markdown_files_scanned,
+        links_resolved=links_resolved,
+        files_skipped_vendored=files_skipped_vendored,
+    )
 
 
 def check_readme_coverage() -> list[str]:
