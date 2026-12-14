@@ -68,3 +68,63 @@ def test_shipped_instructions_declare_every_reference() -> None:
     known = check_requires.load_resource_keys()
 
     assert check_requires.find_undeclared_instruction_refs(known) == []
+
+
+def _monkeypatch_paths(monkeypatch, root: Path) -> Path:
+    """Point check_requires' module globals at a temp repo root and return it."""
+    src = root / "src"
+    instructions = src / "claude_all" / "instructions"
+    monkeypatch.setattr(check_requires, "REPO_ROOT", root)
+    monkeypatch.setattr(check_requires, "SRC", src)
+    monkeypatch.setattr(check_requires, "INSTRUCTIONS_DIR", instructions)
+    return instructions
+
+
+def test_main_success_prints_inspected_count(tmp_path: Path, monkeypatch, capsys) -> None:
+    """A successful run prints one summary line with the inspected count and exits 0."""
+    root = tmp_path / "repo"
+    src = root / "src"
+    (src / "claude_all").mkdir(parents=True)
+    (src / "claude_all" / "claude-all.json").write_text(
+        json.dumps({"requires": []}), encoding="utf-8"
+    )
+    instructions = _monkeypatch_paths(monkeypatch, root)
+    (instructions / "demo").mkdir(parents=True)
+    (instructions / "demo" / "claude_md.md").write_text("hello, no refs.\n", encoding="utf-8")
+
+    code = check_requires.main()
+
+    out = capsys.readouterr()
+    assert code == 0
+    assert "inspected 2 unit(s), 0 findings" in out.out
+
+
+def test_main_zero_discovery_fails_closed(tmp_path: Path, monkeypatch, capsys) -> None:
+    """A run that discovers nothing exits 2 naming the glob pattern that matched."""
+    root = tmp_path / "repo"
+    (root / "src" / "claude_all" / "instructions").mkdir(parents=True)
+    _monkeypatch_paths(monkeypatch, root)
+
+    code = check_requires.main()
+
+    out = capsys.readouterr()
+    assert code == 2
+    assert "zero units inspected" in out.err
+    assert "claude-all.json" in out.err
+
+
+def test_main_genuine_failure_still_exits_1(tmp_path: Path, monkeypatch, capsys) -> None:
+    """A dangling `requires` entry still fails with exit 1 and its message."""
+    root = tmp_path / "repo"
+    src = root / "src"
+    (src / "claude_all").mkdir(parents=True)
+    (src / "claude_all" / "claude-all.json").write_text(
+        json.dumps({"requires": ["no-such-resource"]}), encoding="utf-8"
+    )
+    _monkeypatch_paths(monkeypatch, root)
+
+    code = check_requires.main()
+
+    out = capsys.readouterr()
+    assert code == 1
+    assert "no-such-resource" in out.out
