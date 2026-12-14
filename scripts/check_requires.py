@@ -27,9 +27,11 @@ def load_resource_keys() -> set[str]:
     return {state_key(it.kind, it.name) for it in discover([])}
 
 
-def find_violations(known: set[str]) -> list[str]:
+def find_violations(known: set[str]) -> tuple[list[str], int]:
     findings: list[str] = []
+    num_inspected = 0
     for manifest in sorted((SRC / "claude_all").rglob("claude-all.json")):
+        num_inspected += 1
         rel = manifest.relative_to(REPO_ROOT)
         try:
             config = json.loads(manifest.read_text(encoding="utf-8"))
@@ -48,7 +50,7 @@ def find_violations(known: set[str]) -> list[str]:
                     f"{rel}: requires '{dep}' — no such resource (renamed/deleted? "
                     "a built-in like /code-review does not belong in requires)"
                 )
-    return findings
+    return findings, num_inspected
 
 
 def find_undeclared_instruction_refs(
@@ -81,7 +83,8 @@ def find_undeclared_instruction_refs(
 def main() -> int:
     """CLI entry point — print findings to stdout, exit 1 on any."""
     known = load_resource_keys()
-    findings = find_violations(known) + find_undeclared_instruction_refs(known)
+    findings, inspected = find_violations(known)
+    findings = findings + find_undeclared_instruction_refs(known)
     for finding in findings:
         print(finding)
     if findings:
@@ -92,6 +95,7 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
+    print(f"{inspected} resources inspected")
     return 0
 
 

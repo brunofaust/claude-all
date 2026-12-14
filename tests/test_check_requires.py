@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -68,3 +69,28 @@ def test_shipped_instructions_declare_every_reference() -> None:
     known = check_requires.load_resource_keys()
 
     assert check_requires.find_undeclared_instruction_refs(known) == []
+
+
+def test_main_exits_zero_and_reports_resources_inspected(capsys) -> None:
+    """A clean run exits 0 and prints exactly one resources-inspected summary line."""
+    code = check_requires.main()
+
+    assert code == 0
+
+    captured = capsys.readouterr()
+    lines = [line for line in captured.out.splitlines() if line.strip()]
+    assert len(lines) == 1
+    assert re.fullmatch(r"\d+ resources inspected", lines[0])
+
+
+def test_main_exits_nonzero_on_violation(monkeypatch, capsys) -> None:
+    """A run with findings exits non-zero."""
+    monkeypatch.setattr(
+        check_requires,
+        "find_violations",
+        lambda known: (["a manifest requires a missing resource"], 2),
+    )
+
+    code = check_requires.main()
+
+    assert code != 0
