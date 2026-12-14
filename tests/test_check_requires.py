@@ -68,3 +68,16 @@ def test_shipped_instructions_declare_every_reference() -> None:
     known = check_requires.load_resource_keys()
 
     assert check_requires.find_undeclared_instruction_refs(known) == []
+
+
+def test_main_prints_resource_count_on_success(monkeypatch, capsys) -> None:
+    """On success main() prints the resource count and exits 0."""
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: {"skills/foo-skill"})
+    monkeypatch.setattr(check_requires, "find_violations", lambda known: [])
+    monkeypatch.setattr(check_requires, "find_undeclared_instruction_refs", lambda known: [])
+
+    assert check_requires.main() == 0
+
+    captured = capsys.readouterr()
+    assert "1 resources inspected" in captured.out
+    assert captured.err == ""
