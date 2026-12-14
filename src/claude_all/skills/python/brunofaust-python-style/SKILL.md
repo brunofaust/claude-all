@@ -8,14 +8,14 @@ user-invocable: true
 
 # Python Coding Style Guide (condensed)
 
-Production-grade async Python. Async-first, strict types, immutable parameter types, Pydantic validation everywhere, optional size-bounded docstrings, real-infra tests (LocalStack).
+Production-grade async Python. Async I/O, strict types, immutable parameter types, Pydantic validation everywhere, optional size-bounded docstrings, real-infra tests (LocalStack).
 
 **This is the condensed entry point.** Depth and full examples live under `references/`. Read the relevant reference file before deep work in that area.
 
 ## Core principles
 
 1. **Python 3.12+** — pipe unions (`str | None`), `match` statements, `asyncio.TaskGroup`, `exception.add_note()`, `ExceptionGroup` / `except*`, **PEP 695** generics + type aliases (`type EntityId = str`, `def first[T](...)`, `class Stack[T]`), PEP 701 f-strings. Multiple exceptions use the parenthesised tuple `except (ValueError, TypeError):` (PEP 758's paren-less form is 3.14-only). Annotations are evaluated eagerly (PEP 649 is 3.14-only), so `from __future__ import annotations` is allowed for forward references and TYPE_CHECKING-only imports. The baseline makes the prek `language_version` pin **mandatory, not advisory** — PEP 695 syntax an older hook interpreter can't parse makes hooks (bandit, vulture, local AST checkers) skip the file silently and still exit 0. → [`prek` skill](../../generic/prek/SKILL.md)
-1. **Async everything** — custom functions are `async def`. Exceptions: `__init__`, `__iter__`, `__enter__`, other stdlib sync dunder methods.
+1. **Async only when the body awaits** — all I/O is async, and a function is `async def` only if its body has `await`, `async for` or `async with`; otherwise it is a plain `def`. Keep `async` without an await only where a framework or a typed callback needs a coroutine, with an inline suppression that says why. Enforced by ruff `RUF029` (`unused-async`) → [`references/async-patterns.md`](references/async-patterns.md).
 1. **Immutable parameter types** — `Mapping`/`Sequence` from `collections.abc`, not `dict`/`list`, for every non-mutated parameter (not just cached function inputs/outputs). Reserve mutable concrete types for params you actually mutate.
 1. **Type safety first** — full type hints, `Literal`, `@overload`, Pydantic models at boundaries. **No `TypedDict`** (static-only — validates nothing at runtime) and **no `typing.cast`** (asserts a type instead of proving one — use `Model.model_validate(...)`). Enforced via mypy (strict) + Ruff.
 1. **Docstrings and comments are optional and size-bounded.** Models read them more than people do, so write intent and non-obvious constraints, not `Args:`/`Returns:` restating the signature. There is no coverage floor and no Google format. When present, a docstring is ≤ min(150 chars, code size) and comments ≤ max(150, ½ code size), enforced by `checkers/docstring_budget.py` → [`references/docstrings.md`](references/docstrings.md).
@@ -185,7 +185,7 @@ Construct models with **keyword arguments** only. Pydantic models are keyword-on
 
 ## Lambda handlers
 
-Every Lambda handler must be **async-first**. The sync `handler` is a one-line wrapper that calls `uvloop.run()` — never `asyncio.run()`, never business logic inside.
+Every Lambda handler runs an **async `main()`**. The sync `handler` is a one-line wrapper that calls `uvloop.run()` — never `asyncio.run()`, never business logic inside.
 
 ```python
 import uvloop
@@ -215,7 +215,7 @@ async def main(event: dict[str, Any]) -> dict[str, Any]:
 Rules:
 
 - `lambda_handler` is **sync** (AWS requirement) — one line only: `return uvloop.run(main(event))`.
-- `main()` is `async def` and contains all business logic.
+- `main()` is `async def` and owns the business logic; the pure helpers it calls are plain `def`.
 - **Validate the payload at the boundary.** The `event` dict (and any SQS/SNS/EventBridge record, Step Functions input, or ECS env block) is untrusted shape — parse it into a Pydantic model as the first line of `main()`, before any logic. ECS tasks validate their env vars through a `pydantic-settings` model at startup. → [`references/data-modeling.md`](references/data-modeling.md)
 - Never call `asyncio.run()` — always `uvloop.run()`.
 - Never put business logic inside `lambda_handler`.
@@ -258,7 +258,7 @@ Section headers for long files:
 ### Libraries / tools
 
 - ❌ `dict`/`list` as parameter or cached-return types → use `Mapping`/`Sequence`.
-- ❌ Sync custom logic functions (only stdlib dunders are sync).
+- ❌ `async def` on a function that never awaits → plain `def` (ruff `RUF029`).
 - ❌ `@pytest.mark.asyncio` → `conftest.py` handles it.
 - ❌ Mocking AWS in integration tests → LocalStack.
 - ❌ `asyncio.run()` → `uvloop.run()`.

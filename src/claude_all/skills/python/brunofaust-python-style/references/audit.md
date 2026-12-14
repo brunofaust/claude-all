@@ -42,6 +42,7 @@ gets the whole list.
 
 ## Async correctness → [`async-patterns.md`](async-patterns.md)
 
+- [ ] **`async def` only when the body awaits** — otherwise a plain `def`; a kept `async` states why a coroutine is needed.
 - [ ] **No blocking call in async** — file/CPU/sync-SDK work goes through `run_in_thread()`, not inline in a coroutine.
 - [ ] **Idempotency marker written AFTER success** (or released in `finally`); pagination runs to exhaustion; no double-retry (app + client lib).
 

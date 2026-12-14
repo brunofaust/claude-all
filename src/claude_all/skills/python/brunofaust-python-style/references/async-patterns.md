@@ -14,7 +14,7 @@ create them from scratch in any project.
 
 ### Core Concepts
 
-The project is async-first, using:
+All I/O is async, using:
 
 - **ThreadPoolExecutor** for offloading blocking/CPU-bound work
 - **asyncio.TaskGroup** or **asyncio.gather** for structured concurrency
@@ -33,10 +33,19 @@ The project is async-first, using:
    `asyncio.to_thread` directly. The wrapper is the single owner of the
    thread-offload seam (pool sizing, naming, leak tracking); a banned-api prek
    hook blocks raw `asyncio.to_thread`.
-1. **Stay async-first — don't de-async a function just because it has no `await`.**
-   The API is uniformly `async` so every call site stays awaitable; `RUF029`
-   (async-method-without-await) is **ignored project-wide on purpose**. Reverting a
-   function to sync to satisfy RUF029 is a regression, not a fix — don't do it.
+1. **`async def` only when the body awaits.** A function with no `await`, `async for`
+   or `async with` is a plain `def`; ruff `RUF029` (`unused-async`, a preview rule)
+   enforces it. An `async` that never awaits gives no concurrency: it adds a coroutine
+   per call, hides blocking code, and a forgotten `await` silently skips the work.
+   - **Keep `async`, with an inline reason**, where a coroutine is required or a sync
+     version would run in a thread: FastAPI/Starlette handlers and dependencies, agent
+     tools, overrides of an async method, and callbacks typed `Awaitable`.
+     `async def current_org() -> int:  # noqa: RUF029 - FastAPI runs a sync dependency in a thread pool`
+   - **When you make a function sync**, change every caller and test double in the same
+     commit: drop the `await`, replace `AsyncMock` with `autospec=True`, and
+     `assert_awaited*` with `assert_called*`. A leftover `AsyncMock` returns a coroutine
+     that nobody awaits, and `assert_not_awaited()` on it then passes whatever the code does.
+   - **Tests are exempt**: a fake of an awaited function must be `async` even if it never awaits.
 
 ### Event Loop Management
 

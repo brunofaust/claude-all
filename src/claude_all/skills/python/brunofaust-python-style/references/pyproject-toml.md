@@ -174,7 +174,8 @@ lint.per-file-ignores."scripts/**" = [ "D301", "T201", "TID251" ]
 # Tests are LINTED (see the exclude note above) — only the genuinely test-only rules relax.
 # S105/S106: hardcoded dummy credentials are fine in tests.
 # TID251: test files may import raw SDKs to mock connector internals.
-lint.per-file-ignores."tests/**" = [ "S105", "S106", "TID251" ]
+# RUF029: a fake of an awaited function must be async even when it never awaits.
+lint.per-file-ignores."tests/**" = [ "RUF029", "S105", "S106", "TID251" ]
 ```
 
 Every per-file-ignore carries a comment naming *why that path owns that exemption*. An exemption
