@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
-"""Gate: relative markdown links resolve and every resource is linked from the README.
-
-Vendored files are exempt from the link check (kept byte-identical to upstream);
-their `local_only` sidecars stay checked. README links are the proxy for "documented".
+"""Gate: relative markdown links resolve; every resource is linked from README.
+Vendored files exempt; `local_only` sidecars stay checked.
+--json: {"pass": bool, "counts": {"markdown_files_scanned": int,
+"links_resolved": int, "files_skipped_vendored": int, "resources_checked": int},
+"broken_links": [{"file": str, "line_no": int, "target": str, "resolved": str}],
+"unlinked_resources": [{"kind": str, "name": str, "path": str}]}
+Default output unchanged.
 """
 
+import argparse
 import json
 import re
 import subprocess
@@ -57,16 +61,21 @@ def tracked_markdown() -> list[Path]:
     return [ROOT / p for p in out.split("\0") if p]
 
 
-def check_links(registry: list[dict]) -> list[str]:
+def check_links(registry: list[dict]) -> tuple[list[dict], dict]:
     findings = []
+    markdown_files_scanned = 0
+    links_resolved = 0
+    files_skipped_vendored = 0
     for md in tracked_markdown():
         if is_vendored(md, registry):
+            files_skipped_vendored += 1
             continue
         if not md.exists():
             # `git ls-files` reflects the INDEX: a tracked file deleted from the
             # working tree but not yet re-staged (`git rm`/`git add`) still shows up
             # here. Nothing left to check its links against.
             continue
+        markdown_files_scanned += 1
         for line_no, line in strip_code_blocks(md.read_text()):
             for target in LINK.findall(CODE_SPAN.sub("", line)):
                 if target.startswith(SKIP_PREFIX):
@@ -74,32 +83,89 @@ def check_links(registry: list[dict]) -> list[str]:
                 bare = target.split("#", 1)[0]
                 if not bare:
                     continue  # pure anchor
+                links_resolved += 1
                 if not (md.parent / bare).resolve().exists():
-                    rel = md.relative_to(ROOT)
-                    findings.append(f"{rel}:{line_no}: broken-link -> {target}")
-    return findings
+                    resolved_path = (md.parent / bare).resolve()
+                    try:
+                        resolved = resolved_path.relative_to(ROOT).as_posix()
+                    except ValueError:
+                        resolved = str(resolved_path)
+                    findings.append(
+                        {
+                            "file": str(md.relative_to(ROOT)),
+                            "line_no": line_no,
+                            "target": target,
+                            "resolved": resolved,
+                        }
+                    )
+    counts = {
+        "markdown_files_scanned": markdown_files_scanned,
+        "links_resolved": links_resolved,
+        "files_skipped_vendored": files_skipped_vendored,
+    }
+    return findings, counts
 
 
-def check_readme_coverage() -> list[str]:
+def format_human_link_finding(finding: dict) -> str:
+    return f"{finding['file']}:{finding['line_no']}: broken-link -> {finding['target']}"
+
+
+def check_readme_coverage() -> tuple[list[dict], dict]:
     sys.path.insert(0, str(ROOT / "src"))
     from claude_all.cli import discover
 
     readme = (ROOT / "README.md").read_text()
-    return [
-        f"README.md: undocumented -> {item.kind}/{item.name} "
-        f"(add a row linking {item.src.relative_to(ROOT).as_posix()})"
-        for item in discover([])
-        if f"]({item.src.relative_to(ROOT).as_posix()})" not in readme
-    ]
+    items = list(discover([]))
+    findings = []
+    for item in items:
+        src_rel = item.src.relative_to(ROOT).as_posix()
+        if f"]({src_rel})" not in readme:
+            findings.append(
+                {
+                    "kind": item.kind,
+                    "name": item.name,
+                    "path": src_rel,
+                }
+            )
+    counts = {"resources_checked": len(items)}
+    return findings, counts
+
+
+def format_human_coverage_finding(finding: dict) -> str:
+    return (
+        f"README.md: undocumented -> {finding['kind']}/{finding['name']} "
+        f"(add a row linking {finding['path']})"
+    )
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--json", action="store_true")
+    args = parser.parse_args()
+
     registry = json.loads((ROOT / "vendored.json").read_text()).get("vendored", [])
-    findings = check_links(registry) + check_readme_coverage()
-    for finding in findings:
-        print(finding)
-    if findings:
-        print(f"\n{len(findings)} finding(s).", file=sys.stderr)
+    link_findings, link_counts = check_links(registry)
+    coverage_findings, coverage_counts = check_readme_coverage()
+
+    all_findings = link_findings + coverage_findings
+    all_counts = {**link_counts, **coverage_counts}
+
+    if args.json:
+        result = {
+            "pass": not all_findings,
+            "counts": all_counts,
+            "broken_links": link_findings,
+            "unlinked_resources": coverage_findings,
+        }
+        print(json.dumps(result))
+    else:
+        for finding in link_findings:
+            print(format_human_link_finding(finding))
+        for finding in coverage_findings:
+            print(format_human_coverage_finding(finding))
+
+    if all_findings:
+        print(f"\n{len(all_findings)} finding(s).", file=sys.stderr)
         return 1
     return 0
 
