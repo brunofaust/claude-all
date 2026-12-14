@@ -13,16 +13,19 @@ import json
 import re
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
+import check_md_links
 from check_md_links import (
     CODE_SPAN,
     LINK,
     check_links,
     is_vendored,
+    main,
     strip_code_blocks,
 )
 from vendor_sync import clone_upstream
@@ -142,6 +145,251 @@ class TestCheckLinks:
         missing = tmp_path / "GONE.md"
         monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [missing])
         assert check_links(registry=[]) == []
+
+
+def setup_json_tree(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    *,
+    link_lines: list[str],
+    readme_linked: bool,
+    vendored_file: bool = False,
+    registry: list[dict] | None = None,
+) -> tuple[Path, Path]:
+    """Stub check_md_links at *tmp_path*; return (root, fixture base)."""
+    root = tmp_path / "ROOT"
+    base = root / "tree"
+    base.mkdir(parents=True)
+    (base / "target.md").write_text("# target\n", encoding="utf-8")
+    (base / "page.md").write_text("\n".join(link_lines) + "\n", encoding="utf-8")
+    vendored_path = base / "SKILL.md"
+    if vendored_file:
+        vendored_path.write_text("[broken](missing.md)\n", encoding="utf-8")
+
+    reg: list[dict] = registry if registry is not None else []
+    if vendored_file:
+        reg = [{"path": "tree", "files": ["SKILL.md"]}]
+
+    tracked = [base / "page.md", base / "target.md"]
+    if vendored_file:
+        tracked.append(vendored_path)
+    monkeypatch.setattr(check_md_links, "tracked_markdown", lambda: tracked)
+    monkeypatch.setattr(check_md_links, "ROOT", root)
+
+    orig_read_text = Path.read_text
+
+    def fake_read_text(self: Path, encoding: str | None = None) -> str:
+        if self.name == "vendored.json" and self.parent == root:
+            return json.dumps({"vendored": reg})
+        if self.name == "README.md" and self.parent == root:
+            rel_target = (base / "target.md").relative_to(root).as_posix()
+            return f"[target]({rel_target})\n" if readme_linked else "# README\n"
+        return orig_read_text(self, encoding)
+
+    monkeypatch.setattr(Path, "read_text", fake_read_text)
+
+    import types
+
+    fake_cli = types.ModuleType("claude_all.cli")
+
+    def fake_discover(filters: list[str]) -> list[SimpleNamespace]:
+        return [SimpleNamespace(kind="skills", name="target", src=base / "target.md")]
+
+    fake_cli.__dict__["discover"] = fake_discover
+    monkeypatch.setitem(sys.modules, "claude_all.cli", fake_cli)
+    if "claude_all" not in sys.modules:
+        pkg = types.ModuleType("claude_all")
+        monkeypatch.setitem(sys.modules, "claude_all", pkg)
+    return root, base
+
+
+class TestJsonMode:
+    def test_json_clean_tree(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        setup_json_tree(
+            monkeypatch,
+            tmp_path,
+            link_lines=["see [t](target.md)"],
+            readme_linked=True,
+            vendored_file=True,
+        )
+        assert main(["--json"]) == 0
+        out, err = capsys.readouterr()
+        assert err == ""
+        payload = json.loads(out)
+        assert payload["ok"] is True
+        assert payload["broken_links"] == []
+        assert payload["unlinked_resources"] == []
+        counts = payload["counts"]
+        assert counts["markdown_files_scanned"] >= 2
+        assert counts["links_resolved"] == 1
+        assert counts["resources_checked"] == 1
+        assert counts["vendored_skipped"] == 1
+
+    def test_json_broken_link(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        root, base = setup_json_tree(
+            monkeypatch,
+            tmp_path,
+            link_lines=["see [t](missing.md#frag)"],
+            readme_linked=True,
+        )
+        assert main(["--json"]) == 1
+        out, err = capsys.readouterr()
+        assert err == ""
+        assert out.count("\n") == 1 and out.startswith("{")
+        payload = json.loads(out)
+        assert payload["ok"] is False
+        assert len(payload["broken_links"]) == 1
+        record = payload["broken_links"][0]
+        assert record["file"] == (base / "page.md").relative_to(root).as_posix()
+        assert record["line"] == 1
+        assert record["target"] == "missing.md#frag"
+        assert record["resolved_path"] == (base / "missing.md").relative_to(root).as_posix()
+        assert "#" not in record["resolved_path"]
+        assert payload["counts"]["markdown_files_scanned"] >= 1
+
+    def test_json_unlinked_resource(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        _root, base = setup_json_tree(
+            monkeypatch,
+            tmp_path,
+            link_lines=["see [t](target.md)"],
+            readme_linked=False,
+        )
+        rel_target = (base / "target.md").relative_to(Path(check_md_links.ROOT)).as_posix()
+        assert main(["--json"]) == 1
+        out, err = capsys.readouterr()
+        assert err == ""
+        payload = json.loads(out)
+        assert payload["ok"] is False
+        assert payload["broken_links"] == []
+        assert payload["unlinked_resources"] == [rel_target]
+        assert payload["counts"]["resources_checked"] == 1
+
+    def test_json_broken_link_outside_root_never_discloses_absolute_path(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        setup_json_tree(
+            monkeypatch,
+            tmp_path,
+            # escapes the patched root into a sibling "outside" tree
+            link_lines=["see [t](../../../outside/secret.md)"],
+            readme_linked=True,
+        )
+        assert main(["--json"]) == 1
+        out, err = capsys.readouterr()
+        assert err == ""
+        payload = json.loads(out)
+        assert payload["ok"] is False
+        assert len(payload["broken_links"]) == 1
+        record = payload["broken_links"][0]
+        assert record["target"] == "../../../outside/secret.md"
+        resolved = record["resolved_path"]
+        # the JSON must carry a traversal form, never an absolute local path
+        assert not Path(resolved).is_absolute()
+        assert str(Path(check_md_links.ROOT)) not in out
+        assert str(tmp_path) not in out
+        assert ".." in resolved.split("/")
+        assert resolved.endswith("outside/secret.md")
+        assert record["file"].endswith("page.md")
+        assert not Path(record["file"]).is_absolute()
+
+    def test_posix_path_distinct_outside_paths_stay_distinct(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        # two outside-root paths sharing a basename must not collapse
+        root, _base = setup_json_tree(monkeypatch, tmp_path, link_lines=[], readme_linked=True)
+        a = check_md_links.posix_path(root / ".." / "a" / "secret.md")
+        b = check_md_links.posix_path(root / ".." / "b" / "secret.md")
+        assert a == "../a/secret.md"
+        assert b == "../b/secret.md"
+        assert a != b
+
+    def test_default_mode_unchanged_on_unlinked_resource(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        _root, base = setup_json_tree(
+            monkeypatch,
+            tmp_path,
+            link_lines=["see [t](target.md)"],
+            readme_linked=False,
+        )
+        rel_target = (base / "target.md").relative_to(Path(check_md_links.ROOT)).as_posix()
+        assert main([]) == 1
+        out, err = capsys.readouterr()
+        # byte-identical to the pre-change human line + stderr count
+        assert out == f"README.md: undocumented -> skills/target (add a row linking {rel_target})\n"
+        assert err == "\n1 finding(s).\n"
+
+    def test_modes_agree_on_exit_code_and_findings(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        # acceptance: exit codes identical in both modes for the same input,
+        # and the JSON records name every finding the human mode reports.
+        _root, base = setup_json_tree(
+            monkeypatch,
+            tmp_path,
+            link_lines=["see [t](missing.md)"],
+            readme_linked=False,
+        )
+        rel_target = (base / "target.md").relative_to(Path(check_md_links.ROOT)).as_posix()
+
+        assert main([]) == 1
+        human_out, human_err = capsys.readouterr()
+        rel_page = (base / "page.md").relative_to(Path(check_md_links.ROOT)).as_posix()
+        assert human_out == (
+            f"{rel_page}:1: broken-link -> missing.md\n"
+            f"README.md: undocumented -> skills/target (add a row linking {rel_target})\n"
+        )
+        assert human_err == "\n2 finding(s).\n"
+
+        assert main(["--json"]) == 1
+        json_out, json_err = capsys.readouterr()
+        assert json_err == ""
+        payload = json.loads(json_out)
+        assert payload["ok"] is False
+        assert len(payload["broken_links"]) == 1
+        assert payload["unlinked_resources"] == [rel_target]
+        counts = payload["counts"]
+        assert counts["markdown_files_scanned"] == 2
+        assert counts["links_resolved"] == 0
+        assert counts["resources_checked"] == 1
+        assert counts["vendored_skipped"] == 0
+
+    def test_default_mode_unchanged_on_broken_link(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        _root, base = setup_json_tree(
+            monkeypatch,
+            tmp_path,
+            link_lines=["see [t](missing.md)"],
+            readme_linked=True,
+        )
+        rel_page = (base / "page.md").relative_to(Path(check_md_links.ROOT)).as_posix()
+        assert main([]) == 1
+        out, err = capsys.readouterr()
+        assert err == "\n1 finding(s).\n"
+        # stdout is exactly the pre-change human finding line
+        assert out == f"{rel_page}:1: broken-link -> missing.md\n"
+        assert "README.md: undocumented" not in out
+
+    def test_default_mode_unchanged_on_clean_tree(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        setup_json_tree(
+            monkeypatch,
+            tmp_path,
+            link_lines=["see [t](target.md)"],
+            readme_linked=True,
+        )
+        assert main([]) == 0
+        out, err = capsys.readouterr()
+        assert out == ""
+        assert err == ""
 
 
 def test_non_vendored_routes_use_discoverable_skill_names() -> None:
