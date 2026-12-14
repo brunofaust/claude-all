@@ -79,6 +79,19 @@ paths = [ "src/claude_all/cli.py", "src/claude_all/hooks", "src/claude_all/skill
 exclude = [ ".venv/", ".worktrees/", ".claude/", ".codex/" ]
 
 [tool.typos]
+extend-words = [
+  "cliente",
+  "variantes",
+  "controle",
+  "implemente",
+  "copie",
+  "envolve",
+  "considere",
+  "eles",
+  "momentos",
+  "clases",
+  "pase",
+]
 
 [tool.markdownlint]
 default = true

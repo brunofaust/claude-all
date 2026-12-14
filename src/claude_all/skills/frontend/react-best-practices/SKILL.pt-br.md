@@ -63,7 +63,7 @@ Referencie estas diretrizes quando:
 - `server-no-shared-module-state` - Evite estado de requisição mutável a nível de módulo em RSC/SSR
 - `server-serialization` - Minimize dados passados a componentes cliente
 - `server-parallel-fetching` - Estruture componentes para paralelizar buscas
-- `server-parallel-nested-fetching_` - Encadeie buscas aninhadas por item em Promise.all
+- `server-parallel-nested-fetching` - Encadeie buscas aninhadas por item em Promise.all
 - `server-after-nonblocking` - Use after() para operações não bloqueantes
 
 ### 4. Busca de Dados do Lado do Cliente (MÉDIO-ALTO)
@@ -80,7 +80,7 @@ Referencie estas diretrizes quando:
 - `rerender-memo-with-default-value` - Eleve props padrão não primitivos
 - `rerender-dependencies` - Use dependências primitivas em efeitos
 - `rerender-derived-state` - Inscreva-se em booleanos derivados, não em valores brutos
-- `rerender-derived-state-no-effect_` - Derive estado durante renderização, não em efeitos
+- `rerender-derived-state-no-effect` - Derive estado durante renderização, não em efeitos
 - `rerender-functional-setstate` - Use setState funcional para callbacks estáveis
 - `rerender-lazy-state-init` - Passe função para useState para valores caros
 - `rerender-simple-expression-in-memo` - Evite memo para primitivos simples
@@ -115,7 +115,7 @@ Referencie estas diretrizes quando:
 - `js-combine-iterations` - Combine múltiplos filter/map em um loop
 - `js-length-check-first` - Verifique comprimento do array antes de comparação cara
 - `js-early-exit` - Retorne cedo de funções
-- `js-hoist-regexp_` - Eleve criação de RegExp fora de loops
+- `js-hoist-regexp` - Eleve criação de RegExp fora de loops
 - `js-min-max-loop` - Use loop para min/max em vez de sort
 - `js-set-map-lookups` - Use Set/Map para buscas O(1)
 - `js-tosorted-immutable` - Use toSorted() para imutabilidade

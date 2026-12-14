@@ -86,13 +86,13 @@ Solo `startTransition`, `useDeferredValue` o `Suspense` activan VTs. El `setStat
 ```jsx
 // Funciona
 <ViewTransition enter="auto" exit="auto">
-  <div>Contenido</div>
+  <div>Content</div>
 </ViewTransition>
 
 // Roto — el div envuelve el VT, suprimiendo enter/exit
 <div>
   <ViewTransition enter="auto" exit="auto">
-    <div>Contenido</div>
+    <div>Content</div>
   </ViewTransition>
 </div>
 ```
