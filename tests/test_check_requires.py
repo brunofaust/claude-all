@@ -68,3 +68,59 @@ def test_shipped_instructions_declare_every_reference() -> None:
     known = check_requires.load_resource_keys()
 
     assert check_requires.find_undeclared_instruction_refs(known) == []
+
+
+def test_success_prints_inspected_count(capsys) -> None:
+    """A clean run prints one greppable inspected-count line and exits 0."""
+    code = check_requires.main()
+    out, err = capsys.readouterr()
+
+    assert code == 0
+    assert err == ""
+    assert out.strip().startswith("check_requires: inspected ")
+    count = int(out.strip().split()[-2])
+    assert count > 0
+
+
+def test_zero_discovery_fails_naming_pattern(monkeypatch, tmp_path, capsys) -> None:
+    """Zero discovered units exits non-zero and names the pattern on stderr."""
+    empty_instructions = tmp_path / "instructions"
+    empty_instructions.mkdir()
+    monkeypatch.setattr(check_requires, "INSTRUCTIONS_DIR", empty_instructions)
+    pattern = f"{empty_instructions}/*/claude_md.md"
+
+    code = check_requires.main()
+    out, err = capsys.readouterr()
+
+    assert code == 2
+    assert "check_requires: inspected" not in out
+    assert "matched nothing" in err
+    assert pattern in err
+
+
+def test_genuine_failure_still_exits_1(monkeypatch, tmp_path, capsys) -> None:
+    """A real finding still exits 1 with the finding on stdout and no count line."""
+    monkeypatch.setattr(check_requires, "list_manifests", lambda: [tmp_path / "claude-all.json"])
+    monkeypatch.setattr(
+        check_requires, "list_snippets", lambda: [tmp_path / "snippet.claude_md.md"]
+    )
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: {"other/thing"})
+    monkeypatch.setattr(
+        check_requires,
+        "find_violations",
+        lambda known: [
+            "src/claude_all/x/claude-all.json: requires 'no/such-resource' — no such resource"
+        ],
+    )
+    monkeypatch.setattr(
+        check_requires,
+        "find_undeclared_instruction_refs",
+        lambda known, instructions_dir=check_requires.INSTRUCTIONS_DIR: [],
+    )
+
+    code = check_requires.main()
+    out, _ = capsys.readouterr()
+
+    assert code == 1
+    assert "no/such-resource" in out
+    assert "check_requires: inspected" not in out

@@ -78,9 +78,39 @@ def find_undeclared_instruction_refs(
     return findings
 
 
+MANIFEST_GLOB = "claude-all.json"
+SNIPPET_GLOB = "*/claude_md.md"
+
+
+def list_manifests() -> list[Path]:
+    """Return every ``claude-all.json`` manifest the gate inspects."""
+    return sorted((SRC / "claude_all").rglob(MANIFEST_GLOB))
+
+
+def list_snippets() -> list[Path]:
+    """Return every instruction snippet the gate inspects."""
+    return sorted(INSTRUCTIONS_DIR.glob(SNIPPET_GLOB))
+
+
 def main() -> int:
     """CLI entry point — print findings to stdout, exit 1 on any."""
     known = load_resource_keys()
+    manifests = list_manifests()
+    snippets = list_snippets()
+
+    empty = []
+    if not manifests:
+        empty.append(f"{SRC}/claude_all/**/{MANIFEST_GLOB}")
+    if not snippets:
+        empty.append(f"{INSTRUCTIONS_DIR}/{SNIPPET_GLOB}")
+    if empty:
+        print(
+            "check_requires: zero units discovered — pattern(s) matched nothing: "
+            + "; ".join(empty),
+            file=sys.stderr,
+        )
+        return 2
+
     findings = find_violations(known) + find_undeclared_instruction_refs(known)
     for finding in findings:
         print(finding)
@@ -92,6 +122,7 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
+    print(f"check_requires: inspected {len(manifests) + len(snippets)} units")
     return 0
 
 
