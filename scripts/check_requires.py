@@ -92,6 +92,7 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
+    print(f"check-requires: inspected {len(known)} resources — no violations")
     return 0
 
 

@@ -68,3 +68,17 @@ def test_shipped_instructions_declare_every_reference() -> None:
     known = check_requires.load_resource_keys()
 
     assert check_requires.find_undeclared_instruction_refs(known) == []
+
+
+def test_clean_run_prints_inspection_summary(capsys) -> None:
+    """A clean run exits 0 and prints a single summary line naming the count."""
+    code = check_requires.main()
+
+    out = capsys.readouterr().out
+
+    assert code == 0
+    assert out.count("\n") == 1
+    assert out.strip() == (
+        f"check-requires: inspected {len(check_requires.load_resource_keys())} "
+        "resources — no violations"
+    )
