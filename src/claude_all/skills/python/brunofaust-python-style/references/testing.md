@@ -4,7 +4,7 @@
 
 ## Testing Patterns
 
-Detailed testing conventions for async-first Python projects using pytest.
+Detailed testing conventions for async Python projects using pytest.
 
 ### When to Use
 
