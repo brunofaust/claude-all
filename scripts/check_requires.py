@@ -51,6 +51,23 @@ def find_violations(known: set[str]) -> list[str]:
     return findings
 
 
+def count_inspected_requires(root: Path) -> int:
+    """Return the count of `requires` entries under *root*, per occurrence."""
+    total = 0
+    for manifest in sorted(root.rglob("claude-all.json")):
+        try:
+            config = json.loads(manifest.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError, UnicodeDecodeError):
+            continue
+        if not isinstance(config, dict):
+            continue
+        requires = config.get("requires", [])
+        if not isinstance(requires, list):
+            continue
+        total += len(requires)
+    return total
+
+
 def find_undeclared_instruction_refs(
     known: set[str], instructions_dir: Path = INSTRUCTIONS_DIR
 ) -> list[str]:
@@ -92,6 +109,7 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
+    print(f"scanned={count_inspected_requires(SRC / 'claude_all')}", file=sys.stderr)
     return 0
 
 
