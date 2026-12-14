@@ -78,7 +78,28 @@ min_confidence = 60
 paths = [ "src/claude_all/cli.py", "src/claude_all/hooks", "src/claude_all/skills" ]
 exclude = [ ".venv/", ".worktrees/", ".claude/", ".codex/" ]
 
-[tool.typos]
+[tool.typos.default.extend-words]
+# Legitimate pt-BR / es words in the SKILL.pt-br.md / SKILL.es.md locale
+# translations that the English dictionary misreads as typos.
+clases = "clases"
+cliente = "cliente"
+considere = "considere"
+copie = "copie"
+controle = "controle"
+eles = "eles"
+implemente = "implemente"
+momentos = "momentos"
+optimice = "optimice"
+pase = "pase"
+variante = "variante"
+variantes = "variantes"
+# Sentence-initial capitalized forms flagged by CI in the locale files.
+Considere = "Considere"
+Copie = "Copie"
+Eles = "Eles"
+Implemente = "Implemente"
+Optimice = "Optimice"
+Pase = "Pase"
 
 [tool.markdownlint]
 default = true

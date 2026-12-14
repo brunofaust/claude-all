@@ -139,11 +139,7 @@ def _frontmatter_keys(text: str) -> list[str]:
 
 
 def _table_shapes(body: str) -> list[int]:
-    """Pipe (cell-boundary) count of every table line, separator rows included.
-
-    A dropped `|` cell changes the count for that row, so comparing these
-    sequences catches both missing rows and missing columns.
-    """
+    """Pipe count of every table line; compares row and column counts."""
     shapes: list[int] = []
     for line in FENCE.sub("", body).splitlines():
         if line.lstrip().startswith("|"):
@@ -152,13 +148,7 @@ def _table_shapes(body: str) -> list[int]:
 
 
 def _list_signatures(body: str) -> list[tuple[int, str, bool, tuple[str, ...], tuple[str, ...]]]:
-    """Per-item list structure: indent, marker, checkbox, code spans, links.
-
-    Comparing these sequences catches a deleted item (a signature disappears),
-    a reordered item whose code spans or links differ, and a marker change
-    (bullet vs ordered, renumbering, checkbox state) without comparing the
-    translated prose itself.
-    """
+    """Per-item list structure: indent, marker, checkbox, code, links."""
     signatures: list[tuple[int, str, bool, tuple[str, ...], tuple[str, ...]]] = []
     for line in FENCE.sub("", body).splitlines():
         match = LIST_ITEM.match(line)
