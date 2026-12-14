@@ -17,12 +17,14 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from check_md_links import (
     CODE_SPAN,
     LINK,
     check_links,
     is_vendored,
+    main,
     strip_code_blocks,
 )
 from vendor_sync import clone_upstream
@@ -218,3 +220,113 @@ def test_claude_hook_examples_use_timeout_seconds() -> None:
                 findings.append(f"{path.relative_to(ROOT)}: timeout={value}")
 
     assert findings == []
+
+
+class _FakeItem:
+    """Stand-in for a discover() item carrying kind/name/src."""
+
+    def __init__(self, kind: str, name: str, src: Path) -> None:
+        self.kind = kind
+        self.name = name
+        self.src = src
+
+
+class TestJsonOutput:
+    """End-to-end tests for ``--json`` mode of main using a mini repo under tmp_path."""
+
+    def _mini_repo(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: Path,
+        md_files: dict[str, str],
+        readme: str = "# Readme\n",
+    ) -> object:
+        (tmp_path / "vendored.json").write_text(json.dumps({"vendored": []}))
+        (tmp_path / "README.md").write_text(readme)
+        for rel, content in md_files.items():
+            target = tmp_path / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(content)
+        monkeypatch.setattr("check_md_links.ROOT", tmp_path)
+        monkeypatch.setattr(
+            "check_md_links.tracked_markdown",
+            lambda: [tmp_path / rel for rel in md_files],
+        )
+        import claude_all.cli as cli_mod
+
+        monkeypatch.setattr(cli_mod, "discover", lambda src: [])
+        return cli_mod
+
+    def test_json_clean_tree(self, monkeypatch, tmp_path, capsys) -> None:
+        _ = self._mini_repo(
+            monkeypatch,
+            tmp_path,
+            {"a.md": "# A\nsee [b](b.md)\n", "b.md": "# B\n"},
+        )
+        code = main(["--json"])
+        out, err = capsys.readouterr()
+        assert code == 0
+        assert err == ""
+        data = json.loads(out)
+        assert data["pass"] is True
+        assert data["markdown_files_scanned"] == 2
+        assert data["links_examined"] == 1
+        assert data["links_broken"] == 0
+        assert data["broken_links"] == []
+        assert data["resources_checked"] == 0
+        assert data["resources_unlinked"] == 0
+        assert data["unlinked_resources"] == []
+        assert data["vendored_files_skipped"] == 0
+
+    def test_json_broken_link(self, monkeypatch, tmp_path, capsys) -> None:
+        _ = self._mini_repo(
+            monkeypatch,
+            tmp_path,
+            {"a.md": "# A\nsee [b](missing.md)\n"},
+        )
+        code = main(["--json"])
+        out, err = capsys.readouterr()
+        assert code == 1
+        assert "1 finding(s)." in err
+        data = json.loads(out)
+        assert data["pass"] is False
+        assert data["links_broken"] == 1
+        assert len(data["broken_links"]) == 1
+        bl = data["broken_links"][0]
+        assert bl["file"] == "a.md"
+        assert bl["link"] == "missing.md"
+        assert bl["resolved"] == str((tmp_path / "missing.md").resolve())
+        assert not Path(bl["resolved"]).exists()
+
+    def test_json_unlinked_resource(self, monkeypatch, tmp_path, capsys) -> None:
+        cli_mod = self._mini_repo(
+            monkeypatch,
+            tmp_path,
+            {"a.md": "# A\n"},
+        )
+        item = _FakeItem("skill", "skill-x", tmp_path / "skills" / "x" / "SKILL.md")
+        monkeypatch.setattr(cli_mod, "discover", lambda src: [item])
+        code = main(["--json"])
+        out, _ = capsys.readouterr()
+        assert code == 1
+        data = json.loads(out)
+        assert data["pass"] is False
+        assert data["resources_checked"] == 1
+        assert data["resources_unlinked"] == 1
+        assert data["unlinked_resources"] == ["skills/x/SKILL.md"]
+
+    def test_default_output_and_exit_code_unchanged(self, monkeypatch, tmp_path, capsys) -> None:
+        _ = self._mini_repo(
+            monkeypatch,
+            tmp_path,
+            {"a.md": "# A\nsee [b](missing.md)\n"},
+        )
+        code = main([])
+        out, err = capsys.readouterr()
+        assert code == 1
+        assert out == "a.md:2: broken-link -> missing.md\n"
+        assert "1 finding(s)." in err
+        # Same input in JSON mode yields the same exit code and a pass=False report.
+        code_json = main(["--json"])
+        assert code_json == 1
+        assert json.loads(capsys.readouterr().out)["pass"] is False
