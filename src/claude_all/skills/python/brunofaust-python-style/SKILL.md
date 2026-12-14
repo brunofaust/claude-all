@@ -15,7 +15,7 @@ Production-grade async Python. Async-first, strict types, immutable parameter ty
 ## Core principles
 
 1. **Python 3.12+** — pipe unions (`str | None`), `match` statements, `asyncio.TaskGroup`, `exception.add_note()`, `ExceptionGroup` / `except*`, **PEP 695** generics + type aliases (`type EntityId = str`, `def first[T](...)`, `class Stack[T]`), PEP 701 f-strings. Multiple exceptions use the parenthesised tuple `except (ValueError, TypeError):` (PEP 758's paren-less form is 3.14-only). Annotations are evaluated eagerly (PEP 649 is 3.14-only), so `from __future__ import annotations` is allowed for forward references and TYPE_CHECKING-only imports. The baseline makes the prek `language_version` pin **mandatory, not advisory** — PEP 695 syntax an older hook interpreter can't parse makes hooks (bandit, vulture, local AST checkers) skip the file silently and still exit 0. → [`prek` skill](../../generic/prek/SKILL.md)
-1. **Async everything** — custom functions are `async def`. Exceptions: `__init__`, `__iter__`, `__enter__`, other stdlib sync dunder methods.
+1. **Async where it awaits** — I/O-bound code is async-first, but a function is `async def` only when its body awaits or uses async features (`async for`/`async with`). A function with nothing to await is a plain `def`: ruff `RUF029` (`unused-async`, a preview rule) enforces it outside tests. A callback that a framework or your own contract awaits (a FastAPI dependency or exception handler, a pydantic-ai validator or tool, a handler parameter typed `Callable[..., Awaitable[T]]`) stays `async` with `# ruff: ignore[unused-async]  # <reason>`, because a sync one would run in a worker thread or break the contract. Tests stay exempt: async tests, fixtures and fakes of awaited functions are async on purpose. → `references/async-patterns.md`
 1. **Immutable parameter types** — `Mapping`/`Sequence` from `collections.abc`, not `dict`/`list`, for every non-mutated parameter (not just cached function inputs/outputs). Reserve mutable concrete types for params you actually mutate.
 1. **Type safety first** — full type hints, `Literal`, `@overload`, Pydantic models at boundaries. **No `TypedDict`** (static-only — validates nothing at runtime) and **no `typing.cast`** (asserts a type instead of proving one — use `Model.model_validate(...)`). Enforced via mypy (strict) + Ruff.
 1. **Docstrings and comments are optional and size-bounded.** Models read them more than people do, so write intent and non-obvious constraints, not `Args:`/`Returns:` restating the signature. There is no coverage floor and no Google format. When present, a docstring is ≤ min(150 chars, code size) and comments ≤ max(150, ½ code size), enforced by `checkers/docstring_budget.py` → [`references/docstrings.md`](references/docstrings.md).
@@ -258,7 +258,8 @@ Section headers for long files:
 ### Libraries / tools
 
 - ❌ `dict`/`list` as parameter or cached-return types → use `Mapping`/`Sequence`.
-- ❌ Sync custom logic functions (only stdlib dunders are sync).
+- ❌ `async def` with nothing to await → make it a plain `def` and drop the `await` at its callers (a framework-awaited callback keeps `async` with a reasoned `ruff: ignore[unused-async]`).
+- ❌ Sync I/O in an `async def` → await the async client, or `run_in_thread()`.
 - ❌ `@pytest.mark.asyncio` → `conftest.py` handles it.
 - ❌ Mocking AWS in integration tests → LocalStack.
 - ❌ `asyncio.run()` → `uvloop.run()`.
@@ -327,6 +328,7 @@ Before finalising code:
 - [ ] No blocking calls in async
 - [ ] `raise` specific (`ValueError`, `TypeError`), not generic `Exception`
 - [ ] All async functions awaited
+- [ ] Every `async def` awaits something, or carries a reasoned `ruff: ignore[unused-async]`
 - [ ] Lambda handlers: `lambda_handler` is sync one-liner (`uvloop.run(main(event))`), all logic in `async def main()`
 - [ ] Tests cover error paths + edge cases
 

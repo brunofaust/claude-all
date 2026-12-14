@@ -81,7 +81,7 @@ lint.select = [
   "PLR0912", # too-many-branches
   "PLR0913", # too-many-arguments
   "PLR0915", # too-many-statements
-  "RUF",     # ruff-specific rules
+  "RUF",     # ruff-specific rules; RUF029 (unused-async) also needs preview: an `async def` must await
   "S",       # flake8-bandit (security)
   "SIM",     # flake8-simplify
   "TID",     # flake8-tidy-imports (banned-api below)

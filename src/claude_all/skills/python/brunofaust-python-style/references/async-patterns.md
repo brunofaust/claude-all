@@ -33,10 +33,25 @@ The project is async-first, using:
    `asyncio.to_thread` directly. The wrapper is the single owner of the
    thread-offload seam (pool sizing, naming, leak tracking); a banned-api prek
    hook blocks raw `asyncio.to_thread`.
-1. **Stay async-first — don't de-async a function just because it has no `await`.**
-   The API is uniformly `async` so every call site stays awaitable; `RUF029`
-   (async-method-without-await) is **ignored project-wide on purpose**. Reverting a
-   function to sync to satisfy RUF029 is a regression, not a fix — don't do it.
+1. **Async only when it awaits.** A function is `async def` only when its body
+   awaits or uses `async for`/`async with`; one with nothing to await is a plain
+   `def`, and its callers drop the `await`. Enforce it with ruff `RUF029`
+   (`unused-async`, a preview rule: set `preview = true` or select it with
+   `lint.explicit-preview-rules`), ignored only for `tests/**`, where async tests,
+   fixtures and fakes of awaited functions are async on purpose. The type checker
+   finds every caller: an `await` on a sync result is `invalid-await` in ty and a
+   type error in mypy. Mocks are the blind spot: an `AsyncMock` patched over a
+   now-sync function returns a coroutine, so run the full test suite after the
+   change and swap those doubles for `MagicMock`.
+   Keep `async` only where something awaits the function by contract, and say why
+   on the line: `# ruff: ignore[unused-async]  # <reason>`. Typical cases: FastAPI
+   dependencies, routes and exception handlers (a sync one runs in the threadpool),
+   pydantic-ai output validators and tools (a sync one runs in a worker thread),
+   a coroutine-only caching decorator, and handlers passed to a parameter typed
+   `Callable[..., Awaitable[T]]`. Ruff skips methods, so overrides of an async
+   interface stay async without a marker. To hand a sync check to an async
+   contract, wrap it once (`async def validate(text): return check(text)`) rather
+   than making the check itself async.
 
 ### Event Loop Management
 
