@@ -11,23 +11,42 @@ from __future__ import annotations
 
 import json
 import re
+import subprocess
 import sys
+import types
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
+import check_md_links
 from check_md_links import (
     CODE_SPAN,
     LINK,
     check_links,
+    check_readme_coverage,
     is_vendored,
+    main,
     strip_code_blocks,
 )
 from vendor_sync import clone_upstream
 
 ROOT = Path(__file__).resolve().parent.parent
+
+
+DiscoverFn = Callable[[list[str]], list[types.SimpleNamespace]]
+
+
+class FakeCliModule(types.ModuleType):
+    """Stand-in module whose `discover` is a plain callable attribute."""
+
+    discover: DiscoverFn
+
+
+class FakePackageModule(types.ModuleType):
+    cli: FakeCliModule
 
 
 def test_vendor_clone_supports_pinned_commit_refs(
@@ -142,6 +161,326 @@ class TestCheckLinks:
         missing = tmp_path / "GONE.md"
         monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [missing])
         assert check_links(registry=[]) == []
+
+    def test_readme_coverage_helper_still_returns_human_lines(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        _make_tree(tmp_path, monkeypatch, readme_links=False)
+        assert check_readme_coverage() == [
+            "README.md: undocumented -> skills/ok (add a row linking src/ok/SKILL.md)"
+        ]
+
+
+def _make_tree(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, readme_links: bool) -> None:
+    """Hermetic root: README + one resource file + stubbed discover()/item."""
+    monkeypatch.setattr(check_md_links, "ROOT", tmp_path)
+    cli = FakeCliModule("claude_all.cli")
+    tmp_path.mkdir(parents=True, exist_ok=True)
+    (tmp_path / "README.md").write_text(
+        "[ok](src/ok/SKILL.md)\n" if readme_links else "no resource rows\n",
+        encoding="utf-8",
+    )
+    ok_dir = tmp_path / "src" / "ok"
+    ok_dir.mkdir(parents=True, exist_ok=True)
+    (ok_dir / "SKILL.md").write_text("# ok\n", encoding="utf-8")
+    (tmp_path / "vendored.json").write_text('{"vendored": []}', encoding="utf-8")
+
+    def discover(filters: list[str]) -> list[types.SimpleNamespace]:
+        return [
+            types.SimpleNamespace(
+                kind="skills",
+                name="ok",
+                src=tmp_path / "src" / "ok" / "SKILL.md",
+            )
+        ]
+
+    cli.discover = discover
+    package = FakePackageModule("claude_all")
+    package.cli = cli
+    monkeypatch.setitem(sys.modules, "claude_all", package)
+    monkeypatch.setitem(sys.modules, "claude_all.cli", cli)
+
+
+def _stub_tracked(monkeypatch: pytest.MonkeyPatch, paths: list[Path]) -> None:
+    monkeypatch.setattr(check_md_links, "tracked_markdown", lambda: list(paths))
+
+
+class TestMainJsonMode:
+    """`--json` is additive: same findings and exit codes, machine-readable stdout."""
+
+    def test_json_clean_tree(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        _make_tree(tmp_path, monkeypatch, readme_links=True)
+        page = tmp_path / "page.md"
+        page.write_text("[ok](src/ok/SKILL.md)\n", encoding="utf-8")
+        _stub_tracked(monkeypatch, [page])
+
+        assert main(["--json"]) == 0
+        captured = capsys.readouterr()
+        payload = json.loads(captured.out)
+        assert payload == {
+            "ok": True,
+            "counts": {
+                "markdown_files_scanned": 1,
+                "links_checked": 1,
+                "links_resolved": 1,
+                "resources_checked": 1,
+                "vendored_files_skipped": 0,
+                "broken_links": 0,
+                "unlinked_resources": 0,
+            },
+            "broken_links": [],
+            "unlinked_resources": [],
+        }
+        assert captured.err == ""
+
+    def test_json_broken_link(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        _make_tree(tmp_path, monkeypatch, readme_links=True)
+        page = tmp_path / "page.md"
+        page.write_text("[bad](missing.md#frag)\n", encoding="utf-8")
+        _stub_tracked(monkeypatch, [page])
+
+        assert main(["--json"]) == 1
+        captured = capsys.readouterr()
+        payload = json.loads(captured.out)
+        assert payload["ok"] is False
+        assert payload["broken_links"] == [
+            {"file": "page.md", "target": "missing.md#frag", "resolved": "missing.md"}
+        ]
+        assert payload["counts"]["links_checked"] == 1
+        assert payload["counts"]["links_resolved"] == 0
+        assert payload["counts"]["broken_links"] == 1
+        assert (
+            payload["counts"]["links_resolved"] + payload["counts"]["broken_links"]
+            == payload["counts"]["links_checked"]
+        )
+        assert captured.err == "\n1 finding(s).\n"
+        assert "broken-link" not in captured.out
+
+    def test_json_unlinked_resource(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        _make_tree(tmp_path, monkeypatch, readme_links=False)
+        page = tmp_path / "page.md"
+        page.write_text("no links\n", encoding="utf-8")
+        _stub_tracked(monkeypatch, [page])
+
+        assert main(["--json"]) == 1
+        payload = json.loads(capsys.readouterr().out)
+        assert payload["ok"] is False
+        assert payload["unlinked_resources"] == [{"path": "src/ok/SKILL.md"}]
+        assert payload["counts"]["resources_checked"] == 1
+        assert payload["counts"]["unlinked_resources"] == 1
+        assert payload["broken_links"] == []
+
+    def test_default_output_unchanged(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        _make_tree(tmp_path, monkeypatch, readme_links=False)
+        page = tmp_path / "page.md"
+        page.write_text("[bad](missing.md)\n[ok](src/ok/SKILL.md)\n", encoding="utf-8")
+        _stub_tracked(monkeypatch, [page])
+
+        assert main([]) == 1
+        captured = capsys.readouterr()
+        assert captured.out == (
+            "page.md:1: broken-link -> missing.md\n"
+            "README.md: undocumented -> skills/ok "
+            "(add a row linking src/ok/SKILL.md)\n"
+        )
+        assert captured.err == "\n2 finding(s).\n"
+
+    def test_json_counts_vendored_and_missing(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        _make_tree(tmp_path, monkeypatch, readme_links=True)
+        vendored_dir = tmp_path / "src" / "vendored-skill"
+        vendored_dir.mkdir(parents=True, exist_ok=True)
+        vendored = vendored_dir / "SKILL.md"
+        vendored.write_text("[bad](missing.md)\n", encoding="utf-8")
+        registry_entry = {"path": "src/vendored-skill", "vendor_mode": "dir"}
+        (tmp_path / "vendored.json").write_text(
+            json.dumps({"vendored": [registry_entry]}), encoding="utf-8"
+        )
+        page = tmp_path / "page.md"
+        page.write_text("[ok](src/ok/SKILL.md)\n", encoding="utf-8")
+        _stub_tracked(monkeypatch, [page, vendored, tmp_path / "GONE.md"])
+
+        assert main(["--json"]) == 0
+        payload = json.loads(capsys.readouterr().out)
+        assert payload["ok"] is True
+        assert payload["counts"]["markdown_files_scanned"] == 1
+        assert payload["counts"]["vendored_files_skipped"] == 1
+        assert payload["counts"]["links_checked"] == 1
+        assert payload["counts"]["links_resolved"] == 1
+        assert payload["broken_links"] == []
+
+    def test_json_counts_are_mixed_ok_and_broken(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        _make_tree(tmp_path, monkeypatch, readme_links=True)
+        page = tmp_path / "page.md"
+        page.write_text(
+            "[ok](src/ok/SKILL.md)\n[bad](missing.md)\n[ext](https://example.com/x)\n",
+            encoding="utf-8",
+        )
+        _stub_tracked(monkeypatch, [page])
+
+        assert main(["--json"]) == 1
+        payload = json.loads(capsys.readouterr().out)
+        assert payload["counts"]["markdown_files_scanned"] == 1
+        assert payload["counts"]["links_checked"] == 2
+        assert payload["counts"]["links_resolved"] == 1
+        assert payload["counts"]["broken_links"] == 1
+        assert payload["counts"]["unlinked_resources"] == 0
+
+    def test_json_and_default_exit_codes_match(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        _make_tree(tmp_path, monkeypatch, readme_links=False)
+        page = tmp_path / "page.md"
+        page.write_text("[bad](missing.md)\n", encoding="utf-8")
+        _stub_tracked(monkeypatch, [page])
+
+        assert main(["--json"]) == 1
+        json_out = capsys.readouterr()
+        assert main([]) == 1
+        default_out = capsys.readouterr()
+        assert json.loads(json_out.out)["ok"] is False
+        assert default_out.out == (
+            "page.md:1: broken-link -> missing.md\n"
+            "README.md: undocumented -> skills/ok "
+            "(add a row linking src/ok/SKILL.md)\n"
+        )
+        assert default_out.err == json_out.err == "\n2 finding(s).\n"
+
+    def test_json_broken_link_in_subdirectory_resolves_against_its_dir(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        _make_tree(tmp_path, monkeypatch, readme_links=True)
+        sub = tmp_path / "docs" / "guide"
+        sub.mkdir(parents=True)
+        page = sub / "page.md"
+        page.write_text("[bad](../missing.md)\n[up](../../README.md)\n", encoding="utf-8")
+        _stub_tracked(monkeypatch, [page])
+
+        assert main(["--json"]) == 1
+        payload = json.loads(capsys.readouterr().out)
+        assert payload["broken_links"] == [
+            {
+                "file": "docs/guide/page.md",
+                "target": "../missing.md",
+                "resolved": "docs/missing.md",
+            }
+        ]
+        assert payload["counts"]["links_checked"] == 2
+        assert payload["counts"]["links_resolved"] == 1
+
+    def test_json_local_only_sidecar_is_checked_and_counted(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        _make_tree(tmp_path, monkeypatch, readme_links=True)
+        vendored_dir = tmp_path / "src" / "vendored-skill"
+        vendored_dir.mkdir(parents=True, exist_ok=True)
+        sidecar = vendored_dir / "ATTRIBUTION.md"
+        sidecar.write_text("[bad](missing.md)\n", encoding="utf-8")
+        registry_entry = {
+            "path": "src/vendored-skill",
+            "vendor_mode": "dir",
+            "local_only": ["ATTRIBUTION.md"],
+        }
+        (tmp_path / "vendored.json").write_text(
+            json.dumps({"vendored": [registry_entry]}), encoding="utf-8"
+        )
+        _stub_tracked(monkeypatch, [sidecar])
+
+        assert main(["--json"]) == 1
+        payload = json.loads(capsys.readouterr().out)
+        assert payload["counts"]["markdown_files_scanned"] == 1
+        assert payload["counts"]["vendored_files_skipped"] == 0
+        assert payload["broken_links"] == [
+            {
+                "file": "src/vendored-skill/ATTRIBUTION.md",
+                "target": "missing.md",
+                "resolved": "src/vendored-skill/missing.md",
+            }
+        ]
+
+    def test_script_json_flag_on_real_tree_emits_one_object(self) -> None:
+        script = ROOT / "scripts" / "check_md_links.py"
+        result = subprocess.run(
+            [sys.executable, str(script), "--json"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        payload = json.loads(result.stdout)
+        assert set(payload) == {
+            "ok",
+            "counts",
+            "broken_links",
+            "unlinked_resources",
+        }
+        counts = payload["counts"]
+        assert counts["links_resolved"] + counts["broken_links"] == counts["links_checked"]
+        assert counts["broken_links"] == len(payload["broken_links"])
+        assert counts["unlinked_resources"] == len(payload["unlinked_resources"])
+        assert counts["markdown_files_scanned"] > 0
+        assert counts["resources_checked"] > 0
+        assert payload["ok"] == (result.returncode == 0)
+        assert payload["ok"] == (not payload["broken_links"] and not payload["unlinked_resources"])
+        if result.returncode:
+            assert result.stderr.strip().endswith("finding(s).")
+        else:
+            assert result.stderr == ""
+
+    def test_script_default_on_real_tree_human_output_only(self) -> None:
+        script = ROOT / "scripts" / "check_md_links.py"
+        result = subprocess.run(
+            [sys.executable, str(script)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if result.returncode == 0:
+            assert result.stdout == ""
+            assert result.stderr == ""
+        else:
+            assert result.returncode == 1
+            with pytest.raises(json.JSONDecodeError):
+                json.loads(result.stdout)
+            total = int(result.stderr.strip().removesuffix(" finding(s)."))
+            assert result.stdout.count("\n") == total
 
 
 def test_non_vendored_routes_use_discoverable_skill_names() -> None:
