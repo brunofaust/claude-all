@@ -150,8 +150,10 @@ hooks = [
     # The prek skill documents typo-handling and deliberately contains example
     # misspellings + multi-language sample words; exclude it so typos doesn't flag or
     # rewrite those examples. (This is the skill's own "scope-exclude a path" lever,
-    # applied to itself.)
-    exclude = { glob = ["src/claude_all/skills/generic/prek/**", "src/claude_all/skills/generic/humanink/**"] }
+    # applied to itself.) The frontend SKILL.pt-br.md / SKILL.es.md files are
+    # Brazilian Portuguese and Spanish translations, so the English dictionary
+    # would flag correct words in them.
+    exclude = { glob = ["src/claude_all/skills/generic/prek/**", "src/claude_all/skills/generic/humanink/**", "src/claude_all/skills/frontend/*/SKILL.pt-br.md", "src/claude_all/skills/frontend/*/SKILL.es.md"] }
   }
 ]
 
