@@ -3,7 +3,8 @@
 
 Also checks that resources named by an instruction snippet are in its `requires`.
 Targets are resolved via the installer's own `discover()`, never re-derived here.
-Exit 0 = all resolve, 1 = dangling/malformed entry.
+Exit 0 = all resolve, 1 = dangling/malformed entry, 2 = a discovery pattern
+matched nothing, so nothing was actually checked.
 """
 
 from __future__ import annotations
@@ -79,11 +80,30 @@ def find_undeclared_instruction_refs(
 
 
 def main() -> int:
-    """CLI entry point — print findings to stdout, exit 1 on any."""
+    """CLI entry point — findings to stdout; exit 1 on findings, 2 on zero discovery."""
     known = load_resource_keys()
-    findings = find_violations(known) + find_undeclared_instruction_refs(known)
+    findings = find_violations(known) + find_undeclared_instruction_refs(known, INSTRUCTIONS_DIR)
     for finding in findings:
         print(finding)
+    manifests = len(list((SRC / "claude_all").rglob("claude-all.json")))
+    snippets = len(list(INSTRUCTIONS_DIR.glob("*/claude_md.md")))
+    print(f"scanned={manifests} resources={len(known)} snippets={snippets}", file=sys.stderr)
+    zero: list[str] = []
+    if manifests == 0:
+        zero.append(
+            f"no manifests matched '{SRC / 'claude_all'}/**/claude-all.json' "
+            "(rglob('claude-all.json'))"
+        )
+    if not known:
+        zero.append(
+            "no resources discovered via discover([]) — load_resource_keys() returned zero keys"
+        )
+    if snippets == 0:
+        zero.append(f"no instruction snippets matched '{INSTRUCTIONS_DIR}/*/claude_md.md'")
+    if zero:
+        for message in zero:
+            print(f"CANNOT CHECK: {message}", file=sys.stderr)
+        return 2
     if findings:
         print(
             f"\n{len(findings)} requires finding(s) — a dependency manifest points at a "
