@@ -12,6 +12,8 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SPEC = importlib.util.spec_from_file_location(
     "check_requires", REPO_ROOT / "scripts" / "check_requires.py"
@@ -68,3 +70,66 @@ def test_shipped_instructions_declare_every_reference() -> None:
     known = check_requires.load_resource_keys()
 
     assert check_requires.find_undeclared_instruction_refs(known) == []
+
+
+def test_main_success_reports_scanned_count(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Success prints one scanned line to stderr and exits 0."""
+    known = {"skills/foo-skill", "agents/bar-agent"}
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: known)  # type: ignore[attr-defined]
+    monkeypatch.setattr(check_requires, "find_violations", lambda known: [])  # type: ignore[attr-defined]
+    monkeypatch.setattr(  # type: ignore[attr-defined]
+        check_requires, "find_undeclared_instruction_refs", lambda known: []
+    )
+
+    result = check_requires.main()
+
+    captured = capsys.readouterr()
+    assert result == 0
+    assert captured.out == ""
+    assert captured.err == "scanned=2 resource(s)\n"
+
+
+def test_main_success_with_no_resources_still_exits_zero(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Zero resources still reports scanned=0 and exits 0."""
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: set())  # type: ignore[attr-defined]
+    monkeypatch.setattr(check_requires, "find_violations", lambda known: [])  # type: ignore[attr-defined]
+    monkeypatch.setattr(  # type: ignore[attr-defined]
+        check_requires, "find_undeclared_instruction_refs", lambda known: []
+    )
+
+    result = check_requires.main()
+
+    captured = capsys.readouterr()
+    assert result == 0
+    assert captured.out == ""
+    assert captured.err == "scanned=0 resource(s)\n"
+
+
+def test_main_findings_keep_existing_output_and_exit_one(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Findings keep existing output, exit 1, no scanned line."""
+    monkeypatch.setattr(  # type: ignore[attr-defined]
+        check_requires, "load_resource_keys", lambda: {"skills/foo-skill"}
+    )
+    monkeypatch.setattr(  # type: ignore[attr-defined]
+        check_requires, "find_violations", lambda known: ["missing dep"]
+    )
+    monkeypatch.setattr(  # type: ignore[attr-defined]
+        check_requires, "find_undeclared_instruction_refs", lambda known: []
+    )
+
+    result = check_requires.main()
+
+    captured = capsys.readouterr()
+    assert result == 1
+    assert captured.out == "missing dep\n"
+    assert captured.err == (
+        "\n1 requires finding(s) — a dependency manifest points at a "
+        "resource the installer cannot discover, or an instruction names one it "
+        "does not require.\n"
+    )
