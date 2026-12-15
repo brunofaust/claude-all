@@ -47,7 +47,9 @@
       "local_only": [
         "ATTRIBUTION.md",
         "hook.py",
-        "hook.json"
+        "hook.json",
+        "SKILL.pt-br.md",
+        "SKILL.es.md"
       ],
       "frontmatter_inject": {},
       "last_synced": {
@@ -73,7 +75,9 @@
       "local_only": [
         "ATTRIBUTION.md",
         "hook.py",
-        "hook.json"
+        "hook.json",
+        "SKILL.pt-br.md",
+        "SKILL.es.md"
       ],
       "frontmatter_inject": {},
       "last_synced": {
@@ -99,7 +103,9 @@
       "local_only": [
         "ATTRIBUTION.md",
         "hook.py",
-        "hook.json"
+        "hook.json",
+        "SKILL.pt-br.md",
+        "SKILL.es.md"
       ],
       "frontmatter_inject": {},
       "last_synced": {
