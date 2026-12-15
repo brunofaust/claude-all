@@ -415,6 +415,12 @@ parallelism (each has its own GIL) with lower overhead than
 `ProcessPoolExecutor`. Use it for **CPU-bound** work that doesn't need to share
 mutable state.
 
+On a free-threaded build (`python3.14t`, see [`free-threading.md`](free-threading.md))
+ordinary threads also run pure-Python code in parallel, so subinterpreters are one
+of two ways to parallelise — the other is the plain `run_in_thread()` pool, which
+keeps shared state reachable. Prefer threads for shared state and blocking I/O,
+and subinterpreters for isolated CPU work that needs no shared mutable state.
+
 ```python
 from concurrent.futures import InterpreterPoolExecutor
 
@@ -433,7 +439,7 @@ with InterpreterPoolExecutor() as executor:
 
 | Situation                                  | Use                                                    |
 | ------------------------------------------ | ------------------------------------------------------ |
-| CPU-bound pure Python (parsing, math)      | `InterpreterPoolExecutor` — true parallelism           |
+| CPU-bound pure Python (parsing, math)      | `InterpreterPoolExecutor` — true parallelism on any 3.14 build; on a free-threaded `3.14t` build plain threads parallelise too (see [`free-threading.md`](free-threading.md)) |
 | CPU-bound C extension (Polars, DeltaTable) | `run_in_thread` — C extensions already release the GIL |
 | Blocking I/O (file, network)               | `run_in_thread` — simpler, lower overhead              |
 | Needs shared mutable state                 | `run_in_thread` — interpreters are isolated            |
