@@ -24,6 +24,7 @@ Every rule in this skill has an enforcement mechanism. If a rule has no enforcem
 | No `Any` from a typed return          | mypy strict `no-any-return`                                        | none — `Model.model_validate(...)` at the seam. **Not** `cast(...)`: that asserts a type instead of proving one and is itself banned by `pydantic_contract.py` rule `no-cast` |
 | `Final` attr not redeclared           | mypy `[misc]`                                                      | rethink the override                       |
 | No raw `asyncio.to_thread`            | ruff `banned-api` (TID251) → `run_in_thread()`                     | `[per-file-ignores]`                       |
+| Free-threaded threads only via the owned wrapper | Same bans, unchanged on a `3.14t` build: ruff `banned-api` (TID251) + `python-thread-subprocess-guard` → `run_in_thread()`; adoption gate (profiling, `cp314t` locked resolution, audit) is prose in [`free-threading.md`](free-threading.md) — no new checker | the owner module only (`# guard:allow` / per-file-ignore, as for the rows above) |
 | No raw `subprocess`                   | ruff `banned-api` (TID251) → `run_exec()`/`run_shell()`            | `scripts/**` per-file-ignore               |
 | Stdlib `json` banned → orjson         | ruff `banned-api` (TID251) → `orjson.loads`/`orjson.dumps`         | one serde/codec `[per-file-ignore]` with a reason |
 | Stdlib `logging` banned → structlog   | ruff `banned-api` (TID251) → `structlog.get_logger()`             | the logging-bootstrap module `[per-file-ignore]` |

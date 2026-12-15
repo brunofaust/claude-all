@@ -442,6 +442,17 @@ with InterpreterPoolExecutor() as executor:
 are limited to `str | bytes | int | float | bool | None | tuple | memoryview`.
 C extensions that use global state may not work correctly across interpreters.
 
+On a project whose floor is 3.14, free-threaded threads (PEP 703, a `3.14t`
+build with the GIL disabled) are a third option next to the two rows above:
+they give true parallelism for CPU-bound pure Python with shared memory, and
+they sit **alongside** `run_in_thread()` and `InterpreterPoolExecutor`, not
+instead of either. They stay reachable only through the owned
+`run_in_thread()` wrapper — the raw primitive bans do not loosen — and
+`InterpreterPoolExecutor` stays the choice for isolated, picklable CPU work
+(and the fallback where free-threading is unavailable). Adoption is gated on
+profiling, a `cp314t` dependency check, and a thread-safety audit; the full
+criteria are in [`free-threading.md`](free-threading.md).
+
 ### Structured Concurrency with TaskGroup
 
 #### Semaphore + TaskGroup Pattern
