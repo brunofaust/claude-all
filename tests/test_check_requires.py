@@ -7,7 +7,9 @@ or installing the instruction ships a rule pointing at nothing.
 
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
 import json
 import sys
 from pathlib import Path
@@ -68,3 +70,20 @@ def test_shipped_instructions_declare_every_reference() -> None:
     known = check_requires.load_resource_keys()
 
     assert check_requires.find_undeclared_instruction_refs(known) == []
+
+
+def test_success_run_prints_scanned_summary() -> None:
+    """A clean run prints a single scanned=N summary line to stderr and exits 0.
+
+    main() scans the real repo, so no fixture is needed.
+    """
+    out = io.StringIO()
+    err = io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        code = check_requires.main()
+
+    assert code == 0
+    assert out.getvalue() == ""
+    assert "scanned=" in err.getvalue()
+    assert "resources inspected" in err.getvalue()
+    assert "manifest(s)" in err.getvalue()
