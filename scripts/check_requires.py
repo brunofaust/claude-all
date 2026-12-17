@@ -3,7 +3,7 @@
 
 Also checks that resources named by an instruction snippet are in its `requires`.
 Targets are resolved via the installer's own `discover()`, never re-derived here.
-Exit 0 = all resolve, 1 = dangling/malformed entry.
+Exit 0 = all resolve, 1 = dangling/malformed entry, 2 = zero discovery (fail closed).
 """
 
 from __future__ import annotations
@@ -79,9 +79,51 @@ def find_undeclared_instruction_refs(
 
 
 def main() -> int:
-    """CLI entry point — print findings to stdout, exit 1 on any."""
+    """Fail closed (exit 2) on zero discovery; print a greppable
+    scanned= summary line; print findings to stdout; exit 1 on any finding."""
+    manifests = list((SRC / "claude_all").rglob("claude-all.json"))
+    snippets = list(INSTRUCTIONS_DIR.glob("*/claude_md.md"))
     known = load_resource_keys()
-    findings = find_violations(known) + find_undeclared_instruction_refs(known)
+
+    if not manifests:
+        print(
+            f"check_requires: zero discovery — rglob('claude-all.json') under "
+            f"{SRC / 'claude_all'} matched no manifests; gate examined no units.",
+            file=sys.stderr,
+        )
+        return 2
+    if not snippets:
+        print(
+            f"check_requires: zero discovery — glob('*/claude_md.md') under "
+            f"{INSTRUCTIONS_DIR} matched no snippets; gate examined no units.",
+            file=sys.stderr,
+        )
+        return 2
+    if not known:
+        print(
+            "check_requires: zero discovery — discover([]) returned no resources; "
+            "gate examined no units.",
+            file=sys.stderr,
+        )
+        return 2
+
+    requires = 0
+    for manifest in manifests:
+        try:
+            config = json.loads(manifest.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            continue
+        if isinstance(config.get("requires"), list):
+            requires += len(config["requires"])
+
+    print(
+        f"scanned=manifests={len(manifests)}, requires={requires}, "
+        f"snippets={len(snippets)}, resources={len(known)}"
+    )
+
+    findings = find_violations(known) + find_undeclared_instruction_refs(
+        known, instructions_dir=INSTRUCTIONS_DIR
+    )
     for finding in findings:
         print(finding)
     if findings:
