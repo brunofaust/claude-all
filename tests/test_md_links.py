@@ -23,6 +23,7 @@ from check_md_links import (
     LINK,
     check_links,
     is_vendored,
+    main,
     strip_code_blocks,
 )
 from vendor_sync import clone_upstream
@@ -141,7 +142,92 @@ class TestCheckLinks:
         # tracked-but-deleted file must be skipped, not crash read_text()
         missing = tmp_path / "GONE.md"
         monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [missing])
-        assert check_links(registry=[]) == []
+        assert check_links(registry=[]) == (
+            [],
+            {"files_scanned": 0, "links_resolved": 0, "vendored_skipped": 0},
+        )
+
+
+class TestJsonOutput:
+    def _isolate_root(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+        # Point ROOT at a temp dir so relative_to() works and vendored.json exists.
+        (tmp_path / "vendored.json").write_text(json.dumps({"vendored": []}))
+        monkeypatch.setattr("check_md_links.ROOT", tmp_path)
+
+    def test_clean_tree(self, monkeypatch: pytest.MonkeyPatch, capsys, tmp_path: Path) -> None:
+        self._isolate_root(monkeypatch, tmp_path)
+        monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [])
+        monkeypatch.setattr("check_md_links.check_readme_coverage", lambda: ([], 0))
+        code = main(argv=["--json"])
+        report = json.loads(capsys.readouterr().out)
+        assert code == 0
+        assert report["pass"] is True
+        assert report["files_scanned"] == 0
+        assert report["links_resolved"] == 0
+        assert report["resources_checked"] == 0
+        assert report["vendored_skipped"] == 0
+        assert report["broken_links"] == []
+        assert report["unlinked_resources"] == []
+
+    def test_broken_link(self, monkeypatch: pytest.MonkeyPatch, capsys, tmp_path: Path) -> None:
+        self._isolate_root(monkeypatch, tmp_path)
+        md = tmp_path / "doc.md"
+        md.write_text("see [missing](nope.md)\n")
+        monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [md])
+        monkeypatch.setattr("check_md_links.check_readme_coverage", lambda: ([], 0))
+        code = main(argv=["--json"])
+        report = json.loads(capsys.readouterr().out)
+        assert code == 1
+        assert report["pass"] is False
+        assert report["files_scanned"] == 1
+        assert report["links_resolved"] == 1
+        assert report["vendored_skipped"] == 0
+        assert report["resources_checked"] == 0
+        assert report["broken_links"] == [
+            {
+                "file": "doc.md",
+                "target": "nope.md",
+                "resolved_path": "nope.md",
+            }
+        ]
+        assert report["unlinked_resources"] == []
+
+    def test_unlinked_resource(
+        self, monkeypatch: pytest.MonkeyPatch, capsys, tmp_path: Path
+    ) -> None:
+        self._isolate_root(monkeypatch, tmp_path)
+        monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [])
+        findings = [{"path": "src/x/skill.md", "kind": "skill", "name": "x"}]
+        monkeypatch.setattr("check_md_links.check_readme_coverage", lambda: (findings, 1))
+        code = main(argv=["--json"])
+        report = json.loads(capsys.readouterr().out)
+        assert code == 1
+        assert report["pass"] is False
+        assert report["files_scanned"] == 0
+        assert report["links_resolved"] == 0
+        assert report["resources_checked"] == 1
+        assert report["vendored_skipped"] == 0
+        assert report["broken_links"] == []
+        assert report["unlinked_resources"] == findings
+
+    def test_default_output_unaffected(
+        self, monkeypatch: pytest.MonkeyPatch, capsys, tmp_path: Path
+    ) -> None:
+        self._isolate_root(monkeypatch, tmp_path)
+        md = tmp_path / "doc.md"
+        md.write_text("see [missing](nope.md)\n")
+        monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [md])
+        monkeypatch.setattr("check_md_links.check_readme_coverage", lambda: ([], 0))
+
+        code_human = main(argv=[])
+        human_out = capsys.readouterr().out
+        assert human_out == "doc.md:1: broken-link -> nope.md\n"
+        assert code_human == 1
+
+        code_json = main(argv=["--json"])
+        report = json.loads(capsys.readouterr().out)
+        assert code_json == code_human == 1
+        assert report["pass"] is False
 
 
 def test_non_vendored_routes_use_discoverable_skill_names() -> None:
