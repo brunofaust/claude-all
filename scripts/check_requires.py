@@ -27,8 +27,9 @@ def load_resource_keys() -> set[str]:
     return {state_key(it.kind, it.name) for it in discover([])}
 
 
-def find_violations(known: set[str]) -> list[str]:
+def find_violations(known: set[str]) -> tuple[list[str], int]:
     findings: list[str] = []
+    requires_checked = 0
     for manifest in sorted((SRC / "claude_all").rglob("claude-all.json")):
         rel = manifest.relative_to(REPO_ROOT)
         try:
@@ -41,6 +42,7 @@ def find_violations(known: set[str]) -> list[str]:
             findings.append(f"{rel}: `requires` must be a list of 'kind/name' strings")
             continue
         for dep in requires:
+            requires_checked += 1
             if not isinstance(dep, str):
                 findings.append(f"{rel}: non-string dependency {dep!r}")
             elif dep not in known:
@@ -48,7 +50,7 @@ def find_violations(known: set[str]) -> list[str]:
                     f"{rel}: requires '{dep}' — no such resource (renamed/deleted? "
                     "a built-in like /code-review does not belong in requires)"
                 )
-    return findings
+    return findings, requires_checked
 
 
 def find_undeclared_instruction_refs(
@@ -79,9 +81,42 @@ def find_undeclared_instruction_refs(
 
 
 def main() -> int:
-    """CLI entry point — print findings to stdout, exit 1 on any."""
+    """Print findings to stdout; exit 1 on any, exit 2 when discovery matches zero."""
     known = load_resource_keys()
-    findings = find_violations(known) + find_undeclared_instruction_refs(known)
+    resources = len(known)
+    if resources == 0:
+        print(
+            "check_requires: discover([]) returned no resources — nothing inspected",
+            file=sys.stderr,
+        )
+        return 2
+
+    manifests = list((SRC / "claude_all").rglob("claude-all.json"))
+    if not manifests:
+        print(
+            "check_requires: no claude-all.json manifests matched "
+            f"(rglob under {SRC / 'claude_all'}) — nothing inspected",
+            file=sys.stderr,
+        )
+        return 2
+
+    snippets = list(INSTRUCTIONS_DIR.glob("*/claude_md.md"))
+    if not snippets:
+        print(
+            "check_requires: no */claude_md.md instruction snippets matched "
+            f"(glob under {INSTRUCTIONS_DIR}) — nothing inspected",
+            file=sys.stderr,
+        )
+        return 2
+
+    findings, requires_checked = find_violations(known)
+    findings += find_undeclared_instruction_refs(known, INSTRUCTIONS_DIR)
+
+    print(
+        f"scanned=manifests={len(manifests)}, requires={requires_checked}, "
+        f"snippets={len(snippets)}, resources={resources}"
+    )
+
     for finding in findings:
         print(finding)
     if findings:
