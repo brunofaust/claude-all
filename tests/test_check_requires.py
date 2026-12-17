@@ -68,3 +68,103 @@ def test_shipped_instructions_declare_every_reference() -> None:
     known = check_requires.load_resource_keys()
 
     assert check_requires.find_undeclared_instruction_refs(known) == []
+
+
+def _write_manifest(root: Path, requires: list[str]) -> None:
+    (root / "claude-all.json").write_text(json.dumps({"requires": requires}), encoding="utf-8")
+
+
+def _write_snippet(instructions: Path, name: str, body: str, requires: list[str]) -> None:
+    folder = instructions / name
+    folder.mkdir(parents=True)
+    (folder / "claude_md.md").write_text(body, encoding="utf-8")
+    _write_manifest(folder, requires)
+
+
+def _patch_to_tmp(monkeypatch, tmp_path: Path) -> None:
+    """Point the module's path constants at a tmp tree."""
+    monkeypatch.setattr(check_requires, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(check_requires, "SRC", tmp_path / "src")
+    monkeypatch.setattr(check_requires, "INSTRUCTIONS_DIR", tmp_path / "instructions")
+
+
+def test_main_success_prints_scanned_line(tmp_path: Path, monkeypatch, capsys) -> None:
+    """A populated tree exits 0 and prints a single greppable scanned= line."""
+    (tmp_path / "src" / "claude_all").mkdir(parents=True)
+    _write_manifest(tmp_path / "src" / "claude_all", ["skills/foo"])
+    _write_snippet(tmp_path / "instructions", "demo", "Load `skills/foo`.\n", ["skills/foo"])
+
+    _patch_to_tmp(monkeypatch, tmp_path)
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: {"skills/foo"})
+
+    rc = check_requires.main()
+    captured = capsys.readouterr()
+
+    assert rc == 0
+    assert "scanned=manifests=1, requires=1, snippets=1, resources=1" in captured.out
+
+
+def test_main_zero_manifests_exits_2(tmp_path: Path, monkeypatch, capsys) -> None:
+    """Zero manifests matched is a hard failure naming the rglob pattern."""
+    (tmp_path / "src").mkdir(parents=True)  # no src/claude_all → no manifests
+    _write_snippet(tmp_path / "instructions", "demo", "x\n", [])
+
+    _patch_to_tmp(monkeypatch, tmp_path)
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: {"skills/foo"})
+
+    rc = check_requires.main()
+    captured = capsys.readouterr()
+
+    assert rc == 2
+    assert "rglob 'claude-all.json'" in captured.err
+    assert "matched nothing" in captured.err
+
+
+def test_main_zero_resources_exits_2(tmp_path: Path, monkeypatch, capsys) -> None:
+    """Zero resources from discover() is a hard failure naming the pattern."""
+    (tmp_path / "src" / "claude_all").mkdir(parents=True)
+    _write_manifest(tmp_path / "src" / "claude_all", ["skills/foo"])
+    _write_snippet(tmp_path / "instructions", "demo", "x\n", [])
+
+    _patch_to_tmp(monkeypatch, tmp_path)
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: set())
+
+    rc = check_requires.main()
+    captured = capsys.readouterr()
+
+    assert rc == 2
+    assert "discover([])" in captured.err
+    assert "no resources" in captured.err
+
+
+def test_main_zero_snippets_exits_2(tmp_path: Path, monkeypatch, capsys) -> None:
+    """Zero instruction snippets matched is a hard failure naming the glob pattern."""
+    (tmp_path / "src" / "claude_all").mkdir(parents=True)
+    _write_manifest(tmp_path / "src" / "claude_all", ["skills/foo"])
+    # instructions/ left empty → no snippets
+
+    _patch_to_tmp(monkeypatch, tmp_path)
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: {"skills/foo"})
+
+    rc = check_requires.main()
+    captured = capsys.readouterr()
+
+    assert rc == 2
+    assert "glob '*/claude_md.md'" in captured.err
+    assert "matched nothing" in captured.err
+
+
+def test_main_genuine_failure_still_exits_1(tmp_path: Path, monkeypatch, capsys) -> None:
+    """A dangling requires entry still exits 1 with the existing message."""
+    (tmp_path / "src" / "claude_all").mkdir(parents=True)
+    _write_manifest(tmp_path / "src" / "claude_all", ["skills/nonexistent"])
+    _write_snippet(tmp_path / "instructions", "demo", "x\n", [])
+
+    _patch_to_tmp(monkeypatch, tmp_path)
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: {"skills/foo"})
+
+    rc = check_requires.main()
+    captured = capsys.readouterr()
+
+    assert rc == 1
+    assert "requires 'skills/nonexistent' — no such resource" in captured.out

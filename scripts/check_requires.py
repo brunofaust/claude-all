@@ -3,7 +3,8 @@
 
 Also checks that resources named by an instruction snippet are in its `requires`.
 Targets are resolved via the installer's own `discover()`, never re-derived here.
-Exit 0 = all resolve, 1 = dangling/malformed entry.
+Exit 0 = all resolve, 1 = dangling/malformed entry, 2 = zero discovery
+(nothing inspected).
 """
 
 from __future__ import annotations
@@ -79,9 +80,52 @@ def find_undeclared_instruction_refs(
 
 
 def main() -> int:
-    """CLI entry point — print findings to stdout, exit 1 on any."""
+    """Print findings to stdout; exit 1 on any, 2 on zero discovery.
+
+    Prints a single greppable ``scanned=...`` summary line on non-zero runs.
+    """
     known = load_resource_keys()
-    findings = find_violations(known) + find_undeclared_instruction_refs(known)
+    manifests = list((SRC / "claude_all").rglob("claude-all.json"))
+    snippets = list(INSTRUCTIONS_DIR.glob("*/claude_md.md"))
+
+    if not manifests:
+        print(
+            f"check_requires: zero discovery — rglob 'claude-all.json' under "
+            f"{SRC / 'claude_all'} matched nothing",
+            file=sys.stderr,
+        )
+        return 2
+    if not known:
+        print(
+            "check_requires: zero discovery — discover([]) returned no resources",
+            file=sys.stderr,
+        )
+        return 2
+    if not snippets:
+        print(
+            f"check_requires: zero discovery — glob '*/claude_md.md' under "
+            f"{INSTRUCTIONS_DIR} matched nothing",
+            file=sys.stderr,
+        )
+        return 2
+
+    findings = find_violations(known) + find_undeclared_instruction_refs(known, INSTRUCTIONS_DIR)
+
+    requires_total = 0
+    for manifest in manifests:
+        try:
+            config = json.loads(manifest.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            continue
+        requires = config.get("requires", [])
+        if isinstance(requires, list):
+            requires_total += len(requires)
+
+    print(
+        f"scanned=manifests={len(manifests)}, requires={requires_total}, "
+        f"snippets={len(snippets)}, resources={len(known)}"
+    )
+
     for finding in findings:
         print(finding)
     if findings:
