@@ -442,6 +442,8 @@ with InterpreterPoolExecutor() as executor:
 are limited to `str | bytes | int | float | bool | None | tuple | memoryview`.
 C extensions that use global state may not work correctly across interpreters.
 
+**Scope note:** The guidance above — including "C extensions already release the GIL" — assumes the GIL build of CPython. Under a free-threaded Python 3.14 build (PEP 703) there is no GIL to release, and extension compatibility must be verified separately (`cp314t` wheels, `sys._is_freethreaded`, running the test suite under `python3.14t`). → [`free-threading.md`](free-threading.md)
+
 ### Structured Concurrency with TaskGroup
 
 #### Semaphore + TaskGroup Pattern
