@@ -22,7 +22,7 @@ a primeira opção que funcione completamente: pule o que não foi pedido (nomei
 hook ou padrão da casa já no repositório (um componente da casa vence um widget nativo) → a
 plataforma/navegador ou framework → uma dependência instalada → o mínimo de código novo. Nunca adicione um
 pacote para algumas linhas. Correções de bugs: faça grep em todos os chamadores e corrija a causa-raiz uma vez no
-componente ou hook compartilhado. Exclusão vence adição; nenhum prop ou variante "para depois"; código movido mantém seus
+componente ou hook compartilhado. Exclusão vence adição; nenhum prop ou versão "para depois"; código movido mantém seus
 estados de validação, erro e carregamento. Nunca corte validação em limites de confiança, segurança ou
 acessibilidade. Termine toda resposta com uma linha sobre o que foi pulado ou deixado sem checagem.
 
@@ -54,7 +54,7 @@ por inquilino (uma instância de servidor reutilizada pode vazar dados de um inq
 | Escrevendo testes de frontend — prioridade de consulta RTL, `userEvent`, MSW, asserções assíncronas, `renderHook`, axe, Playwright, cobertura por camada | [`references/react-testing.md`](references/react-testing.md) |
 | Renderizando conteúdo do usuário, lidando com tokens/sessões/variáveis de ambiente, definindo um CSP, incorporando scripts de terceiros | [`references/web-security.md`](references/web-security.md) |
 | Auditando um arquivo alterado antes de enviar (a lista de verificação de julgamento `/ship` + `/ship-pr` executado) | [`references/audit.md`](references/audit.md) |
-| Configuração de hook de referência — um `prek.toml` completo e comentado com higiene de repositório + os gates tsc/eslint/prettier/knip/audit que esta habilidade assume estarem em execução. Copie-o para a raiz do seu repositório **e renomeie-o para `prek.toml`** | [`prek.toml.example`](prek.toml.example) |
+| Configuração de hook de referência — um `prek.toml` completo e comentado com higiene de repositório + os gates tsc/eslint/prettier/knip/audit que esta habilidade assume estarem em execução. Coloque-o para a raiz do seu repositório **e renomeie-o para `prek.toml`** | [`prek.toml.example`](prek.toml.example) |
 | **Desempenho** — memoização, tamanho do pacote, busca de dados, Componentes de Servidor, streaming | a habilidade **`vercel-react-best-practices`** *(vendida do Vercel — mantida no lugar para que atualizações upstream continuem fluindo; 75 arquivos de regras sob seu `rules/`)* |
 | **Composição** — componentes compostos, props de renderização, provedores de contexto, APIs de componente flexíveis | a habilidade **`vercel-composition-patterns`** *(vendida)* |
 | **Animação** — a View Transition API, `<ViewTransition>`, `addTransitionType`, integração Next.js | a habilidade **`vercel-react-view-transitions`** *(vendida)* |
@@ -76,7 +76,7 @@ instala elas), e esta habilidade é o único ponto de entrada que as roteia.
 - ❌ `dangerouslySetInnerHTML` em algo não sanitizado pelo DOMPurify.
 - ❌ Um `href`/`src` bruto de dados do usuário (permite-lista do esquema — bloqueie `javascript:`/`data:`).
 - ❌ Tokens de sessão em `localStorage`/`sessionStorage`.
-- ❌ Uma variável de ambiente sem prefixo de framework no código do cliente (apenas `NEXT_PUBLIC_*` / `VITE_*`).
+- ❌ Uma variável de ambiente sem prefixo de framework no código do navegador (apenas `NEXT_PUBLIC_*` / `VITE_*`).
 - ❌ `getByTestId` quando uma consulta de papel/rótulo funciona; `fireEvent` quando `userEvent` funciona.
 - ❌ Testes de snapshot como afirmação primária.
 - ❌ Um `<div onClick>` onde um `<button>` pertence.

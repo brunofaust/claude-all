@@ -9,7 +9,7 @@ metadata:
 
 # Transiciones de Vista de React
 
-Anima entre estados de interfaz usando `document.startViewTransition` nativo del navegador. Declara *qué* con `<ViewTransition>`, dispara *cuándo* con `startTransition` / `useDeferredValue` / `Suspense`, controla *cómo* con clases CSS. Los navegadores no admitidos omiten animaciones de forma elegante.
+Anima entre estados de interfaz usando `document.startViewTransition` nativo del navegador. Declara *qué* con `<ViewTransition>`, dispara *cuándo* con `startTransition` / `useDeferredValue` / `Suspense`, controla *cómo* con reglas CSS. Los navegadores no admitidos omiten animaciones de forma elegante.
 
 ## Cuándo Animar
 
@@ -99,7 +99,7 @@ Solo `startTransition`, `useDeferredValue` o `Suspense` activan VTs. `setState` 
 
 ---
 
-## Estilizando con Clases de View Transition
+## Estilizando con Reglas de View Transition
 
 ### Props
 
@@ -134,7 +134,7 @@ startTransition(() => {
 });
 ```
 
-Pasa un objeto para mapear tipos a clases CSS. Funciona en `enter`, `exit`, **y** `share`:
+Pasa un objeto para mapear tipos a reglas CSS. Funciona en `enter`, `exit`, **y** `share`:
 
 ```jsx
 <ViewTransition
@@ -288,7 +288,7 @@ Sin él, cada VT dispara el desvanecimiento del navegador en **cada** transició
 **Patrón A — Diapositivas direccionales:** VT tipo-keyed en cada página, se activa durante la navegación.
 **Patrón B — Revelaciones Suspense:** Props de cadena simples, se activa cuando cargan los datos (sin tipo).
 
-Coexisten porque se activan en momentos distintos. `default="none"` en ambos evita interferencia cruzada. Siempre combina `enter` con `exit`. Coloca VTs direccionales en componentes de página, no en diseños.
+Coexisten porque se activan en instantes distintos. `default="none"` en ambos evita interferencia cruzada. Siempre combina `enter` con `exit`. Coloca VTs direccionales en componentes de página, no en diseños.
 
 ### Limitación de VT Anidado
 

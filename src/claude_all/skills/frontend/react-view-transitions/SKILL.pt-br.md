@@ -9,13 +9,13 @@ metadata:
 
 # Transições de Visualização do React
 
-Anime entre estados de UI usando o `document.startViewTransition` nativo do navegador. Declare *o quê* com `<ViewTransition>`, dispare *quando* com `startTransition` / `useDeferredValue` / `Suspense`, controle *como* com classes CSS. Navegadores não suportados pulam animações graciosamente.
+Anime entre estados de UI usando o `document.startViewTransition` nativo do navegador. Declare *o quê* com `<ViewTransition>`, dispare *quando* com `startTransition` / `useDeferredValue` / `Suspense`, escolha *como* com classes CSS. Navegadores não suportados pulam animações graciosamente.
 
 ## Quando Animar
 
 Cada `<ViewTransition>` deve comunicar um relacionamento espacial ou continuidade. Se você não puder articular o que comunica, não adicione.
 
-Implemente **todos** os padrões aplicáveis desta lista, nesta ordem:
+Aplique **todos** os padrões aplicáveis desta lista, nesta ordem:
 
 | Prioridade | Padrão | O que comunica |
 |----------|---------|-----------------|
@@ -25,7 +25,7 @@ Implemente **todos** os padrões aplicáveis desta lista, nesta ordem:
 | 4 | **Mudança de estado** (`enter`/`exit`) | "Algo apareceu/sumiu" |
 | 5 | **Mudança de rota** (nível de layout) | "Indo para um lugar novo" |
 
-Esta é uma ordem de implementação, não uma lista de "escolha um". Implemente todo padrão que couber na aplicação. Pule um padrão apenas se o app não tiver caso de uso para ele.
+Esta é uma ordem de implementação, não uma lista de "escolha um". Aplique todo padrão que couber na aplicação. Pule um padrão apenas se o app não tiver caso de uso para ele.
 
 ### Escolhendo Estilo de Animação
 
@@ -50,7 +50,7 @@ Reserve slides direcionais para navegação hierárquica (lista → detalhe) e s
 
 ## Fluxo de Implementação
 
-Ao adicionar transições de visualização a um app existente, **siga `references/implementation.md` passo a passo.** Comece com a auditoria — não pule. Copie as receitas CSS de `references/css-recipes.md` para a folha de estilo global — não escreva sua própria CSS de animação.
+Ao adicionar transições de visualização a um app existente, **siga `references/implementation.md` passo a passo.** Comece com a auditoria — não pule. Use as receitas CSS de `references/css-recipes.md` para a folha de estilo global — não escreva sua própria CSS de animação.
 
 ---
 
@@ -89,7 +89,7 @@ Apenas `startTransition`, `useDeferredValue`, ou `Suspense` ativam VTs. `setStat
   <div>Content</div>
 </ViewTransition>
 
-// Quebrado — div envolve o VT, suprimindo enter/exit
+// Quebrado — div coloca o VT dentro, suprimindo enter/exit
 <div>
   <ViewTransition enter="auto" exit="auto">
     <div>Content</div>
@@ -201,7 +201,7 @@ Mesmo `name` em dois VTs — um desmontando, outro montando — cria um morfelem
 ```
 
 - Apenas um VT com determinado `name` pode estar montado por vez — use nomes únicos (`photo-${id}`). Fique atento a componentes reutilizáveis: se um componente com VT nomeado for renderizado em um modal/popover *e* em uma página, ambos montam simultaneamente e quebram o morph. Ou torne o nome condicional (via prop) ou mova o VT nomeado do componente compartilhado para o consumidor específico.
-- `share` tem precedência sobre `enter`/`exit`. Pense em cada caminho de navegação: quando nenhum par correspondente se forma (p. ex., a página de destino não tem o mesmo name), `enter`/`exit` dispara em vez disso. Considere se o elemento precisa de uma animação de fallback para esses caminhos.
+- `share` tem precedência sobre `enter`/`exit`. Pense em cada caminho de navegação: quando nenhum par correspondente se forma (p. ex., a página de destino não tem o mesmo name), `enter`/`exit` dispara em vez disso. Avalie se o elemento precisa de uma animação de fallback para esses caminhos.
 - Nunca use saída de desvanecimento (fade-out) em páginas com morphs compartilhados — use um slide direcional em vez disso.
 
 ---
@@ -288,7 +288,7 @@ Sem ele, todo VT dispara o cross-fade do navegador em **cada** transição — r
 **Padrão A — Slides direcionais:** VT tipo-keyed em cada página, dispara durante navegação.
 **Padrão B — Revelações Suspense:** Props de string simples, dispara quando dados carregam (sem tipo).
 
-Eles coexistem porque disparam em momentos diferentes. `default="none"` em ambos evita interferência cruzada. Sempre pare `enter` com `exit`. Coloque VTs direcionais em componentes de página, não em layouts.
+Ambos coexistem porque disparam em instantes diferentes. `default="none"` em ambos evita interferência cruzada. Sempre pare `enter` com `exit`. Coloque VTs direcionais em componentes de página, não em layouts.
 
 ### Limitação de VT Aninhado
 

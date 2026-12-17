@@ -22,7 +22,7 @@ la primera opción que funcione completamente: salta lo que no se pidió (nómbr
 hook o patrón de la casa ya en el repositorio (un componente de la casa gana a un widget nativo) → la
 plataforma/navegador o framework → una dependencia instalada → el mínimo código nuevo. Nunca añadas un
 paquete para unas cuantas líneas. Corrección de bugs: haz grep en todos los llamadores y corrige la causa raíz una vez en el
-componente o hook compartido. Eliminar gana a añadir; ningún prop o variante "para después"; el código movido mantiene sus
+componente o hook compartido. Eliminar gana a añadir; ningún prop o versión "para después"; el código movido mantiene sus
 estados de validación, error y carga. Nunca cortes la validación en límites de confianza, seguridad o
 accesibilidad. Termina cada respuesta con una línea sobre qué se omitió o quedó sin revisar.
 
@@ -76,7 +76,7 @@ instala ellas), y esta habilidad es el único punto de entrada que las enruta.
 - ❌ `dangerouslySetInnerHTML` en algo no sanitizado por DOMPurify.
 - ❌ Un `href`/`src` sin procesar de datos de usuario (permite-lista del esquema — bloquea `javascript:`/`data:`).
 - ❌ Tokens de sesión en `localStorage`/`sessionStorage`.
-- ❌ Una variable de entorno sin prefijo de framework en código del cliente (solo `NEXT_PUBLIC_*` / `VITE_*`).
+- ❌ Una variable de entorno sin prefijo de framework en código del navegador (solo `NEXT_PUBLIC_*` / `VITE_*`).
 - ❌ `getByTestId` cuando una consulta de rol/etiqueta funciona; `fireEvent` cuando `userEvent` funciona.
 - ❌ Pruebas de snapshot como aserción primaria.
 - ❌ Un `<div onClick>` donde un `<button>` pertenece.

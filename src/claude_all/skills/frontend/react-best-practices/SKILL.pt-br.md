@@ -15,7 +15,7 @@ Guia abrangente de otimização de desempenho para aplicações React e Next.js,
 
 Consulte estas diretrizes quando:
 - Escrever novos componentes React ou páginas Next.js
-- Implementar busca de dados (lado do cliente ou do servidor)
+- Implementar busca de dados (lado do navegador ou do servidor)
 - Revisar código em busca de problemas de desempenho
 - Refatorar código React/Next.js existente
 - Otimizar tamanho do pacote ou tempos de carregamento
@@ -27,7 +27,7 @@ Consulte estas diretrizes quando:
 | 1 | Eliminando Cascatas | CRÍTICO | `async-` |
 | 2 | Otimização de Tamanho do Pacote | CRÍTICO | `bundle-` |
 | 3 | Desempenho Lado do Servidor | ALTA | `server-` |
-| 4 | Busca de Dados Lado do Cliente | MÉDIO-ALTA | `client-` |
+| 4 | Busca de Dados Lado do Navegador | MÉDIO-ALTA | `client-` |
 | 5 | Otimização de Re-renderização | MÉDIO | `rerender-` |
 | 6 | Desempenho de Renderização | MÉDIO | `rendering-` |
 | 7 | Desempenho de JavaScript | BAIXO-MÉDIO | `js-` |
@@ -61,12 +61,12 @@ Consulte estas diretrizes quando:
 - `server-dedup-props` - Evite duplicata de serialização em props RSC
 - `server-hoist-static-io` - Eleve I/O estático (fontes, logotipos) para nível de módulo
 - `server-no-shared-module-state` - Evite estado mutável compartilhado de requisição em nível de módulo em RSC/SSR
-- `server-serialization` - Minimize dados passados para componentes cliente
+- `server-serialization` - Minimize dados passados para componentes do navegador
 - `server-parallel-fetching` - Reestruture componentes para paralelizar buscas
 - `server-parallel-nested-fetching`: Encadeie buscas aninhadas por item em Promise.all
 - `server-after-nonblocking` - Use after() para operações não bloqueantes
 
-### 4. Busca de Dados Lado do Cliente (MÉDIO-ALTA)
+### 4. Busca de Dados Lado do Navegador (MÉDIO-ALTA)
 
 - `client-swr-dedup` - Use SWR para deduplicação automática de requisições
 - `client-event-listeners` - Deduplique ouvintes de evento globais
@@ -97,7 +97,7 @@ Consulte estas diretrizes quando:
 - `rendering-content-visibility` - Use content-visibility para listas longas
 - `rendering-hoist-jsx` - Extraia JSX estático fora de componentes
 - `rendering-svg-precision` - Reduza precisão de coordenadas SVG
-- `rendering-hydration-no-flicker` - Use script inline para dados apenas do cliente
+- `rendering-hydration-no-flicker` - Use script inline para dados apenas do navegador
 - `rendering-hydration-suppress-warning` - Suprima incompatibilidades esperadas
 - `rendering-activity` - Use Activity component para mostrar/ocultar
 - `rendering-conditional-render` - Use ternário, não && para condicionais

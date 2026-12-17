@@ -52,7 +52,7 @@ Consulte estas diretrizes quando:
 
 ### 3. Padrões de Implementação (MÉDIO)
 
-- `patterns-explicit-variants` - Crie componentes de variante explícitos em vez de
+- `patterns-explicit-variants` - Defina componentes explicitamente em vez de
   modos booleanos
 - `patterns-children-over-render-props` - Use children para composição em vez de
   props renderX

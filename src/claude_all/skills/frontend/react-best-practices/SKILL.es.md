@@ -15,7 +15,7 @@ Guía completa de optimización de rendimiento para aplicaciones React y Next.js
 
 Consulta estas directrices cuando:
 - Escribir nuevos componentes de React o páginas de Next.js
-- Implementar obtención de datos (cliente o servidor)
+- Implementar obtención de datos (navegador o servidor)
 - Revisar código en busca de problemas de rendimiento
 - Refactorizar código React/Next.js existente
 - Optimizar tamaño del paquete o tiempos de carga
@@ -27,7 +27,7 @@ Consulta estas directrices cuando:
 | 1 | Eliminando Cascadas | CRÍTICO | `async-` |
 | 2 | Optimización de Tamaño del Paquete | CRÍTICO | `bundle-` |
 | 3 | Rendimiento Lado del Servidor | ALTA | `server-` |
-| 4 | Obtención de Datos Lado del Cliente | MEDIO-ALTA | `client-` |
+| 4 | Obtención de Datos Lado del Navegador | MEDIO-ALTA | `client-` |
 | 5 | Optimización de Re-renderización | MEDIO | `rerender-` |
 | 6 | Rendimiento de Renderización | MEDIO | `rendering-` |
 | 7 | Rendimiento de JavaScript | BAJO-MEDIO | `js-` |
@@ -61,12 +61,12 @@ Consulta estas directrices cuando:
 - `server-dedup-props` - Evita serialización duplicada en props RSC
 - `server-hoist-static-io` - Eleva I/O estático (fuentes, logotipos) a nivel de módulo
 - `server-no-shared-module-state` - Evita estado mutável compartido de solicitud en nivel de módulo en RSC/SSR
-- `server-serialization` - Minimiza datos pasados a componentes cliente
+- `server-serialization` - Minimiza datos pasados a componentes del navegador
 - `server-parallel-fetching` - Reestructura componentes para paralelizar obtenciones
 - `server-parallel-nested-fetching` - Encadena obtenciones anidadas por item en Promise.all
 - `server-after-nonblocking` - Usa after() para operaciones no bloqueantes
 
-### 4. Obtención de Datos Lado del Cliente (MEDIO-ALTA)
+### 4. Obtención de Datos Lado del Navegador (MEDIO-ALTA)
 
 - `client-swr-dedup` - Usa SWR para deduplicación automática de solicitudes
 - `client-event-listeners` - Deduplica oyentes de evento globales
@@ -97,7 +97,7 @@ Consulta estas directrices cuando:
 - `rendering-content-visibility` - Usa content-visibility para listas largas
 - `rendering-hoist-jsx` - Extrae JSX estático fuera de componentes
 - `rendering-svg-precision` - Reduce precisión de coordenadas SVG
-- `rendering-hydration-no-flicker` - Usa script inline para datos solo del cliente
+- `rendering-hydration-no-flicker` - Usa script inline para datos solo del navegador
 - `rendering-hydration-suppress-warning` - Suprime incompatibilidades esperadas
 - `rendering-activity` - Usa Activity component para mostrar/ocultar
 - `rendering-conditional-render` - Usa ternario, no && para condicionales
@@ -107,7 +107,7 @@ Consulta estas directrices cuando:
 
 ### 7. Rendimiento de JavaScript (BAJO-MEDIO)
 
-- `js-batch-dom-css` - Agrupa cambios CSS vía clases o cssText
+- `js-batch-dom-css` - Agrupa cambios CSS vía reglas o cssText
 - `js-index-maps` - Construye Map para búsquedas repetidas
 - `js-cache-property-access` - Cachea acceso a propiedades de objetos en loops
 - `js-cache-function-results` - Cachea resultados de funciones en Map de nivel de módulo
