@@ -61,7 +61,7 @@ Consulte estas diretrizes quando:
 - `server-dedup-props` - Evite duplicação de serialização em props RSC
 - `server-hoist-static-io` - Eleve I/O estático (fontes, logos) para nível de módulo
 - `server-no-shared-module-state` - Evite estado mutável de nível de módulo por requisição em RSC/SSR
-- `server-serialization` - Minimize dados passados a componentes cliente
+- `server-serialization` - Minimize dados passados a componentes do navegador
 - `server-parallel-fetching` - Estruture componentes para paralelizar buscas
 - `server-parallel-nested-fetching` - Encadeie buscas aninhadas por item em Promise.all
 - `server-after-nonblocking` - Use after() para operações não bloqueantes
@@ -97,7 +97,7 @@ Consulte estas diretrizes quando:
 - `rendering-content-visibility` - Use content-visibility para listas longas
 - `rendering-hoist-jsx` - Extraia JSX estático fora de componentes
 - `rendering-svg-precision` - Reduza precisão de coordenadas SVG
-- `rendering-hydration-no-flicker` - Use script inline para dados só-cliente
+- `rendering-hydration-no-flicker` - Use script inline para dados só-navegador
 - `rendering-hydration-suppress-warning` - Suprima incompatibilidades esperadas
 - `rendering-activity` - Use componente Activity para mostrar/ocultar
 - `rendering-conditional-render` - Use ternário, não && para condicionais

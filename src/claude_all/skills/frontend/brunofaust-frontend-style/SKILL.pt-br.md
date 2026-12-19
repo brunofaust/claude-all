@@ -14,7 +14,7 @@ O equivalente frontend ao `brunofaust-python-style`: **ponto de entrada único**
 → [`brunofaust-python-style`'s `yagni.md`](../../python/brunofaust-python-style/references/yagni.md)
 (o princípio é independente de linguagem; o alvo lá se traduz diretamente para componentes).
 
-**Ordem da solução (do [ponytail](https://github.com/DietrichGebert/ponytail), MIT).** Antes de editar, liste todos os lugares que a mudança alcança: chamadores, testes, fixtures, config, exports. Então tome a primeira opção que funcione plenamente: pule o que não foi perguntado (nomeie em uma linha) → reutilize um componente, hook ou padrão da casa já no repo (um componente da casa vence um widget nativo) → a plataforma/navegador ou framework → uma dependência instalada → o mínimo de código novo. Nunca adicione um pacote por algumas linhas. Correções de bugs: faça grep em todos os chamadores e corrija a causa raiz uma vez no componente ou hook compartilhado. Exclusão vence adição; nenhum prop ou variante "para depois"; código movido mantém seus estados de validação, erro e carregamento. Nunca corte validação em limites de confiança, segurança ou acessibilidade. Termine toda resposta com uma linha sobre o que foi pulado ou deixado sem checar.
+**Ordem da solução (do [ponytail](https://github.com/DietrichGebert/ponytail), MIT).** Antes de editar, liste todos os lugares que a mudança alcança: chamadores, testes, fixtures, config, exports. Então tome a primeira opção que funcione plenamente: pule o que não foi perguntado (nomeie em uma linha) → reutilize um componente, hook ou padrão da casa já no repo (um componente da casa vence um widget nativo) → a plataforma/navegador ou framework → uma dependência instalada → o mínimo de código novo. Nunca adicione um pacote por algumas linhas. Correções de bugs: faça grep em todos os chamadores e corrija a causa raiz uma vez no componente ou hook compartilhado. Exclusão vence adição; nenhum prop ou tipo "para depois"; código movido mantém seus estados de validação, erro e carregamento. Nunca corte validação em limites de confiança, segurança ou acessibilidade. Termine toda resposta com uma linha sobre o que foi pulado ou deixado sem checar.
 
 **Regras do projeto sobressaem ao minimalismo**: esquemas validados em tempo de execução em todos os limites (o equivalente frontend ao Pydantic, por exemplo zod — nunca confie num payload bruto de API), nenhum fallback silencioso ou valores default hardcoded para dados obrigatórios, nenhum singleton de nível de módulo mantendo estado por usuário ou por inquilino (uma instância de servidor reutilizada pode vazar os dados de um inquilino para outro), e todos os gates de qualidade (tsc, eslint, testes, `prek.toml.example`) sempre se aplicam.
 
@@ -35,7 +35,7 @@ O equivalente frontend ao `brunofaust-python-style`: **ponto de entrada único**
 | Escrevendo testes de frontend — prioridade de consulta RTL, `userEvent`, MSW, asserções assíncronas, `renderHook`, axe, Playwright, cobertura por camada | [`references/react-testing.md`](references/react-testing.md) |
 | Renderizando conteúdo do usuário, lidando com tokens/sessões/env vars, definindo CSP, embarcando scripts de terceiros | [`references/web-security.md`](references/web-security.md) |
 | Auditando um arquivo alterado antes de enviar (o checklist de julgamento `/ship` + execução `/ship-pr`) | [`references/audit.md`](references/audit.md) |
-| Configuração de hook de referência — um `prek.toml` completo e comentado com higiene de repo + os gates tsc/eslint/prettier/knip/audit que esta skill pressupõe. Copie para a raiz do seu repo **e renomeie para `prek.toml`** | [`prek.toml.example`](prek.toml.example) |
+| Configuração de hook de referência — um `prek.toml` completo e comentado com higiene de repo + os gates tsc/eslint/prettier/knip/audit que esta skill pressupõe. Coloque na raiz do seu repo **e renomeie para `prek.toml`** | [`prek.toml.example`](prek.toml.example) |
 | **Desempenho** — memoização, tamanho do bundle, busca de dados, Server Components, streaming | a skill **`vercel-react-best-practices`** *(vendoriada do Vercel — mantida no lugar para que atualizações upstream continuem fluindo; 75 arquivos de regras sob sua pasta `rules/`)* |
 | **Composição** — componentes compostos, render props, provedores de contexto, APIs de componente flexíveis | a skill **`vercel-composition-patterns`** *(vendoriada)* |
 | **Animação** — API de Transição de Visualização, `<ViewTransition>`, `addTransitionType`, integração Next.js | a skill **`vercel-react-view-transitions`** *(vendoriada)* |
@@ -53,7 +53,7 @@ O equivalente frontend ao `brunofaust-python-style`: **ponto de entrada único**
 - ❌ `dangerouslySetInnerHTML` em algo não sanitizado pelo DOMPurify.
 - ❌ Um `href`/`src` bruto de dados do usuário (allowlist o esquema — bloqueie `javascript:`/`data:`).
 - ❌ Tokens de sessão em `localStorage`/`sessionStorage`.
-- ❌ Uma variável de env não prefixada pelo framework no código do cliente (apenas `NEXT_PUBLIC_*` / `VITE_*`).
+- ❌ Uma variável de env não prefixada pelo framework no código do navegador (apenas `NEXT_PUBLIC_*` / `VITE_*`).
 - ❌ `getByTestId` quando uma consulta de papel/rótulo funciona; `fireEvent` quando `userEvent` funciona.
 - ❌ Testes snapshot como asserção primária.
 - ❌ Um `<div onClick>` onde um `<button>` pertence.

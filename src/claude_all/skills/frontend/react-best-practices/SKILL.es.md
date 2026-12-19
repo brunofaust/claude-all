@@ -15,7 +15,7 @@ Guía completa de optimización de rendimiento para aplicaciones React y Next.js
 
 Consulte estas directrices cuando:
 - Escribir nuevos componentes React o páginas Next.js
-- Implementar obtención de datos (cliente o servidor)
+- Implementar obtención de datos (del navegador o del servidor)
 - Revisar código en busca de problemas de rendimiento
 - Refactorizar código React/Next.js existente
 - Optimizar tamaño del bundle o tiempos de carga
@@ -61,7 +61,7 @@ Consulte estas directrices cuando:
 - `server-dedup-props` - Evite duplicación de serialización en props RSC
 - `server-hoist-static-io` - Eleve I/O estático (fuentes, logos) a nivel de módulo
 - `server-no-shared-module-state` - Evite estado mutable de nivel de módulo por solicitud en RSC/SSR
-- `server-serialization` - Minimice datos pasados a componentes cliente
+- `server-serialization` - Minimice datos pasados a componentes del navegador
 - `server-parallel-fetching` - Estructure componentes para paralelizar obtenciones
 - `server-parallel-nested-fetching` - Encadene obtenciones anidadas por ítem en Promise.all
 - `server-after-nonblocking` - Use after() para operaciones no bloqueantes
@@ -82,7 +82,7 @@ Consulte estas directrices cuando:
 - `rerender-derived-state` - Suscríbase a booleanos derivados, no a valores brutos
 - `rerender-derived-state-no-effect` - Derive estado durante el renderizado, no en efectos
 - `rerender-functional-setstate` - Use setState funcional para callbacks estables
-- `rerender-lazy-state-init` - Pase función a useState para valores costosos
+- `rerender-lazy-state-init` - Use función en useState para valores costosos
 - `rerender-simple-expression-in-memo` - Evite memo para primitivos simples
 - `rerender-split-combined-hooks` - Divida hooks con dependencias independientes
 - `rerender-move-effect-to-event` - Coloque lógica de interacción en controladores de evento
@@ -97,7 +97,7 @@ Consulte estas directrices cuando:
 - `rendering-content-visibility` - Use content-visibility para listas largas
 - `rendering-hoist-jsx` - Extraiga JSX estático fuera de componentes
 - `rendering-svg-precision` - Reduzca precisión de coordenadas SVG
-- `rendering-hydration-no-flicker` - Use script en línea para datos solo-cliente
+- `rendering-hydration-no-flicker` - Use script en línea para datos solo-navegador
 - `rendering-hydration-suppress-warning` - Suprima incompatibilidades esperadas
 - `rendering-activity` - Use componente Activity para mostrar/ocultar
 - `rendering-conditional-render` - Use ternario, no && para condicionales
@@ -107,7 +107,7 @@ Consulte estas directrices cuando:
 
 ### 7. Rendimiento JavaScript (BAJO-MEDIO)
 
-- `js-batch-dom-css` - Agrupe cambios CSS mediante clases o cssText
+- `js-batch-dom-css` - Agrupe cambios CSS mediante estilos CSS o cssText
 - `js-index-maps` - Construya Map para búsquedas repetidas
 - `js-cache-property-access` - Almacene en caché acceso a propiedades de objetos en bucles
 - `js-cache-function-results` - Almacene en caché resultados de función en Map de nivel de módulo

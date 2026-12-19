@@ -45,7 +45,7 @@ Consulte estas diretrizes quando:
 
 ### 3. Padrões de Implementação (MÉDIO)
 
-- `patterns-explicit-variants` - Crie componentes variantes explícitos em vez de modos booleanos
+- `patterns-explicit-variants` - Crie componentes com tipos explícitos em vez de modos booleanos
 - `patterns-children-over-render-props` - Use filhos para composição em vez de props de renderização
 
 ### 4. APIs React 19 (MÉDIO)
