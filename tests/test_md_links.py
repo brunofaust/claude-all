@@ -12,17 +12,20 @@ from __future__ import annotations
 import json
 import re
 import sys
+import types
 from pathlib import Path
 
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from check_md_links import (
     CODE_SPAN,
     LINK,
     check_links,
     is_vendored,
+    main,
     strip_code_blocks,
 )
 from vendor_sync import clone_upstream
@@ -218,3 +221,101 @@ def test_claude_hook_examples_use_timeout_seconds() -> None:
                 findings.append(f"{path.relative_to(ROOT)}: timeout={value}")
 
     assert findings == []
+
+
+def _run_main(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys,
+    argv: list[str],
+    tracked: list[Path],
+    resources: list,
+) -> tuple[int, str, str]:
+    """Patch tracked_markdown and discover, set argv, call main; return (ret, out, err)."""
+    monkeypatch.setattr("check_md_links.tracked_markdown", lambda: tracked)
+    monkeypatch.setattr("sys.argv", argv)
+    monkeypatch.setattr("claude_all.cli.discover", lambda _: resources)
+    ret = main()
+    captured = capsys.readouterr()
+    return ret, captured.out, captured.err
+
+
+class TestJsonOutput:
+    def test_json_clean_tree(self, monkeypatch, capsys, tmp_path):
+        md = tmp_path / "doc.md"
+        md.write_text("# Doc\nsee [target](target.md)\n")
+        (tmp_path / "target.md").write_text("# Target\n")
+
+        ret, out, err = _run_main(monkeypatch, capsys, ["check_md_links.py", "--json"], [md], [])
+        data = json.loads(out)
+        assert data["pass"] is True
+        assert data["counts"] == {
+            "markdown_files_scanned": 1,
+            "links_resolved": 1,
+            "resources_checked": 0,
+            "files_skipped_as_vendored": 0,
+        }
+        assert data["broken_links"] == []
+        assert data["unlinked_resources"] == []
+        assert ret == 0
+
+    def test_json_broken_link(self, monkeypatch, capsys, tmp_path):
+        md = tmp_path / "doc.md"
+        md.write_text("# Doc\nsee [target](missing.md#section)\n")
+
+        ret, out, err = _run_main(monkeypatch, capsys, ["check_md_links.py", "--json"], [md], [])
+        data = json.loads(out)
+        assert data["pass"] is False
+        assert data["counts"]["markdown_files_scanned"] == 1
+        assert data["counts"]["links_resolved"] == 1
+        assert data["counts"]["resources_checked"] == 0
+        assert data["counts"]["files_skipped_as_vendored"] == 0
+        assert len(data["broken_links"]) == 1
+        entry = data["broken_links"][0]
+        assert entry["target"] == "missing.md#section"
+        assert entry["resolved"].endswith("missing.md")
+        assert set(entry) == {"file", "target", "resolved"}
+        assert data["unlinked_resources"] == []
+        assert ret == 1
+
+    def test_json_unlinked_resource(self, monkeypatch, capsys, tmp_path):
+        md = tmp_path / "doc.md"
+        md.write_text("# Doc\nno links here\n")
+
+        resource = types.SimpleNamespace(
+            kind="skill",
+            name="my-skill",
+            src=tmp_path / "my-skill" / "SKILL.md",
+        )
+
+        ret, out, err = _run_main(
+            monkeypatch, capsys, ["check_md_links.py", "--json"], [md], [resource]
+        )
+        data = json.loads(out)
+        assert data["pass"] is False
+        assert data["counts"]["markdown_files_scanned"] == 1
+        assert data["counts"]["links_resolved"] == 0
+        assert data["counts"]["resources_checked"] == 1
+        assert data["counts"]["files_skipped_as_vendored"] == 0
+        assert data["broken_links"] == []
+        assert len(data["unlinked_resources"]) == 1
+        entry = data["unlinked_resources"][0]
+        assert entry["kind"] == "skill"
+        assert entry["name"] == "my-skill"
+        assert entry["path"].endswith("my-skill/SKILL.md")
+        assert ret == 1
+
+    def test_json_and_human_exit_codes_match(self, monkeypatch, capsys, tmp_path):
+        md = tmp_path / "doc.md"
+        md.write_text("# Doc\nsee [target](missing.md)\n")
+
+        ret_json, out_json, err_json = _run_main(
+            monkeypatch, capsys, ["check_md_links.py", "--json"], [md], []
+        )
+        json.loads(out_json)
+
+        ret_human, out_human, err_human = _run_main(
+            monkeypatch, capsys, ["check_md_links.py"], [md], []
+        )
+        assert ret_json == ret_human == 1
+        assert "broken-link -> missing.md" in out_human
+        assert "1 finding(s)." in err_human
