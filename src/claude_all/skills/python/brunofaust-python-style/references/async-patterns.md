@@ -434,7 +434,7 @@ with InterpreterPoolExecutor() as executor:
 | Situation                                  | Use                                                    |
 | ------------------------------------------ | ------------------------------------------------------ |
 | CPU-bound pure Python (parsing, math)      | `InterpreterPoolExecutor` — true parallelism           |
-| CPU-bound C extension (Polars, DeltaTable) | `run_in_thread` — C extensions already release the GIL |
+| CPU-bound C extension (Polars, DeltaTable) | `run_in_thread` — C extensions already release the GIL (under a free-threaded build there is no GIL → see [`free-threading.md`](free-threading.md)) |
 | Blocking I/O (file, network)               | `run_in_thread` — simpler, lower overhead              |
 | Needs shared mutable state                 | `run_in_thread` — interpreters are isolated            |
 
