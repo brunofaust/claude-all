@@ -79,8 +79,10 @@ def find_undeclared_instruction_refs(
 
 
 def main() -> int:
-    """CLI entry point — print findings to stdout, exit 1 on any."""
+    """CLI entry point — print findings, exit 1 on any; on
+    success print scanned=N summary to stderr, return 0."""
     known = load_resource_keys()
+    manifests = list((SRC / "claude_all").rglob("claude-all.json"))
     findings = find_violations(known) + find_undeclared_instruction_refs(known)
     for finding in findings:
         print(finding)
@@ -92,6 +94,10 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
+    print(
+        f"scanned={len(known)} resources inspected across {len(manifests)} manifest(s)",
+        file=sys.stderr,
+    )
     return 0
 
 

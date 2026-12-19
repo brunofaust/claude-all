@@ -68,3 +68,26 @@ def test_shipped_instructions_declare_every_reference() -> None:
     known = check_requires.load_resource_keys()
 
     assert check_requires.find_undeclared_instruction_refs(known) == []
+
+
+def test_main_success_prints_scanned_summary(capsys) -> None:
+    """main() returns 0 and prints a scanned=N summary to stderr on success.
+
+    Args:
+        capsys: pytest's stdout/stderr capture fixture.
+    """
+    rc = check_requires.main()
+    assert rc == 0
+    captured = capsys.readouterr()
+    assert "scanned=" in captured.err
+    assert "resources inspected" in captured.err
+    assert captured.out == ""
+
+
+def test_main_violation_returns_nonzero(monkeypatch, capsys) -> None:
+    """main() returns 1 when there are findings."""
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: set())
+    rc = check_requires.main()
+    assert rc == 1
+    captured = capsys.readouterr()
+    assert "requires finding(s)" in captured.err
