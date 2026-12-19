@@ -11,6 +11,7 @@ import importlib.util
 import json
 import sys
 from pathlib import Path
+from typing import Any, cast
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SPEC = importlib.util.spec_from_file_location(
@@ -61,6 +62,24 @@ def test_declared_and_non_resource_tokens_pass(tmp_path: Path) -> None:
     )
 
     assert check_requires.find_undeclared_instruction_refs(KNOWN, root) == []
+
+
+def test_main_success_prints_inspected_count(tmp_path: Path, capsys) -> None:
+    """On a successful run main() returns 0 and prints the inspected count to stderr."""
+    known = {"skills/foo-skill", "agents/bar-agent"}
+
+    module = cast(Any, check_requires)
+    module.load_resource_keys = lambda: known
+    module.find_violations = lambda known: []
+    module.find_undeclared_instruction_refs = lambda known, instructions_dir=None: []
+
+    main_fn = module.main
+    exit_code = main_fn()
+
+    captured = capsys.readouterr()
+    assert exit_code == 0
+    assert captured.out == ""
+    assert captured.err == f"inspected {len(known)} resources\n"
 
 
 def test_shipped_instructions_declare_every_reference() -> None:
