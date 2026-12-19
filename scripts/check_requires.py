@@ -79,9 +79,33 @@ def find_undeclared_instruction_refs(
 
 
 def main() -> int:
-    """CLI entry point — print findings to stdout, exit 1 on any."""
+    """CLI entry point — print findings to stdout, exit 1 on any, exit 2 on zero discovery."""
+    manifests = list((SRC / "claude_all").rglob("claude-all.json"))
+    snippets = list(INSTRUCTIONS_DIR.glob("*/claude_md.md"))
     known = load_resource_keys()
-    findings = find_violations(known) + find_undeclared_instruction_refs(known)
+
+    if not manifests:
+        print(
+            f"check_requires: zero units discovered — rglob('claude-all.json') "
+            f"under {SRC / 'claude_all'} matched nothing",
+            file=sys.stderr,
+        )
+        return 2
+    if not snippets:
+        print(
+            f"check_requires: zero units discovered — glob('*/claude_md.md') "
+            f"under {INSTRUCTIONS_DIR} matched nothing",
+            file=sys.stderr,
+        )
+        return 2
+    if not known:
+        print(
+            "check_requires: zero units discovered — discover([]) matched nothing",
+            file=sys.stderr,
+        )
+        return 2
+
+    findings = find_violations(known) + find_undeclared_instruction_refs(known, INSTRUCTIONS_DIR)
     for finding in findings:
         print(finding)
     if findings:
@@ -92,6 +116,18 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
+
+    requires_total = 0
+    for manifest in manifests:
+        config = json.loads(manifest.read_text(encoding="utf-8"))
+        requires = config.get("requires", [])
+        if isinstance(requires, list):
+            requires_total += len(requires)
+
+    print(
+        f"scanned=manifests={len(manifests)}, requires={requires_total}, "
+        f"snippets={len(snippets)}, resources={len(known)}"
+    )
     return 0
 
 

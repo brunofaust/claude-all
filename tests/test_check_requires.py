@@ -68,3 +68,76 @@ def test_shipped_instructions_declare_every_reference() -> None:
     known = check_requires.load_resource_keys()
 
     assert check_requires.find_undeclared_instruction_refs(known) == []
+
+
+def test_main_success_prints_scanned_summary(capsys) -> None:
+    """A healthy run exits 0 and prints one greppable scanned= line to stdout."""
+    code = check_requires.main()
+    out, err = capsys.readouterr()
+
+    assert code == 0
+    assert out.startswith("scanned=manifests=")
+    assert "requires=" in out
+    assert "snippets=" in out
+    assert "resources=" in out
+    assert err == ""
+
+
+def test_main_zero_manifests_exits_2(monkeypatch, tmp_path, capsys) -> None:
+    """Zero manifests discovered is a hard failure naming the rglob pattern."""
+    empty_src = tmp_path / "src"
+    empty_src.mkdir(parents=True)
+    monkeypatch.setattr(check_requires, "SRC", empty_src)
+
+    code = check_requires.main()
+    out, err = capsys.readouterr()
+
+    assert code == 2
+    assert "rglob('claude-all.json')" in err
+    assert str(empty_src / "claude_all") in err
+    assert "scanned=" not in out
+
+
+def test_main_zero_snippets_exits_2(monkeypatch, tmp_path, capsys) -> None:
+    """Zero instruction snippets discovered is a hard failure naming the glob pattern."""
+    empty_instructions = tmp_path / "instructions"
+    empty_instructions.mkdir(parents=True)
+    monkeypatch.setattr(check_requires, "INSTRUCTIONS_DIR", empty_instructions)
+
+    code = check_requires.main()
+    out, err = capsys.readouterr()
+
+    assert code == 2
+    assert "glob('*/claude_md.md')" in err
+    assert str(empty_instructions) in err
+    assert "scanned=" not in out
+
+
+def test_main_zero_resources_exits_2(monkeypatch, capsys) -> None:
+    """Zero resources discovered via discover([]) is a hard failure naming discover([])."""
+    import claude_all.cli as cli_module
+
+    monkeypatch.setattr(cli_module, "discover", lambda _: [])
+
+    code = check_requires.main()
+    out, err = capsys.readouterr()
+
+    assert code == 2
+    assert "discover([])" in err
+    assert "scanned=" not in out
+
+
+def test_main_findings_still_exit_1(monkeypatch, capsys) -> None:
+    """A genuine finding still exits 1, prints the finding, and omits scanned=."""
+    monkeypatch.setattr(
+        check_requires,
+        "find_violations",
+        lambda known: ["skills/zz/claude-all.json: requires 'no/such-resource' — no such resource"],
+    )
+
+    code = check_requires.main()
+    out, _err = capsys.readouterr()
+
+    assert code == 1
+    assert "no/such-resource" in out
+    assert "scanned=" not in out
