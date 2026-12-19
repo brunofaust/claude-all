@@ -19,17 +19,21 @@ INSTRUCTIONS_DIR = SRC / "claude_all" / "instructions"
 CODE_SPAN = re.compile(r"`([^`\s]+)`")
 
 
-def load_resource_keys() -> set[str]:
-    """Return every installable resource key (``kind/name``) via the installer."""
+def load_resource_keys() -> tuple[set[str], int]:
+    """Return every installable resource key (``kind/name``) via the installer, plus the count."""
     sys.path.insert(0, str(SRC))
     from claude_all.cli import discover, state_key
 
-    return {state_key(it.kind, it.name) for it in discover([])}
+    items = list(discover([]))
+    return {state_key(it.kind, it.name) for it in items}, len(items)
 
 
-def find_violations(known: set[str]) -> list[str]:
+def find_violations(known: set[str]) -> tuple[list[str], int, int]:
     findings: list[str] = []
-    for manifest in sorted((SRC / "claude_all").rglob("claude-all.json")):
+    manifests = list((SRC / "claude_all").rglob("claude-all.json"))
+    manifests_scanned = len(manifests)
+    requires_checked = 0
+    for manifest in sorted(manifests):
         rel = manifest.relative_to(REPO_ROOT)
         try:
             config = json.loads(manifest.read_text(encoding="utf-8"))
@@ -40,6 +44,7 @@ def find_violations(known: set[str]) -> list[str]:
         if not isinstance(requires, list):
             findings.append(f"{rel}: `requires` must be a list of 'kind/name' strings")
             continue
+        requires_checked += len(requires)
         for dep in requires:
             if not isinstance(dep, str):
                 findings.append(f"{rel}: non-string dependency {dep!r}")
@@ -48,17 +53,19 @@ def find_violations(known: set[str]) -> list[str]:
                     f"{rel}: requires '{dep}' — no such resource (renamed/deleted? "
                     "a built-in like /code-review does not belong in requires)"
                 )
-    return findings
+    return findings, manifests_scanned, requires_checked
 
 
 def find_undeclared_instruction_refs(
     known: set[str], instructions_dir: Path = INSTRUCTIONS_DIR
-) -> list[str]:
+) -> tuple[list[str], int]:
     keys_by_name: dict[str, set[str]] = {}
     for key in known:
         keys_by_name.setdefault(key.split("/", 1)[1], set()).add(key)
     findings: list[str] = []
-    for snippet in sorted(instructions_dir.glob("*/claude_md.md")):
+    snippets = sorted(instructions_dir.glob("*/claude_md.md"))
+    snippets_scanned = len(snippets)
+    for snippet in snippets:
         manifest = snippet.parent / "claude-all.json"
         declared: set[str] = set()
         if manifest.exists():
@@ -75,13 +82,40 @@ def find_undeclared_instruction_refs(
                     f"{rel}: names `{token}` but its claude-all.json does not require "
                     + " or ".join(sorted(candidates))
                 )
-    return findings
+    return findings, snippets_scanned
 
 
 def main() -> int:
-    """CLI entry point — print findings to stdout, exit 1 on any."""
-    known = load_resource_keys()
-    findings = find_violations(known) + find_undeclared_instruction_refs(known)
+    """CLI entry point — print findings to stdout, exit 1 on any, exit 2 on zero discovery."""
+    known, resources = load_resource_keys()
+    violations, manifests_scanned, requires_checked = find_violations(known)
+    instruction_findings, snippets_scanned = find_undeclared_instruction_refs(
+        known, INSTRUCTIONS_DIR
+    )
+
+    print(
+        f"scanned=manifests={manifests_scanned}, requires={requires_checked}, "
+        f"snippets={snippets_scanned}, resources={resources}"
+    )
+
+    # Zero-discovery: fail closed (exit 2) takes precedence over findings (exit 1).
+    if manifests_scanned == 0:
+        print(
+            "zero discovery: rglob of (SRC / 'claude_all')/claude-all.json matched nothing",
+            file=sys.stderr,
+        )
+        return 2
+    if snippets_scanned == 0:
+        print(
+            f"zero discovery: glob of {INSTRUCTIONS_DIR}/*/claude_md.md matched nothing",
+            file=sys.stderr,
+        )
+        return 2
+    if resources == 0:
+        print("zero discovery: discover([]) returned no resources", file=sys.stderr)
+        return 2
+
+    findings = violations + instruction_findings
     for finding in findings:
         print(finding)
     if findings:
