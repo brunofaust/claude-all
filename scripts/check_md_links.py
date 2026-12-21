@@ -3,10 +3,12 @@
 
 Vendored files exempt; local_only sidecars checked. README links proxy for documented.
 
---json: machine-readable JSON to stdout; human output default, byte-identical.
-JSON: pass/counts/broken_links/unlinked_resources. Counts: markdown_files_scanned, links_resolved, resources_checked, files_skipped_vendored, files_skipped_missing. Broken: file, line, link, resolved.
-Exit codes identical both modes: 0 clean, 1 findings. Diagnostics to stderr.
-"""
+--json: JSON to stdout; human output default.
+JSON: pass/counts/broken_links/unlinked_resources. Counts:
+markdown_files_scanned, links_resolved, resources_checked,
+files_skipped_vendored, files_skipped_missing. Broken link:
+file, line, link, resolved. Exit: 0 clean, 1 findings.
+Diagnostics on stderr."""
 
 import argparse
 import json
