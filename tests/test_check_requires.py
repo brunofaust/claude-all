@@ -7,7 +7,9 @@ or installing the instruction ships a rule pointing at nothing.
 
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
 import json
 import sys
 from pathlib import Path
@@ -68,3 +70,12 @@ def test_shipped_instructions_declare_every_reference() -> None:
     known = check_requires.load_resource_keys()
 
     assert check_requires.find_undeclared_instruction_refs(known) == []
+
+
+def test_main_prints_scanned_summary_on_clean_run() -> None:
+    """A successful run prints scanned=N to stderr and exits 0."""
+    err = io.StringIO()
+    with contextlib.redirect_stderr(err):
+        rc = check_requires.main()
+    assert rc == 0
+    assert err.getvalue().strip().startswith("scanned=")
