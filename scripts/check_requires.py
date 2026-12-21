@@ -92,7 +92,6 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
-    print(f"scanned={len(known)}", file=sys.stderr)
     return 0
 
 
