@@ -1,36 +1,13 @@
 #!/usr/bin/env python3
-"""Gate: relative markdown links resolve and every resource is linked from the README.
+"""Gate: relative markdown links resolve; every resource linked from README.
 
-Vendored files are exempt from the link check (kept byte-identical to upstream);
-their `local_only` sidecars stay checked. README links are the proxy for "documented".
+Vendored files exempt; local_only sidecars stay checked.
 
-Usage:
-    python scripts/check_md_links.py          # human-readable report (default)
-    python scripts/check_md_links.py --json   # single machine-readable JSON object
-
-With --json, stdout contains exactly one JSON object and nothing else:
-
-{
-  "pass": bool,                          # overall pass/fail
-  "counts": {
-    "markdown_files_scanned": int,       # markdown files actually scanned
-    "links_examined": int,               # non-skipped, non-anchor links examined
-                                         # (denominator; broken links reported separately)
-    "resources_checked": int,            # resources discovered via cli.discover
-    "files_skipped_as_vendored": int,    # vendored markdown files skipped
-  },
-  "broken_links": [                      # one entry per link whose target does not exist
-    {"file": str, "line": int, "target": str, "resolved_path": str},
-    ...
-  ],
-  "unlinked_resources": [                # one entry per resource not linked from README
-    {"kind": str, "name": str, "src": str, "path": str},
-    ...
-  ],
-}
-
-Without --json, stdout and exit codes are unchanged. Exit codes are identical in
-both modes for the same input.
+--json emits one object on stdout: {"pass": bool, "counts": {markdown_files_scanned,
+links_examined, resources_checked, files_skipped_as_vendored}, "broken_links":
+[{file, line, target, resolved_path}], "unlinked_resources": [{kind, name, src,
+path}]}.
+Default human report and exit codes unchanged; identical exit codes in both modes.
 """
 
 import argparse
@@ -87,10 +64,9 @@ def tracked_markdown() -> list[Path]:
 
 
 def check_links(registry: list[dict]) -> dict:
-    """Scan tracked markdown files for broken relative links.
+    """Scan markdown for broken links.
 
-    Returns a dict with counts (files_scanned, links_examined, vendored_skipped)
-    and a list of broken_link records: {file, line, target, resolved_path}.
+    Returns {files_scanned, links_examined, vendored_skipped, broken_links}.
     """
     files_scanned = 0
     links_examined = 0
@@ -136,8 +112,7 @@ def check_links(registry: list[dict]) -> dict:
 def check_readme_coverage() -> dict:
     """Return resources not linked from the README.
 
-    Returns a dict with resources_checked and a list of unlinked_resource records:
-    {kind, name, src, path}.
+    Returns {resources_checked, unlinked_resources: [{kind, name, src, path}]}.
     """
     sys.path.insert(0, str(ROOT / "src"))
     from claude_all.cli import discover
