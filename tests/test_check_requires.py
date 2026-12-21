@@ -63,6 +63,19 @@ def test_declared_and_non_resource_tokens_pass(tmp_path: Path) -> None:
     assert check_requires.find_undeclared_instruction_refs(KNOWN, root) == []
 
 
+def test_main_success_prints_scanned_line(monkeypatch, capsys) -> None:
+    """On a clean run main() prints a scanned=N line to stderr and exits 0."""
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: {"skills/foo-skill"})
+    monkeypatch.setattr(check_requires, "find_violations", lambda known: [])
+    monkeypatch.setattr(check_requires, "find_undeclared_instruction_refs", lambda known: [])
+
+    rc = check_requires.main()
+
+    assert rc == 0
+    captured = capsys.readouterr()
+    assert "scanned=1" in captured.err
+
+
 def test_shipped_instructions_declare_every_reference() -> None:
     """Every shipped instruction requires each resource it names."""
     known = check_requires.load_resource_keys()
