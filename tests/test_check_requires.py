@@ -68,3 +68,40 @@ def test_shipped_instructions_declare_every_reference() -> None:
     known = check_requires.load_resource_keys()
 
     assert check_requires.find_undeclared_instruction_refs(known) == []
+
+
+def test_main_success_prints_scanned_summary(capsys) -> None:
+    """A successful run prints one greppable scanned=N summary line and exits 0."""
+    code = check_requires.main()
+    captured = capsys.readouterr()
+    assert code == 0
+    assert captured.out == ""
+    assert "scanned=" in captured.err
+
+
+def test_zero_discovery_fails_nonzero_and_names_pattern(monkeypatch, capsys) -> None:
+    """Zero discovered resources exits non-zero naming discover([])."""
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: set())
+    code = check_requires.main()
+    captured = capsys.readouterr()
+    assert code != 0
+    assert "discover([])" in captured.err
+
+
+def test_genuine_failure_still_fails(monkeypatch, capsys) -> None:
+    """A real dangling require still exits 1 with the existing findings message."""
+    monkeypatch.setattr(
+        check_requires,
+        "find_violations",
+        lambda known: ["scripts/check_requires.py: requires 'missing/thing' — no such resource"],
+    )
+    monkeypatch.setattr(
+        check_requires,
+        "find_undeclared_instruction_refs",
+        lambda known, instructions_dir=check_requires.INSTRUCTIONS_DIR: [],
+    )
+    code = check_requires.main()
+    captured = capsys.readouterr()
+    assert code == 1
+    assert "no such resource" in captured.out
+    assert "scanned=" not in captured.err
