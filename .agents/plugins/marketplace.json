@@ -34,35 +34,6 @@
       }
     },
     {
-      "name": "dev-server-tmux",
-      "description": "Hook: Blocks starting a dev server outside tmux.",
-      "category": "hooks",
-      "source": {
-        "source": "local",
-        "path": "./src/claude_all/hooks"
-      },
-      "policy": {
-        "installation": "AVAILABLE",
-        "authentication": "ON_INSTALL"
-      },
-      "hooks": {
-        "hooks": {
-          "PreToolUse": [
-            {
-              "matcher": "Bash",
-              "hooks": [
-                {
-                  "type": "command",
-                  "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/dev-server-tmux.py\"",
-                  "timeout": 2
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
-    {
       "name": "edited-files-accumulator",
       "description": "Hook: Tracks which files changed this turn.",
       "category": "hooks",
@@ -84,6 +55,35 @@
                   "type": "command",
                   "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/edited-files-accumulator.py\"",
                   "timeout": 2
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "frontend-style-skill-loader",
+      "description": "Hook: Reminds Claude to load the frontend style skill in a repo that uses React, Vue or another frontend framework. Works with: brunofaust-frontend-style.",
+      "category": "hooks",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/hooks"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "hooks": {
+        "hooks": {
+          "SessionStart": [
+            {
+              "matcher": "",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/frontend-style-skill-loader.py\"",
+                  "timeout": 5
                 }
               ]
             }
@@ -296,7 +296,7 @@
     },
     {
       "name": "python-style-skill-loader",
-      "description": "Hook: Reminds Claude to load the Python style skill in a Python repo.",
+      "description": "Hook: Reminds Claude to load the Python style skill in a Python repo. Works with: brunofaust-python-style.",
       "category": "hooks",
       "source": {
         "source": "local",
@@ -551,6 +551,18 @@
                 }
               ]
             }
+          ],
+          "SubagentStart": [
+            {
+              "matcher": "",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "python3 -c 'import json,sys; print(json.dumps({\"hookSpecificOutput\": {\"hookEventName\": \"SubagentStart\", \"additionalContext\": open(sys.argv[1], encoding=\"utf-8\").read()}}))' \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                  "timeout": 5
+                }
+              ]
+            }
           ]
         }
       }
@@ -576,6 +588,18 @@
                 {
                   "type": "command",
                   "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                  "timeout": 5
+                }
+              ]
+            }
+          ],
+          "SubagentStart": [
+            {
+              "matcher": "",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "python3 -c 'import json,sys; print(json.dumps({\"hookSpecificOutput\": {\"hookEventName\": \"SubagentStart\", \"additionalContext\": open(sys.argv[1], encoding=\"utf-8\").read()}}))' \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
                   "timeout": 5
                 }
               ]
@@ -609,6 +633,18 @@
                 }
               ]
             }
+          ],
+          "SubagentStart": [
+            {
+              "matcher": "",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "python3 -c 'import json,sys; print(json.dumps({\"hookSpecificOutput\": {\"hookEventName\": \"SubagentStart\", \"additionalContext\": open(sys.argv[1], encoding=\"utf-8\").read()}}))' \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                  "timeout": 5
+                }
+              ]
+            }
           ]
         }
       }
@@ -634,6 +670,18 @@
                 {
                   "type": "command",
                   "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                  "timeout": 5
+                }
+              ]
+            }
+          ],
+          "SubagentStart": [
+            {
+              "matcher": "",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "python3 -c 'import json,sys; print(json.dumps({\"hookSpecificOutput\": {\"hookEventName\": \"SubagentStart\", \"additionalContext\": open(sys.argv[1], encoding=\"utf-8\").read()}}))' \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
                   "timeout": 5
                 }
               ]
@@ -667,6 +715,18 @@
                 }
               ]
             }
+          ],
+          "SubagentStart": [
+            {
+              "matcher": "",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "python3 -c 'import json,sys; print(json.dumps({\"hookSpecificOutput\": {\"hookEventName\": \"SubagentStart\", \"additionalContext\": open(sys.argv[1], encoding=\"utf-8\").read()}}))' \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                  "timeout": 5
+                }
+              ]
+            }
           ]
         }
       }
@@ -692,6 +752,18 @@
                 {
                   "type": "command",
                   "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                  "timeout": 5
+                }
+              ]
+            }
+          ],
+          "SubagentStart": [
+            {
+              "matcher": "",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "python3 -c 'import json,sys; print(json.dumps({\"hookSpecificOutput\": {\"hookEventName\": \"SubagentStart\", \"additionalContext\": open(sys.argv[1], encoding=\"utf-8\").read()}}))' \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
                   "timeout": 5
                 }
               ]
@@ -725,6 +797,18 @@
                 }
               ]
             }
+          ],
+          "SubagentStart": [
+            {
+              "matcher": "",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "python3 -c 'import json,sys; print(json.dumps({\"hookSpecificOutput\": {\"hookEventName\": \"SubagentStart\", \"additionalContext\": open(sys.argv[1], encoding=\"utf-8\").read()}}))' \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                  "timeout": 5
+                }
+              ]
+            }
           ]
         }
       }
@@ -750,6 +834,18 @@
                 {
                   "type": "command",
                   "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                  "timeout": 5
+                }
+              ]
+            }
+          ],
+          "SubagentStart": [
+            {
+              "matcher": "",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "python3 -c 'import json,sys; print(json.dumps({\"hookSpecificOutput\": {\"hookEventName\": \"SubagentStart\", \"additionalContext\": open(sys.argv[1], encoding=\"utf-8\").read()}}))' \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
                   "timeout": 5
                 }
               ]
@@ -783,121 +879,18 @@
                 }
               ]
             }
-          ]
-        }
-      }
-    },
-    {
-      "name": "code-review-graph",
-      "description": "MCP server: Codebase knowledge graph — risk-scored diff review, hub/bridge detection, surprise-scoring, knowledge gaps, dead code. Run `code-review-graph build` in each target repo after install.",
-      "category": "stdio",
-      "source": {
-        "source": "local",
-        "path": "./src/claude_all/mcps/code-review-graph"
-      },
-      "policy": {
-        "installation": "AVAILABLE",
-        "authentication": "ON_INSTALL"
-      },
-      "mcpServers": {
-        "code-review-graph": {
-          "command": "code-review-graph",
-          "args": [
-            "serve"
-          ]
-        }
-      }
-    },
-    {
-      "name": "context7",
-      "description": "MCP server: Fresh library docs on demand.",
-      "category": "stdio",
-      "source": {
-        "source": "local",
-        "path": "./src/claude_all/mcps/context7"
-      },
-      "policy": {
-        "installation": "AVAILABLE",
-        "authentication": "ON_INSTALL"
-      },
-      "mcpServers": {
-        "context7": {
-          "command": "npx",
-          "args": [
-            "-y",
-            "@upstash/context7-mcp"
           ],
-          "env_vars": [
-            "CONTEXT7_API_KEY"
-          ]
-        }
-      }
-    },
-    {
-      "name": "playwright",
-      "description": "MCP server: Browser automation — navigate, click, fill, screenshot.",
-      "category": "stdio",
-      "source": {
-        "source": "local",
-        "path": "./src/claude_all/mcps/playwright"
-      },
-      "policy": {
-        "installation": "AVAILABLE",
-        "authentication": "ON_INSTALL"
-      },
-      "mcpServers": {
-        "playwright": {
-          "command": "npx",
-          "args": [
-            "-y",
-            "@playwright/mcp"
-          ]
-        }
-      }
-    },
-    {
-      "name": "postgres",
-      "description": "MCP server: Read-only SQL against a Postgres DB (set the connection URL after install).",
-      "category": "stdio",
-      "source": {
-        "source": "local",
-        "path": "./src/claude_all/mcps/postgres"
-      },
-      "policy": {
-        "installation": "AVAILABLE",
-        "authentication": "ON_INSTALL"
-      },
-      "mcpServers": {
-        "postgres": {
-          "command": "sh",
-          "args": [
-            "-c",
-            "exec npx -y @modelcontextprotocol/server-postgres \"$POSTGRES_URL\""
-          ],
-          "env_vars": [
-            "POSTGRES_URL"
-          ]
-        }
-      }
-    },
-    {
-      "name": "terraform",
-      "description": "MCP server: Terraform Registry lookups, provider docs, module discovery.",
-      "category": "stdio",
-      "source": {
-        "source": "local",
-        "path": "./src/claude_all/mcps/terraform"
-      },
-      "policy": {
-        "installation": "AVAILABLE",
-        "authentication": "ON_INSTALL"
-      },
-      "mcpServers": {
-        "terraform": {
-          "command": "npx",
-          "args": [
-            "-y",
-            "@hashicorp/terraform-mcp-server"
+          "SubagentStart": [
+            {
+              "matcher": "",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "python3 -c 'import json,sys; print(json.dumps({\"hookSpecificOutput\": {\"hookEventName\": \"SubagentStart\", \"additionalContext\": open(sys.argv[1], encoding=\"utf-8\").read()}}))' \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                  "timeout": 5
+                }
+              ]
+            }
           ]
         }
       }

@@ -53,7 +53,7 @@ Update anytime with `uv tool upgrade claude-all`.
 
 ### Plugin marketplace (Claude Code, claude.ai and Codex)
 
-This repo is also a plugin marketplace with **one plugin per resource**, so you install only
+This repo is also a plugin marketplace with **one plugin per agent, skill, hook and instruction**, so you install only
 the ones you want and don't need the `claude-all` CLI:
 
 ```bash
@@ -75,11 +75,10 @@ What differs from the CLI installer:
 | | Marketplace | CLI installer |
 | --- | --- | --- |
 | Names | Prefixed: `/seo:seo`, `git-runner:git-runner` | Plain: `/seo`, `git-runner` |
-| `CLAUDE.md`/`AGENTS.md` snippets | Printed into context by a `SessionStart` hook; subagents don't see them | Written into the file |
+| `CLAUDE.md`/`AGENTS.md` snippets | Added to the context by a `SessionStart` hook; [Instructions](#instructions) also reach subagents through `SubagentStart` | Written into the file |
 | Related resources | Only what you pick is installed; each description lists what it works with | Installed automatically |
-| MCP secrets | Read from the environment variables `CONTEXT7_API_KEY` and `POSTGRES_URL` | Read from the macOS keychain |
 | Codex | No agents (Codex plugins can't carry them); hooks run after you trust them | Agents included |
-| [Tools](#tools) | Not available, they are OS packages | Installed |
+| [MCPs](#mcps) and [Tools](#tools) | Not available | Installed |
 
 Use one or the other for a given resource: with both, its hooks run twice.
 
@@ -329,12 +328,12 @@ Scripts Claude Code runs automatically around tool calls — mostly quiet remind
 | [`destructive-command-guard.py`](src/claude_all/hooks/destructive-command-guard.py) | PreToolUse | Blocks catastrophic commands — `rm -rf /`, force pushes, `DROP TABLE`. |
 | [`secret-leak-guard.py`](src/claude_all/hooks/secret-leak-guard.py) | PreToolUse | Blocks a commit that would leak a credential. |
 | [`supply-chain-guard.py`](src/claude_all/hooks/supply-chain-guard.py) | PreToolUse | Flags risky package installs before they run. |
-| [`dev-server-tmux.py`](src/claude_all/hooks/dev-server-tmux.py) | PreToolUse | Blocks starting a dev server outside tmux. |
 | [`uv-run-guard.py`](src/claude_all/hooks/uv-run-guard.py) | PreToolUse | In a uv project, blocks running a `.venv` tool outside `uv run` (`pytest`, `.venv/bin/ruff`, `uvx mypy`, `python -m pytest`), a bare `python`/`python3`, and `pgrep -f`. |
 | [`edited-files-accumulator.py`](src/claude_all/hooks/edited-files-accumulator.py) | PostToolUse | Tracks which files changed this turn. |
 | [`prek-stop-runner.py`](src/claude_all/hooks/prek-stop-runner.py) | Stop | Runs prek once per response instead of once per edit. |
 | [`suggest-compact.py`](src/claude_all/hooks/suggest-compact.py) | PreToolUse | Reminds you to run `/compact` when context is getting full. |
 | [`python-style-skill-loader.py`](src/claude_all/hooks/python-style-skill-loader.py) | SessionStart | Reminds Claude to load the Python style skill in a Python repo. |
+| [`frontend-style-skill-loader.py`](src/claude_all/hooks/frontend-style-skill-loader.py) | SessionStart | Reminds Claude to load the frontend style skill in a repo that uses React, Vue or another frontend framework. |
 | [`worktree-count-nudge.py`](src/claude_all/hooks/worktree-count-nudge.py) | SessionStart | Nudges cleanup once the git worktree count passes a threshold. |
 
 ## Plugins
