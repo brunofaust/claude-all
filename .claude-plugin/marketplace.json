@@ -1618,38 +1618,6 @@
       }
     },
     {
-      "name": "ponytail",
-      "description": "Instruction: Anti-over-engineering summary (solution order, deletion over addition, project rules win), adapted from [ponytail](https://github.com/DietrichGebert/ponytail) (MIT).",
-      "category": "instructions",
-      "source": "./src/claude_all/instructions/ponytail",
-      "hooks": {
-        "SessionStart": [
-          {
-            "matcher": "",
-            "hooks": [
-              {
-                "type": "command",
-                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
-                "timeout": 5
-              }
-            ]
-          }
-        ],
-        "SubagentStart": [
-          {
-            "matcher": "",
-            "hooks": [
-              {
-                "type": "command",
-                "command": "python3 -c 'import json,sys; print(json.dumps({\"hookSpecificOutput\": {\"hookEventName\": \"SubagentStart\", \"additionalContext\": open(sys.argv[1], encoding=\"utf-8\").read()}}))' \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
-                "timeout": 5
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
       "name": "response-style",
       "description": "Instruction: Keep replies short and checkpointed.",
       "category": "instructions",

@@ -104,7 +104,7 @@ def render(items: Sequence[Item], codex: bool) -> str:
 
 
 def outputs() -> dict[Path, str]:
-    # MCP servers and tools (OS packages) come only from the CLI installer.
+    # Third-party plugins, MCP servers and tools come only from the CLI installer.
     items = [item for item in discover([]) if item.kind in LABELS]
     return {CLAUDE_FILE: render(items, codex=False), CODEX_FILE: render(items, codex=True)}
 

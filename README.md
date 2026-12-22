@@ -78,7 +78,7 @@ What differs from the CLI installer:
 | `CLAUDE.md`/`AGENTS.md` snippets | Added to the context by a `SessionStart` hook; [Instructions](#instructions) also reach subagents through `SubagentStart` | Written into the file |
 | Related resources | Only what you pick is installed; each description lists what it works with | Installed automatically |
 | Codex | No agents (Codex plugins can't carry them); hooks run after you trust them | Agents included |
-| [MCPs](#mcps) and [Tools](#tools) | Not available | Installed |
+| [Plugins](#plugins), [MCPs](#mcps) and [Tools](#tools) | Not available | Installed |
 
 Use one or the other for a given resource: with both, its hooks run twice.
 
@@ -138,9 +138,10 @@ claude-all --uninstall agents aws      # or just the ones matching a filter
 `--uninstall` prints the full plan and asks before it removes anything (`--yes` skips the
 prompt; a non-TTY run answers *no* by default, so a piped invocation can't wipe a setup by
 accident). It removes resource symlinks only while they still point to the source this
-tool recorded, plus the `CLAUDE.md`/`AGENTS.md` blocks it injected and its `settings.json`
-hook entries — **replaced symlinks and hand-written content outside those markers are left
-alone**, and a `tools`/`plugins` record is forgotten without touching the real binary.
+tool recorded, plus the `CLAUDE.md`/`AGENTS.md` blocks it injected, its `settings.json`
+hook entries and the MCP servers it registered at user scope — **replaced symlinks and
+hand-written content outside those markers are left alone**, and a `tools`/`plugins` record
+is forgotten without touching the real binary.
 
 It does not remove the CLI itself; finish with `uv tool uninstall claude-all`.
 
@@ -338,18 +339,21 @@ Scripts Claude Code runs automatically around tool calls — mostly quiet remind
 
 ## Plugins
 
-A plugin is a third-party tool installed via `claude plugin install` (Claude Code marketplace) or `pipx` (a plain pip package). Each lives at `src/claude_all/plugins/<name>/plugin.json` with a `type` field of `claude-marketplace` or `pip`. None are currently installed — `code-review-graph` moved to Tools below.
+A plugin is a third-party tool installed via `claude plugin install` (Claude Code marketplace) or `pipx` (a plain pip package). Each lives at `src/claude_all/plugins/<name>/plugin.json` with a `type` field of `claude-marketplace` or `pip`. A `claude-marketplace` plugin installs into Codex from the same marketplace, and replaces the MCP server of the same name that an older `claude-all` registered. These come only with the CLI, not with this repo's own marketplace.
+
+| Plugin | What it's for |
+| --- | --- |
+| [`context7`](src/claude_all/plugins/context7/plugin.json) | Fresh library docs on demand. Sign in once per host; no API key. |
+| [`playwright`](src/claude_all/plugins/playwright/plugin.json) | Browser automation — navigate, click, fill, screenshot. |
+| [`terraform`](src/claude_all/plugins/terraform/plugin.json) | Terraform Registry lookups, provider docs, module discovery. Needs Docker. |
 
 ## MCPs
 
-MCP servers Claude Code and Codex can connect to. Each lives at
+MCP servers with no published plugin. Each lives at
 `src/claude_all/mcps/<name>/mcp.json` and installs through the selected host CLI.
 
 | MCP | What it's for |
 | --- | --- |
-| [`terraform`](src/claude_all/mcps/terraform/mcp.json) | Terraform Registry lookups, provider docs, module discovery. |
-| [`context7`](src/claude_all/mcps/context7/mcp.json) | Fresh library docs on demand. |
-| [`playwright`](src/claude_all/mcps/playwright/mcp.json) | Browser automation — navigate, click, fill, screenshot. |
 | [`postgres`](src/claude_all/mcps/postgres/mcp.json) | Read-only SQL against a Postgres DB (set the connection URL after install). |
 | [`code-review-graph`](src/claude_all/mcps/code-review-graph/mcp.json) | Codebase knowledge graph — risk-scored diff review, hub/bridge detection, surprise-scoring, knowledge gaps, dead code. Run `code-review-graph build` in each target repo after install. |
 
@@ -359,7 +363,7 @@ plaintext. The installer prints the required setup message after installation. S
 one once:
 
 ```bash
-security add-generic-password -a "$USER" -s "CONTEXT7_API_KEY" -w "ctx7sk-XXXXXX"
+security add-generic-password -U -a "$USER" -s "POSTGRES_URL" -w   # prompts for the value
 ```
 
 Re-run the same command with a new value to rotate it — no MCP re-install needed.
@@ -388,7 +392,6 @@ Standalone rules injected into `~/.claude/CLAUDE.md` — no agent or skill attac
 | [`worktree-isolation`](src/claude_all/instructions/worktree-isolation/claude_md.md) | Branch before editing a shared repo; never wipe another session's work. |
 | [`secrets-in-shell`](src/claude_all/instructions/secrets-in-shell/claude_md.md) | Fetch secrets at point of use; never print them to the transcript. |
 | [`commit-cadence`](src/claude_all/instructions/commit-cadence/claude_md.md) | Commit early and often, WIP commits included. |
-| [`ponytail`](src/claude_all/instructions/ponytail/claude_md.md) | Anti-over-engineering summary (solution order, deletion over addition, project rules win), adapted from [ponytail](https://github.com/DietrichGebert/ponytail) (MIT). |
 
 ## Model strategy
 

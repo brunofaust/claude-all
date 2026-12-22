@@ -309,6 +309,10 @@ def reverse_scoped_record(installs: dict, entry: dict) -> list[str]:
     actions = [
         action for host_entry in entry["hosts"].values() for action in reverse_footprint(host_entry)
     ]
+    # A project-scope record names no project, so removing it from here could hit another one.
+    if entry["kind"] == "mcps" and entry["scope"] == "user":
+        removed = (unregister_mcp(entry["name"], "user", host) for host in entry["hosts"])
+        actions.extend(action for action in removed if action)
     remove_scoped_record(installs, entry)
     return actions
 
@@ -1174,7 +1178,44 @@ def run_post_install_step(name: str, pip_package: str | None, step: object) -> N
     print(f"  ! {name}: unknown post_install step type {stype!r}", file=sys.stderr)
 
 
-def install_plugin(item: Item) -> str:
+def unregister_mcp(name: str, scope: str, host: str) -> str:
+    if shutil.which(host) is None:
+        return ""
+    command = [host, "mcp", "remove", name]
+    if host == "claude":
+        command += ["--scope", scope]
+    result = subprocess.run(
+        command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False
+    )
+    return f"{host} mcp server" if result.returncode == 0 else ""
+
+
+def replace_mcp_with_plugin(name: str, scope: str, host: str) -> None:
+    """Drop the MCP server an older release registered under the plugin's name."""
+    entry = load_state().get("installs", {}).get(state_key("mcps", name), {})
+    if host in entry.get("scopes", {}).get(scope, {}).get("hosts", {}):
+        unregister_mcp(name, scope, host)
+        remove_install_host("mcps", name, scope, host)
+
+
+def install_codex_plugin(item: Item, scope: str) -> str:
+    meta = json.loads(item.src.read_text())
+    if meta.get("type", "claude-marketplace") != "claude-marketplace":
+        return f"plugin {item.name} is shared; installed once"
+    plugin_ref = meta["plugin"]
+    # Codex reads Claude marketplaces, so both hosts share one source.
+    for command in (
+        ["marketplace", "add", meta["marketplace"]],
+        ["marketplace", "upgrade", plugin_ref.rpartition("@")[2]],
+        ["add", plugin_ref],
+    ):
+        subprocess.run(["codex", "plugin", *command], check=True)
+    replace_mcp_with_plugin(item.name, scope, "codex")
+    record_install(item.kind, item.name, None, host="codex", scope=scope)
+    return f"installed Codex plugin {item.name} ({plugin_ref})"
+
+
+def install_plugin(item: Item, scope: str) -> str:
     meta = json.loads(item.src.read_text())
     ptype = meta.get("type", "claude-marketplace")
     result_msg = ""
@@ -1187,7 +1228,10 @@ def install_plugin(item: Item) -> str:
         if shutil.which("claude") is None:
             return f"skipped plugin {item.name}: 'claude' CLI not in PATH"
         subprocess.run(["claude", "plugin", "marketplace", "add", marketplace], check=True)
-        subprocess.run(["claude", "plugin", "install", plugin_ref], check=True)
+        # `install` leaves an installed plugin at its old version; `update` refreshes it.
+        for action in ("install", "update"):
+            subprocess.run(["claude", "plugin", action, plugin_ref, "--scope", scope], check=True)
+        replace_mcp_with_plugin(item.name, scope, "claude")
         result_msg = f"installed plugin {item.name} ({plugin_ref})"
 
     elif ptype == "pip":
@@ -1220,8 +1264,7 @@ def install_plugin(item: Item) -> str:
     if msg:
         print(f"  (i) {item.name}: {msg}")
 
-    # Record state (plugins are global — no target path)
-    record_install(item.kind, item.name, None)
+    record_install(item.kind, item.name, None, scope=scope)
     return result_msg
 
 
@@ -1757,7 +1800,7 @@ def install_claude_item(item: Item, target_root: Path) -> str:
         return md or f"instructions/{item.name}: no snippet found"
 
     if item.kind == "plugins":
-        result = install_plugin(item)
+        result = install_plugin(item, scope)
         md = inject_claude_md(item, scope)
         if md:
             print(f"  ↳ {md}")
@@ -2095,12 +2138,7 @@ def install_codex_item(item: Item, scope: str) -> str:
     if item.kind == "mcps":
         return install_codex_mcp(item, scope)
     if item.kind == "plugins":
-        meta = json.loads(item.src.read_text())
-        codex = meta.get("codex")
-        if not isinstance(codex, dict) or not isinstance(codex.get("command"), list):
-            return f"skipped Codex plugin {item.name}: no codex installation metadata"
-        subprocess.run(codex["command"], check=True)
-        return f"installed Codex plugin {item.name}"
+        return install_codex_plugin(item, scope)
     if item.kind == "tools":
         return f"tool {item.name} is shared; installed once"
     if item.kind == "hooks":
@@ -2129,40 +2167,6 @@ def install_item(item: Item, target_root: Path) -> str:
 def update_item(kind: str, name: str, all_items: list[Item]) -> str:
     # Find matching item in current repo
     match = next((it for it in all_items if it.kind == kind and it.name == name), None)
-
-    if kind == "plugins":
-        if match is None:
-            return f"  ✗ plugins/{name}: not found in repo (removed?)"
-        meta = json.loads(match.src.read_text())
-        # If plugin.json declares explicit update_command, use it.
-        update_cmd = meta.get("update_command")
-        if update_cmd and isinstance(update_cmd, list) and update_cmd:
-            if shutil.which(update_cmd[0]) is None:
-                return f"  ✗ plugins/{name}: update_command '{update_cmd[0]}' not on PATH"
-            print(f"  → update: {' '.join(update_cmd)}")
-            subprocess.run(update_cmd, check=True)
-            return f"  ✓ updated plugins/{name}"
-
-        ptype = meta.get("type", "claude-marketplace")
-        if ptype == "pip":
-            package = meta.get("package")
-            if not package:
-                return f"  ✗ plugins/{name}: missing 'package'"
-            if shutil.which("pipx") is None:
-                return f"  ✗ plugins/{name}: pipx not on PATH"
-            print(f"  → pipx upgrade {package}")
-            subprocess.run(["pipx", "upgrade", package], check=True)
-            return f"  ✓ updated plugins/{name}"
-        if ptype == "claude-marketplace":
-            plugin_ref = meta.get("plugin")
-            if not plugin_ref:
-                return f"  ✗ plugins/{name}: missing 'plugin'"
-            if shutil.which("claude") is None:
-                return f"  ✗ plugins/{name}: claude CLI not on PATH"
-            print(f"  → claude plugin install {plugin_ref} (refresh)")
-            subprocess.run(["claude", "plugin", "install", plugin_ref], check=True)
-            return f"  ✓ updated plugins/{name}"
-        return f"  ✗ plugins/{name}: unknown type '{ptype}'"
 
     if kind == "tools":
         if match is None:
@@ -2198,7 +2202,7 @@ def run_update_all() -> None:
     print(f"Updating {len(installs)} installed item(s)...\n")
     for _, rec in sorted(installs.items()):
         try:
-            if rec["kind"] in ("plugins", "tools"):
+            if rec["kind"] == "tools":
                 msg = update_item(rec["kind"], rec["name"], all_items)
             else:
                 msg = "\n".join(
@@ -2425,7 +2429,8 @@ def cmd_uninstall(*, filters: list[str], scope: str, assume_yes: bool) -> int:
         print(f"  - {entry.get('kind')}/{entry.get('name')}  [record only — binary left in place]")
     print(
         "\nRemoves the resource symlinks, the CLAUDE.md blocks this tool injected, "
-        "and its settings.json hook entries.\nHand-written CLAUDE.md content outside "
+        "its settings.json hook entries and its user-scope MCP servers.\n"
+        "Hand-written CLAUDE.md content outside "
         "those markers is NOT touched."
     )
     if external:
