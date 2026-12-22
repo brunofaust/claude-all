@@ -51,6 +51,38 @@ claude-all --all --project skills      # install all skills, this project only
 
 Update anytime with `uv tool upgrade claude-all`.
 
+### Plugin marketplace (Claude Code, claude.ai and Codex)
+
+This repo is also a plugin marketplace with **one plugin per resource**, so you install only
+the ones you want and don't need the `claude-all` CLI:
+
+```bash
+# Claude Code (inside a session, `/plugin` opens the same list as a picker)
+claude plugin marketplace add brunofaust/claude-all
+claude plugin install seo@claude-all git-runner@claude-all
+
+# Codex
+codex plugin marketplace add brunofaust/claude-all
+codex plugin add seo@claude-all
+```
+
+On claude.ai, use **Customize → Plugins → Add marketplace** with `brunofaust/claude-all`. Plugins
+turned on there also load in Claude Code cloud sessions; ones installed with `claude plugin
+install` stay on that machine.
+
+What differs from the CLI installer:
+
+| | Marketplace | CLI installer |
+| --- | --- | --- |
+| Names | Prefixed: `/seo:seo`, `git-runner:git-runner` | Plain: `/seo`, `git-runner` |
+| `CLAUDE.md`/`AGENTS.md` snippets | Printed into context by a `SessionStart` hook; subagents don't see them | Written into the file |
+| Required resources | Installed automatically in Claude; pick them yourself in Codex | Installed automatically |
+| MCP secrets | Read from the environment variables `CONTEXT7_API_KEY` and `POSTGRES_URL` | Read from the macOS keychain |
+| Codex | No agents (Codex plugins can't carry them); hooks run after you trust them | Agents included |
+| [Tools](#tools) | Not available, they are OS packages | Installed |
+
+Use one or the other for a given resource: with both, its hooks run twice.
+
 ### Git hooks for your project (prek / pre-commit)
 
 Several skills ship checkers (Pydantic contracts, mock drift, junk-drawer modules, migration

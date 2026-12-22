@@ -1,0 +1,1934 @@
+{
+  "name": "claude-all",
+  "interface": {
+    "displayName": "claude-all"
+  },
+  "plugins": [
+    {
+      "name": "destructive-command-guard",
+      "description": "Hook: Blocks catastrophic commands — `rm -rf /`, force pushes, `DROP TABLE`.",
+      "category": "hooks",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/hooks"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "hooks": {
+        "hooks": {
+          "PreToolUse": [
+            {
+              "matcher": "Bash",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/destructive-command-guard.py\"",
+                  "timeout": 5
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "dev-server-tmux",
+      "description": "Hook: Blocks starting a dev server outside tmux.",
+      "category": "hooks",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/hooks"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "hooks": {
+        "hooks": {
+          "PreToolUse": [
+            {
+              "matcher": "Bash",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/dev-server-tmux.py\"",
+                  "timeout": 2
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "edited-files-accumulator",
+      "description": "Hook: Tracks which files changed this turn.",
+      "category": "hooks",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/hooks"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "hooks": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "matcher": "Edit|Write|MultiEdit",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/edited-files-accumulator.py\"",
+                  "timeout": 2
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "junk-drawer-guard",
+      "description": "Hook: Blocks creating a new `utils.py`/`helpers.py`-style junk-drawer module.",
+      "category": "hooks",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/hooks"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "hooks": {
+        "hooks": {
+          "PreToolUse": [
+            {
+              "matcher": "Edit|Write|MultiEdit",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/junk-drawer-guard.py\"",
+                  "timeout": 2
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "lockfile-protection",
+      "description": "Hook: Blocks direct edits to package-manager lockfiles.",
+      "category": "hooks",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/hooks"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "hooks": {
+        "hooks": {
+          "PreToolUse": [
+            {
+              "matcher": "Edit|Write|MultiEdit",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/lockfile-protection.py\"",
+                  "timeout": 2
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "mock-spec-guard",
+      "description": "Hook: Reminds you to spec a mock instead of leaving it bare.",
+      "category": "hooks",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/hooks"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "hooks": {
+        "hooks": {
+          "PreToolUse": [
+            {
+              "matcher": "Edit|Write|MultiEdit",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/mock-spec-guard.py\"",
+                  "timeout": 2
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "prek-stop-runner",
+      "description": "Hook: Runs prek once per response instead of once per edit.",
+      "category": "hooks",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/hooks"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "hooks": {
+        "hooks": {
+          "Stop": [
+            {
+              "matcher": "",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/prek-stop-runner.py\"",
+                  "timeout": 60
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "python-orjson-guard",
+      "description": "Hook: Blocks stdlib `json` in favor of `orjson`.",
+      "category": "hooks",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/hooks"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "hooks": {
+        "hooks": {
+          "PreToolUse": [
+            {
+              "matcher": "Edit|Write|MultiEdit",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/python-orjson-guard.py\"",
+                  "timeout": 2
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "python-settings-env-guard",
+      "description": "Hook: Blocks raw `os.environ` reads in favor of typed settings.",
+      "category": "hooks",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/hooks"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "hooks": {
+        "hooks": {
+          "PreToolUse": [
+            {
+              "matcher": "Edit|Write|MultiEdit",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/python-settings-env-guard.py\"",
+                  "timeout": 2
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "python-structlog-guard",
+      "description": "Hook: Blocks stdlib `logging` in favor of `structlog`.",
+      "category": "hooks",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/hooks"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "hooks": {
+        "hooks": {
+          "PreToolUse": [
+            {
+              "matcher": "Edit|Write|MultiEdit",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/python-structlog-guard.py\"",
+                  "timeout": 2
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "python-style-skill-loader",
+      "description": "Hook: Reminds Claude to load the Python style skill in a Python repo.",
+      "category": "hooks",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/hooks"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "hooks": {
+        "hooks": {
+          "SessionStart": [
+            {
+              "matcher": "",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/python-style-skill-loader.py\"",
+                  "timeout": 5
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "python-thread-subprocess-guard",
+      "description": "Hook: Blocks raw threads/subprocess in favor of the project's wrappers.",
+      "category": "hooks",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/hooks"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "hooks": {
+        "hooks": {
+          "PreToolUse": [
+            {
+              "matcher": "Edit|Write|MultiEdit",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/python-thread-subprocess-guard.py\"",
+                  "timeout": 2
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "secret-leak-guard",
+      "description": "Hook: Blocks a commit that would leak a credential.",
+      "category": "hooks",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/hooks"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "hooks": {
+        "hooks": {
+          "PreToolUse": [
+            {
+              "matcher": "Bash",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/secret-leak-guard.py\"",
+                  "timeout": 5
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "suggest-compact",
+      "description": "Hook: Reminds you to run `/compact` when context is getting full.",
+      "category": "hooks",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/hooks"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "hooks": {
+        "hooks": {
+          "PreToolUse": [
+            {
+              "matcher": "",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/suggest-compact.py\"",
+                  "timeout": 2
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "supply-chain-guard",
+      "description": "Hook: Flags risky package installs before they run.",
+      "category": "hooks",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/hooks"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "hooks": {
+        "hooks": {
+          "PreToolUse": [
+            {
+              "matcher": "Bash",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/supply-chain-guard.py\"",
+                  "timeout": 15
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "test-data-isolation-guard",
+      "description": "Hook: Reminds you not to hardcode tenant IDs in tests.",
+      "category": "hooks",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/hooks"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "hooks": {
+        "hooks": {
+          "PreToolUse": [
+            {
+              "matcher": "Edit|Write|MultiEdit",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/test-data-isolation-guard.py\"",
+                  "timeout": 2
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "uv-run-guard",
+      "description": "Hook: In a uv project, blocks running a `.venv` tool outside `uv run` (`pytest`, `.venv/bin/ruff`, `uvx mypy`, `python -m pytest`), a bare `python`/`python3`, and `pgrep -f`.",
+      "category": "hooks",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/hooks"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "hooks": {
+        "hooks": {
+          "PreToolUse": [
+            {
+              "matcher": "Bash",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/uv-run-guard.py\"",
+                  "timeout": 2
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "worktree-count-nudge",
+      "description": "Hook: Nudges cleanup once the git worktree count passes a threshold.",
+      "category": "hooks",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/hooks"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "hooks": {
+        "hooks": {
+          "SessionStart": [
+            {
+              "matcher": "",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/worktree-count-nudge.py\"",
+                  "timeout": 5
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "agent-era-rules",
+      "description": "Instruction: Standing rules learned from running AI agents on a real codebase.",
+      "category": "instructions",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/instructions/agent-era-rules"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "hooks": {
+        "hooks": {
+          "SessionStart": [
+            {
+              "matcher": "",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                  "timeout": 5
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "bash-safety",
+      "description": "Instruction: Avoid credential leaks and destructive writes in shell commands.",
+      "category": "instructions",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/instructions/bash-safety"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "hooks": {
+        "hooks": {
+          "SessionStart": [
+            {
+              "matcher": "",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                  "timeout": 5
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "commit-cadence",
+      "description": "Instruction: Commit early and often, WIP commits included.",
+      "category": "instructions",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/instructions/commit-cadence"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "hooks": {
+        "hooks": {
+          "SessionStart": [
+            {
+              "matcher": "",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                  "timeout": 5
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "delegate-search",
+      "description": "Instruction: Routes broad codebase search to the `Explore` agent instead of grep loops.",
+      "category": "instructions",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/instructions/delegate-search"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "hooks": {
+        "hooks": {
+          "SessionStart": [
+            {
+              "matcher": "",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                  "timeout": 5
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "ponytail",
+      "description": "Instruction: Anti-over-engineering summary (solution order, deletion over addition, project rules win), adapted from [ponytail](https://github.com/DietrichGebert/ponytail) (MIT).",
+      "category": "instructions",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/instructions/ponytail"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "hooks": {
+        "hooks": {
+          "SessionStart": [
+            {
+              "matcher": "",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                  "timeout": 5
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "response-style",
+      "description": "Instruction: Keep replies short and checkpointed.",
+      "category": "instructions",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/instructions/response-style"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "hooks": {
+        "hooks": {
+          "SessionStart": [
+            {
+              "matcher": "",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                  "timeout": 5
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "secrets-in-shell",
+      "description": "Instruction: Fetch secrets at point of use; never print them to the transcript.",
+      "category": "instructions",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/instructions/secrets-in-shell"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "hooks": {
+        "hooks": {
+          "SessionStart": [
+            {
+              "matcher": "",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                  "timeout": 5
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "tool-dispatch",
+      "description": "Instruction: Prefer built-in tools and agents over raw bash for common commands.",
+      "category": "instructions",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/instructions/tool-dispatch"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "hooks": {
+        "hooks": {
+          "SessionStart": [
+            {
+              "matcher": "",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                  "timeout": 5
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "worktree-isolation",
+      "description": "Instruction: Branch before editing a shared repo; never wipe another session's work.",
+      "category": "instructions",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/instructions/worktree-isolation"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "hooks": {
+        "hooks": {
+          "SessionStart": [
+            {
+              "matcher": "",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                  "timeout": 5
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "code-review-graph",
+      "description": "MCP server: Codebase knowledge graph — risk-scored diff review, hub/bridge detection, surprise-scoring, knowledge gaps, dead code. Run `code-review-graph build` in each target repo after install.",
+      "category": "stdio",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/mcps/code-review-graph"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "mcpServers": {
+        "code-review-graph": {
+          "command": "code-review-graph",
+          "args": [
+            "serve"
+          ]
+        }
+      }
+    },
+    {
+      "name": "context7",
+      "description": "MCP server: Fresh library docs on demand.",
+      "category": "stdio",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/mcps/context7"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "mcpServers": {
+        "context7": {
+          "command": "npx",
+          "args": [
+            "-y",
+            "@upstash/context7-mcp"
+          ],
+          "env_vars": [
+            "CONTEXT7_API_KEY"
+          ]
+        }
+      }
+    },
+    {
+      "name": "playwright",
+      "description": "MCP server: Browser automation — navigate, click, fill, screenshot.",
+      "category": "stdio",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/mcps/playwright"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "mcpServers": {
+        "playwright": {
+          "command": "npx",
+          "args": [
+            "-y",
+            "@playwright/mcp"
+          ]
+        }
+      }
+    },
+    {
+      "name": "postgres",
+      "description": "MCP server: Read-only SQL against a Postgres DB (set the connection URL after install).",
+      "category": "stdio",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/mcps/postgres"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "mcpServers": {
+        "postgres": {
+          "command": "sh",
+          "args": [
+            "-c",
+            "exec npx -y @modelcontextprotocol/server-postgres \"$POSTGRES_URL\""
+          ],
+          "env_vars": [
+            "POSTGRES_URL"
+          ]
+        }
+      }
+    },
+    {
+      "name": "terraform",
+      "description": "MCP server: Terraform Registry lookups, provider docs, module discovery.",
+      "category": "stdio",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/mcps/terraform"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "mcpServers": {
+        "terraform": {
+          "command": "npx",
+          "args": [
+            "-y",
+            "@hashicorp/terraform-mcp-server"
+          ]
+        }
+      }
+    },
+    {
+      "name": "aws-architecture",
+      "description": "Skill: Patterns for Lambda, SQS/SNS/EventBridge, DynamoDB, Step Functions.",
+      "category": "aws",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/skills/aws"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "skills": [
+        "./aws-architecture"
+      ],
+      "hooks": {
+        "hooks": {
+          "PreToolUse": [
+            {
+              "matcher": "Edit|Write",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/aws-architecture/hook.py\"",
+                  "timeout": 2
+                }
+              ]
+            }
+          ],
+          "SessionStart": [
+            {
+              "matcher": "",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "cat \"${CLAUDE_PLUGIN_ROOT}/aws-architecture/claude_md.md\"",
+                  "timeout": 5
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "aws-cost-optimization",
+      "description": "Skill: Playbook for cutting AWS spend.",
+      "category": "aws",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/skills/aws"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "skills": [
+        "./aws-cost-optimization"
+      ],
+      "hooks": {
+        "hooks": {
+          "SessionStart": [
+            {
+              "matcher": "",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "cat \"${CLAUDE_PLUGIN_ROOT}/aws-cost-optimization/claude_md.md\"",
+                  "timeout": 5
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "aws-debug-loop",
+      "description": "Skill: How to debug a failing AWS dev environment step by step.",
+      "category": "aws",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/skills/aws"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "skills": [
+        "./aws-debug-loop"
+      ]
+    },
+    {
+      "name": "brunofaust-frontend-style",
+      "description": "Skill: Modern React/frontend rules Claude follows when writing your code.",
+      "category": "frontend",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/skills/frontend"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "skills": [
+        "./brunofaust-frontend-style"
+      ],
+      "hooks": {
+        "hooks": {
+          "PreToolUse": [
+            {
+              "matcher": "Edit|Write",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/brunofaust-frontend-style/hook.py\"",
+                  "timeout": 2
+                }
+              ]
+            }
+          ],
+          "SessionStart": [
+            {
+              "matcher": "",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "cat \"${CLAUDE_PLUGIN_ROOT}/brunofaust-frontend-style/claude_md.md\"",
+                  "timeout": 5
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "vercel-composition-patterns",
+      "description": "Skill: Cleaner ways to compose React components.",
+      "category": "frontend",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/skills/frontend"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "skills": [
+        "./composition-patterns"
+      ],
+      "hooks": {
+        "hooks": {
+          "PreToolUse": [
+            {
+              "matcher": "Edit|Write",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/composition-patterns/hook.py\"",
+                  "timeout": 2
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "vercel-react-best-practices",
+      "description": "Skill: React/Next.js performance patterns.",
+      "category": "frontend",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/skills/frontend"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "skills": [
+        "./react-best-practices"
+      ],
+      "hooks": {
+        "hooks": {
+          "PreToolUse": [
+            {
+              "matcher": "Edit|Write",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/react-best-practices/hook.py\"",
+                  "timeout": 2
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "vercel-react-view-transitions",
+      "description": "Skill: Animate route and state changes with the View Transition API.",
+      "category": "frontend",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/skills/frontend"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "skills": [
+        "./react-view-transitions"
+      ],
+      "hooks": {
+        "hooks": {
+          "PreToolUse": [
+            {
+              "matcher": "Edit|Write",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/react-view-transitions/hook.py\"",
+                  "timeout": 2
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "web-design-guidelines",
+      "description": "Skill: UI/UX/accessibility review checklist.",
+      "category": "frontend",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/skills/frontend"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "skills": [
+        "./web-design-guidelines"
+      ],
+      "hooks": {
+        "hooks": {
+          "PreToolUse": [
+            {
+              "matcher": "Edit|Write",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/web-design-guidelines/hook.py\"",
+                  "timeout": 2
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "adversarial-verification",
+      "description": "Skill: Don't say \"it works\" without running it and showing the output.",
+      "category": "generic",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/skills/generic"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "skills": [
+        "./adversarial-verification"
+      ],
+      "hooks": {
+        "hooks": {
+          "SessionStart": [
+            {
+              "matcher": "",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "cat \"${CLAUDE_PLUGIN_ROOT}/adversarial-verification/claude_md.md\"",
+                  "timeout": 5
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "agent-orchestration",
+      "description": "Skill: Running many subagents at once — what breaks and how to dispatch around it.",
+      "category": "generic",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/skills/generic"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "skills": [
+        "./agent-orchestration"
+      ]
+    },
+    {
+      "name": "architecture-decision-guard",
+      "description": "Skill: Don't add a new layer or abstraction without a real need.",
+      "category": "generic",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/skills/generic"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "skills": [
+        "./architecture-decision-guard"
+      ]
+    },
+    {
+      "name": "code-review-discipline",
+      "description": "Skill: Shared format and verdict rules for any review task.",
+      "category": "generic",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/skills/generic"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "skills": [
+        "./code-review-discipline"
+      ],
+      "hooks": {
+        "hooks": {
+          "SessionStart": [
+            {
+              "matcher": "",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "cat \"${CLAUDE_PLUGIN_ROOT}/code-review-discipline/claude_md.md\"",
+                  "timeout": 5
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "diff-retrospective",
+      "description": "Skill: Turn recently merged PRs into new guardrails.",
+      "category": "generic",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/skills/generic"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "skills": [
+        "./diff-retrospective"
+      ]
+    },
+    {
+      "name": "execution-trace-audit",
+      "description": "Skill: Trace a service's entrypoints to find dead code and bugs.",
+      "category": "generic",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/skills/generic"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "skills": [
+        "./execution-trace-audit"
+      ]
+    },
+    {
+      "name": "hook-authoring",
+      "description": "Skill: How to write and debug Claude Code hooks.",
+      "category": "generic",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/skills/generic"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "skills": [
+        "./claude-hooks"
+      ]
+    },
+    {
+      "name": "humanink",
+      "description": "Skill: Detects AI-sounding writing and rewrites it to sound human.",
+      "category": "generic",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/skills/generic"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "skills": [
+        "./humanink"
+      ]
+    },
+    {
+      "name": "i18n-management",
+      "description": "Skill: Add a translation key and audit for locale drift across every i18n system.",
+      "category": "generic",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/skills/generic"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "skills": [
+        "./i18n-management"
+      ]
+    },
+    {
+      "name": "implement-loop",
+      "description": "Skill: `/implement-loop` — implements an approved backlog one story at a time.",
+      "category": "generic",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/skills/generic"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "skills": [
+        "./implement-loop"
+      ]
+    },
+    {
+      "name": "merge-main",
+      "description": "Skill: `/merge-main` — merges `origin/main` in and resolves real conflicts, not just text ones.",
+      "category": "generic",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/skills/generic"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "skills": [
+        "./merge-main"
+      ],
+      "hooks": {
+        "hooks": {
+          "PreToolUse": [
+            {
+              "matcher": "Bash",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/merge-main/hook.py\"",
+                  "timeout": 2
+                }
+              ]
+            }
+          ],
+          "SessionStart": [
+            {
+              "matcher": "",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "cat \"${CLAUDE_PLUGIN_ROOT}/merge-main/claude_md.md\"",
+                  "timeout": 5
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "mock-drift-sweep",
+      "description": "Skill: Update every mock after a function's signature changes.",
+      "category": "generic",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/skills/generic"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "skills": [
+        "./mock-drift-sweep"
+      ]
+    },
+    {
+      "name": "prek",
+      "description": "Skill: Setup and troubleshooting for the prek/pre-commit lint gate.",
+      "category": "generic",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/skills/generic"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "skills": [
+        "./prek"
+      ],
+      "hooks": {
+        "hooks": {
+          "SessionStart": [
+            {
+              "matcher": "",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "cat \"${CLAUDE_PLUGIN_ROOT}/prek/claude_md.md\"",
+                  "timeout": 5
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "regression-gates",
+      "description": "Skill: Add a new lint rule to an old codebase without breaking every commit.",
+      "category": "generic",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/skills/generic"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "skills": [
+        "./regression-gates"
+      ]
+    },
+    {
+      "name": "repo-audit",
+      "description": "Skill: Full repo quality scorecard and improvement roadmap.",
+      "category": "generic",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/skills/generic"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "skills": [
+        "./repo-audit"
+      ]
+    },
+    {
+      "name": "requirements-ears",
+      "description": "Skill: Turns a feature idea into precise, testable requirements.",
+      "category": "generic",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/skills/generic"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "skills": [
+        "./requirements-ears"
+      ]
+    },
+    {
+      "name": "research-before-build",
+      "description": "Skill: Check nothing like this already exists before building it.",
+      "category": "generic",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/skills/generic"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "skills": [
+        "./research-before-build"
+      ],
+      "hooks": {
+        "hooks": {
+          "SessionStart": [
+            {
+              "matcher": "",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "cat \"${CLAUDE_PLUGIN_ROOT}/research-before-build/claude_md.md\"",
+                  "timeout": 5
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "resource-scaffolder",
+      "description": "Skill: Turns an approved idea into a real skill, agent, or hook.",
+      "category": "generic",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/skills/generic"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "skills": [
+        "./resource-scaffolder"
+      ]
+    },
+    {
+      "name": "retro",
+      "description": "Skill: `/retro` — turns recent history and code into a prioritized backlog of fixes.",
+      "category": "generic",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/skills/generic"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "skills": [
+        "./retro"
+      ]
+    },
+    {
+      "name": "security-audit",
+      "description": "Skill: Whole-stack security review — app, secrets, dependencies, CI/CD, cloud.",
+      "category": "generic",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/skills/generic"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "skills": [
+        "./security-audit"
+      ]
+    },
+    {
+      "name": "self-rationalization-guard",
+      "description": "Skill: Catches Claude stalling or avoiding a task and redirects it to act.",
+      "category": "generic",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/skills/generic"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "skills": [
+        "./self-rationalization-guard"
+      ],
+      "hooks": {
+        "hooks": {
+          "SessionStart": [
+            {
+              "matcher": "",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "cat \"${CLAUDE_PLUGIN_ROOT}/self-rationalization-guard/claude_md.md\"",
+                  "timeout": 5
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "session-harvest",
+      "description": "Skill: Mines your Claude Code history for what to automate next.",
+      "category": "generic",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/skills/generic"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "skills": [
+        "./session-harvest"
+      ]
+    },
+    {
+      "name": "ship",
+      "description": "Skill: `/ship` — lint, test, and commit. No review, no PR.",
+      "category": "generic",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/skills/generic"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "skills": [
+        "./ship"
+      ]
+    },
+    {
+      "name": "ship-pr",
+      "description": "Skill: `/ship-pr` — lint, test, review, docs, then opens the PR.",
+      "category": "generic",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/skills/generic"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "skills": [
+        "./ship-pr"
+      ],
+      "hooks": {
+        "hooks": {
+          "PreToolUse": [
+            {
+              "matcher": "Bash",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/ship-pr/hook.py\"",
+                  "timeout": 2
+                }
+              ]
+            }
+          ],
+          "SessionStart": [
+            {
+              "matcher": "",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "cat \"${CLAUDE_PLUGIN_ROOT}/ship-pr/claude_md.md\"",
+                  "timeout": 5
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "subagent-prompting",
+      "description": "Skill: Checklist for writing prompts for subagents.",
+      "category": "generic",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/skills/generic"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "skills": [
+        "./subagent-prompting"
+      ],
+      "hooks": {
+        "hooks": {
+          "SessionStart": [
+            {
+              "matcher": "",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "cat \"${CLAUDE_PLUGIN_ROOT}/subagent-prompting/claude_md.md\"",
+                  "timeout": 5
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "verification-loop",
+      "description": "Skill: Six-gate pre-PR checklist: lint, types, tests, coverage, security, diff.",
+      "category": "generic",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/skills/generic"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "skills": [
+        "./verification-loop"
+      ],
+      "hooks": {
+        "hooks": {
+          "SessionStart": [
+            {
+              "matcher": "",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "cat \"${CLAUDE_PLUGIN_ROOT}/verification-loop/claude_md.md\"",
+                  "timeout": 5
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "wait-for-ready",
+      "description": "Skill: Poll until a service is ready instead of a fixed sleep.",
+      "category": "generic",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/skills/generic"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "skills": [
+        "./wait-for-ready"
+      ],
+      "hooks": {
+        "hooks": {
+          "PreToolUse": [
+            {
+              "matcher": "Bash",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/wait-for-ready/hook.py\"",
+                  "timeout": 2
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "alembic-migration",
+      "description": "Skill: Rules and patterns for writing Alembic migrations.",
+      "category": "python",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/skills/python"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "skills": [
+        "./alembic-migration"
+      ],
+      "hooks": {
+        "hooks": {
+          "PreToolUse": [
+            {
+              "matcher": "Edit|Write",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/alembic-migration/hook.py\"",
+                  "timeout": 2
+                }
+              ]
+            }
+          ],
+          "SessionStart": [
+            {
+              "matcher": "",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "cat \"${CLAUDE_PLUGIN_ROOT}/alembic-migration/claude_md.md\"",
+                  "timeout": 5
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "brunofaust-python-style",
+      "description": "Skill: Modern Python style rules Claude follows when writing your code.",
+      "category": "python",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/skills/python"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "skills": [
+        "./brunofaust-python-style"
+      ],
+      "hooks": {
+        "hooks": {
+          "PreToolUse": [
+            {
+              "matcher": "Edit|Write",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/brunofaust-python-style/hook.py\"",
+                  "timeout": 2
+                }
+              ]
+            }
+          ],
+          "SessionStart": [
+            {
+              "matcher": "",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "cat \"${CLAUDE_PLUGIN_ROOT}/brunofaust-python-style/claude_md.md\"",
+                  "timeout": 5
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "python-module-migration",
+      "description": "Skill: How to safely move a Python module and fix imports.",
+      "category": "python",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/skills/python"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "skills": [
+        "./python-module-migration"
+      ]
+    },
+    {
+      "name": "seo",
+      "description": "Skill: SEO, GEO, and AEO checklist for pages and content.",
+      "category": "web",
+      "source": {
+        "source": "local",
+        "path": "./src/claude_all/skills/web"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "skills": [
+        "./seo"
+      ],
+      "hooks": {
+        "hooks": {
+          "PreToolUse": [
+            {
+              "matcher": "Edit|Write",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/seo/hook.py\"",
+                  "timeout": 2
+                }
+              ]
+            }
+          ],
+          "SessionStart": [
+            {
+              "matcher": "",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "cat \"${CLAUDE_PLUGIN_ROOT}/seo/claude_md.md\"",
+                  "timeout": 5
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

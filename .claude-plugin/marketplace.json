@@ -1,0 +1,2612 @@
+{
+  "name": "claude-all",
+  "owner": {
+    "name": "Bruno Faust"
+  },
+  "description": "Agents, skills, hooks, MCPs and instructions; install only what you want",
+  "plugins": [
+    {
+      "name": "aws-events-scheduler",
+      "description": "Agent: Manages EventBridge rules and Scheduler schedules.",
+      "category": "aws",
+      "source": "./src/claude_all/agents/aws/aws-events-scheduler",
+      "agents": [
+        "./agent.md"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "aws-lambda-deployer",
+      "description": "Agent: Deploys and invokes Lambda functions.",
+      "category": "aws",
+      "source": "./src/claude_all/agents/aws/aws-lambda-deployer",
+      "agents": [
+        "./agent.md"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "cloudformation-deployer",
+      "description": "Agent: Deploys CloudFormation stacks with your approval.",
+      "category": "aws",
+      "source": "./src/claude_all/agents/aws/cloudformation-deployer",
+      "dependencies": [
+        "cloudformation-reviewer"
+      ],
+      "agents": [
+        "./agent.md"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "cloudformation-reviewer",
+      "description": "Agent: Reviews CloudFormation templates for risk.",
+      "category": "aws",
+      "source": "./src/claude_all/agents/aws/cloudformation-reviewer",
+      "agents": [
+        "./agent.md"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "cloudwatch-inspector",
+      "description": "Agent: Reads CloudWatch logs and metrics.",
+      "category": "aws",
+      "source": "./src/claude_all/agents/aws/cloudwatch-inspector",
+      "agents": [
+        "./agent.md"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "cost-audit-runner",
+      "description": "Agent: Finds idle or wasted AWS resources.",
+      "category": "aws",
+      "source": "./src/claude_all/agents/aws/cost-audit-runner",
+      "dependencies": [
+        "cost-explorer"
+      ],
+      "agents": [
+        "./agent.md"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "cost-explorer",
+      "description": "Agent: Reports AWS spend by service, tag, or time.",
+      "category": "aws",
+      "source": "./src/claude_all/agents/aws/cost-explorer",
+      "agents": [
+        "./agent.md"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "dynamodb-inspector",
+      "description": "Agent: Reads DynamoDB tables.",
+      "category": "aws",
+      "source": "./src/claude_all/agents/aws/dynamodb-inspector",
+      "agents": [
+        "./agent.md"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "dynamodb-mutator",
+      "description": "Agent: Writes to DynamoDB — only with your confirmation.",
+      "category": "aws",
+      "source": "./src/claude_all/agents/aws/dynamodb-mutator",
+      "dependencies": [
+        "dynamodb-inspector"
+      ],
+      "agents": [
+        "./agent.md"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "ecr-manager",
+      "description": "Agent: Lists and prunes ECR images.",
+      "category": "aws",
+      "source": "./src/claude_all/agents/aws/ecr-manager",
+      "agents": [
+        "./agent.md"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "ecs-inspector",
+      "description": "Agent: Reads ECS task and service state.",
+      "category": "aws",
+      "source": "./src/claude_all/agents/aws/ecs-inspector",
+      "agents": [
+        "./agent.md"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "iam-auditor",
+      "description": "Agent: Reviews IAM roles and policies.",
+      "category": "aws",
+      "source": "./src/claude_all/agents/aws/iam-auditor",
+      "agents": [
+        "./agent.md"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "s3-inspector",
+      "description": "Agent: Inspects S3 buckets and objects.",
+      "category": "aws",
+      "source": "./src/claude_all/agents/aws/s3-inspector",
+      "agents": [
+        "./agent.md"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "secrets-fetcher",
+      "description": "Agent: Looks up a secret in Secrets Manager — never prints the value.",
+      "category": "aws",
+      "source": "./src/claude_all/agents/aws/secrets-fetcher",
+      "dependencies": [
+        "postgres-query"
+      ],
+      "agents": [
+        "./agent.md"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "sqs-monitor",
+      "description": "Agent: Checks SQS queue depth and DLQs.",
+      "category": "aws",
+      "source": "./src/claude_all/agents/aws/sqs-monitor",
+      "agents": [
+        "./agent.md"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "step-functions-tracer",
+      "description": "Agent: Traces a Step Functions run and finds what failed.",
+      "category": "aws",
+      "source": "./src/claude_all/agents/aws/step-functions-tracer",
+      "agents": [
+        "./agent.md"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "terraform-deployer",
+      "description": "Agent: Runs `terraform plan`/`apply` with your approval.",
+      "category": "aws",
+      "source": "./src/claude_all/agents/aws/terraform-deployer",
+      "agents": [
+        "./agent.md"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "terraform-reviewer",
+      "description": "Agent: Reviews Terraform for security and cost issues.",
+      "category": "aws",
+      "source": "./src/claude_all/agents/aws/terraform-reviewer",
+      "agents": [
+        "./agent.md"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "postgres-query",
+      "description": "Agent: Runs read-only SQL against any Postgres, including AWS RDS/Aurora.",
+      "category": "databases",
+      "source": "./src/claude_all/agents/databases/postgres-query",
+      "agents": [
+        "./agent.md"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "bug-hunter",
+      "description": "Agent: Hunts for real bugs in a given part of the code — not style.",
+      "category": "generic",
+      "source": "./src/claude_all/agents/generic/bug-hunter",
+      "agents": [
+        "./agent.md"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "code-quality",
+      "description": "Agent: Runs all available linters and reports the results.",
+      "category": "generic",
+      "source": "./src/claude_all/agents/generic/code-quality",
+      "dependencies": [
+        "lint-fixer"
+      ],
+      "agents": [
+        "./agent.md"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "code-review-graph-analyst",
+      "description": "Agent: Risk-scores diffs, finds dead code, hub/bridge nodes, surprise-scoring, knowledge gaps via the code-review-graph MCP server.",
+      "category": "generic",
+      "source": "./src/claude_all/agents/generic/code-review-graph-analyst",
+      "agents": [
+        "./agent.md"
+      ]
+    },
+    {
+      "name": "diff-weakening-auditor",
+      "description": "Agent: Checks a diff for changes that make gates pass by loosening them (deleted asserts, new skips, baseline growth).",
+      "category": "generic",
+      "source": "./src/claude_all/agents/generic/diff-weakening-auditor",
+      "agents": [
+        "./agent.md"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "docker-log-inspector",
+      "description": "Agent: Reads container logs and diagnoses a crash.",
+      "category": "generic",
+      "source": "./src/claude_all/agents/generic/docker-log-inspector",
+      "agents": [
+        "./agent.md"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "docker-runner",
+      "description": "Agent: Builds, runs, and inspects Docker containers.",
+      "category": "generic",
+      "source": "./src/claude_all/agents/generic/docker-runner",
+      "agents": [
+        "./agent.md"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "docs-updater",
+      "description": "Agent: Updates README/CLAUDE.md after a code change.",
+      "category": "generic",
+      "source": "./src/claude_all/agents/generic/docs-updater",
+      "agents": [
+        "./agent.md"
+      ]
+    },
+    {
+      "name": "e2e-scenario-runner",
+      "description": "Agent: Runs a multi-step scenario across services and reports pass/fail.",
+      "category": "generic",
+      "source": "./src/claude_all/agents/generic/e2e-scenario-runner",
+      "dependencies": [
+        "cloudwatch-inspector",
+        "dynamodb-inspector",
+        "aws-lambda-deployer",
+        "step-functions-tracer",
+        "sqs-monitor"
+      ],
+      "agents": [
+        "./agent.md"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "email-inspector",
+      "description": "Agent: Searches and summarizes your email.",
+      "category": "generic",
+      "source": "./src/claude_all/agents/generic/email-inspector",
+      "agents": [
+        "./agent.md"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "env-audit",
+      "description": "Agent: Checks whether a deployed environment is behind the code.",
+      "category": "generic",
+      "source": "./src/claude_all/agents/generic/env-audit",
+      "agents": [
+        "./agent.md"
+      ]
+    },
+    {
+      "name": "env-sync",
+      "description": "Agent: Brings a dev/staging environment up to date, with your approval.",
+      "category": "generic",
+      "source": "./src/claude_all/agents/generic/env-sync",
+      "agents": [
+        "./agent.md"
+      ]
+    },
+    {
+      "name": "frontend-builder",
+      "description": "Agent: Runs your frontend build and reports the result.",
+      "category": "generic",
+      "source": "./src/claude_all/agents/generic/frontend-builder",
+      "agents": [
+        "./agent.md"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "gh-runner",
+      "description": "Agent: Reads PRs, issues, and CI runs from GitHub.",
+      "category": "generic",
+      "source": "./src/claude_all/agents/generic/gh-runner",
+      "agents": [
+        "./agent.md"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "git-audit",
+      "description": "Agent: Reports which branches and worktrees are safe to remove.",
+      "category": "generic",
+      "source": "./src/claude_all/agents/generic/git-audit",
+      "agents": [
+        "./agent.md"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "git-cleanup",
+      "description": "Agent: Cleans up branches and worktrees at the end of a session.",
+      "category": "generic",
+      "source": "./src/claude_all/agents/generic/git-cleanup",
+      "agents": [
+        "./agent.md"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "git-committer",
+      "description": "Agent: Stages, commits, and optionally pushes your changes.",
+      "category": "generic",
+      "source": "./src/claude_all/agents/generic/git-committer",
+      "agents": [
+        "./agent.md"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "git-runner",
+      "description": "Agent: Reads git log, diff, status, blame.",
+      "category": "generic",
+      "source": "./src/claude_all/agents/generic/git-runner",
+      "agents": [
+        "./agent.md"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "http-runner",
+      "description": "Agent: Makes HTTP requests and checks the response.",
+      "category": "generic",
+      "source": "./src/claude_all/agents/generic/http-runner",
+      "agents": [
+        "./agent.md"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "lint-fixer",
+      "description": "Agent: Fixes lint/type errors that `code-quality` found.",
+      "category": "generic",
+      "source": "./src/claude_all/agents/generic/lint-fixer",
+      "agents": [
+        "./agent.md"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "log-filter",
+      "description": "Agent: Filters and summarizes logs you already have.",
+      "category": "generic",
+      "source": "./src/claude_all/agents/generic/log-filter",
+      "agents": [
+        "./agent.md"
+      ]
+    },
+    {
+      "name": "repo-cleaner",
+      "description": "Agent: Removes build artifacts, caches, and empty folders.",
+      "category": "generic",
+      "source": "./src/claude_all/agents/generic/repo-cleaner",
+      "agents": [
+        "./agent.md"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "migration-reviewer",
+      "description": "Agent: Reviews an Alembic migration for safety.",
+      "category": "python",
+      "source": "./src/claude_all/agents/python/migration-reviewer",
+      "agents": [
+        "./agent.md"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "python-deps",
+      "description": "Agent: Installs, updates, and locks Python dependencies.",
+      "category": "python",
+      "source": "./src/claude_all/agents/python/python-deps",
+      "agents": [
+        "./agent.md"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "python-module-migrator",
+      "description": "Agent: Moves a Python module and fixes every import.",
+      "category": "python",
+      "source": "./src/claude_all/agents/python/python-module-migrator",
+      "agents": [
+        "./agent.md"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "python-refactorer",
+      "description": "Agent: Proposes modern-Python refactors — doesn't apply them.",
+      "category": "python",
+      "source": "./src/claude_all/agents/python/python-refactorer",
+      "agents": [
+        "./agent.md"
+      ]
+    },
+    {
+      "name": "test-author",
+      "description": "Agent: Writes unit tests to close a coverage gap.",
+      "category": "python",
+      "source": "./src/claude_all/agents/python/test-author",
+      "agents": [
+        "./agent.md"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "debugger",
+      "description": "Agent: Finds the root cause of a bug or failing test.",
+      "category": "support",
+      "source": "./src/claude_all/agents/support/debugger",
+      "agents": [
+        "./agent.md"
+      ]
+    },
+    {
+      "name": "friction-analyzer",
+      "description": "Agent: Reads a session transcript and proposes a fix for what went wrong.",
+      "category": "support",
+      "source": "./src/claude_all/agents/support/friction-analyzer",
+      "agents": [
+        "./agent.md"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "incident-responder",
+      "description": "Agent: Investigates a production incident across services.",
+      "category": "support",
+      "source": "./src/claude_all/agents/support/incident-responder",
+      "agents": [
+        "./agent.md"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "lessons-extractor",
+      "description": "Agent: Reads merged PRs and proposes guardrails for recurring bugs.",
+      "category": "support",
+      "source": "./src/claude_all/agents/support/lessons-extractor",
+      "agents": [
+        "./agent.md"
+      ]
+    },
+    {
+      "name": "test-runner",
+      "description": "Agent: Runs your test suite and reports results.",
+      "category": "support",
+      "source": "./src/claude_all/agents/support/test-runner",
+      "dependencies": [
+        "debugger"
+      ],
+      "agents": [
+        "./agent.md"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "seo-reviewer",
+      "description": "Agent: Reviews SEO in your page source before deploy.",
+      "category": "web",
+      "source": "./src/claude_all/agents/web/seo-reviewer",
+      "agents": [
+        "./agent.md"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "seo-runner",
+      "description": "Agent: Runs a live SEO audit against a URL.",
+      "category": "web",
+      "source": "./src/claude_all/agents/web/seo-runner",
+      "agents": [
+        "./agent.md"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "config-protection",
+      "description": "Hook: Asks before editing lint config or hook settings.",
+      "category": "hooks",
+      "source": "./src/claude_all/hooks",
+      "hooks": {
+        "PreToolUse": [
+          {
+            "matcher": "Edit|Write|MultiEdit",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/config-protection.py\"",
+                "timeout": 2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "destructive-command-guard",
+      "description": "Hook: Blocks catastrophic commands — `rm -rf /`, force pushes, `DROP TABLE`.",
+      "category": "hooks",
+      "source": "./src/claude_all/hooks",
+      "hooks": {
+        "PreToolUse": [
+          {
+            "matcher": "Bash",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/destructive-command-guard.py\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "dev-server-tmux",
+      "description": "Hook: Blocks starting a dev server outside tmux.",
+      "category": "hooks",
+      "source": "./src/claude_all/hooks",
+      "hooks": {
+        "PreToolUse": [
+          {
+            "matcher": "Bash",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/dev-server-tmux.py\"",
+                "timeout": 2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "edited-files-accumulator",
+      "description": "Hook: Tracks which files changed this turn.",
+      "category": "hooks",
+      "source": "./src/claude_all/hooks",
+      "hooks": {
+        "PostToolUse": [
+          {
+            "matcher": "Edit|Write|MultiEdit",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/edited-files-accumulator.py\"",
+                "timeout": 2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "junk-drawer-guard",
+      "description": "Hook: Blocks creating a new `utils.py`/`helpers.py`-style junk-drawer module.",
+      "category": "hooks",
+      "source": "./src/claude_all/hooks",
+      "hooks": {
+        "PreToolUse": [
+          {
+            "matcher": "Edit|Write|MultiEdit",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/junk-drawer-guard.py\"",
+                "timeout": 2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "lockfile-protection",
+      "description": "Hook: Blocks direct edits to package-manager lockfiles.",
+      "category": "hooks",
+      "source": "./src/claude_all/hooks",
+      "hooks": {
+        "PreToolUse": [
+          {
+            "matcher": "Edit|Write|MultiEdit",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/lockfile-protection.py\"",
+                "timeout": 2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "mock-spec-guard",
+      "description": "Hook: Reminds you to spec a mock instead of leaving it bare.",
+      "category": "hooks",
+      "source": "./src/claude_all/hooks",
+      "hooks": {
+        "PreToolUse": [
+          {
+            "matcher": "Edit|Write|MultiEdit",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/mock-spec-guard.py\"",
+                "timeout": 2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "prek-stop-runner",
+      "description": "Hook: Runs prek once per response instead of once per edit.",
+      "category": "hooks",
+      "source": "./src/claude_all/hooks",
+      "dependencies": [
+        "edited-files-accumulator"
+      ],
+      "hooks": {
+        "Stop": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/prek-stop-runner.py\"",
+                "timeout": 60
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "python-orjson-guard",
+      "description": "Hook: Blocks stdlib `json` in favor of `orjson`.",
+      "category": "hooks",
+      "source": "./src/claude_all/hooks",
+      "hooks": {
+        "PreToolUse": [
+          {
+            "matcher": "Edit|Write|MultiEdit",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/python-orjson-guard.py\"",
+                "timeout": 2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "python-settings-env-guard",
+      "description": "Hook: Blocks raw `os.environ` reads in favor of typed settings.",
+      "category": "hooks",
+      "source": "./src/claude_all/hooks",
+      "hooks": {
+        "PreToolUse": [
+          {
+            "matcher": "Edit|Write|MultiEdit",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/python-settings-env-guard.py\"",
+                "timeout": 2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "python-structlog-guard",
+      "description": "Hook: Blocks stdlib `logging` in favor of `structlog`.",
+      "category": "hooks",
+      "source": "./src/claude_all/hooks",
+      "hooks": {
+        "PreToolUse": [
+          {
+            "matcher": "Edit|Write|MultiEdit",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/python-structlog-guard.py\"",
+                "timeout": 2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "python-style-skill-loader",
+      "description": "Hook: Reminds Claude to load the Python style skill in a Python repo.",
+      "category": "hooks",
+      "source": "./src/claude_all/hooks",
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/python-style-skill-loader.py\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "python-thread-subprocess-guard",
+      "description": "Hook: Blocks raw threads/subprocess in favor of the project's wrappers.",
+      "category": "hooks",
+      "source": "./src/claude_all/hooks",
+      "hooks": {
+        "PreToolUse": [
+          {
+            "matcher": "Edit|Write|MultiEdit",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/python-thread-subprocess-guard.py\"",
+                "timeout": 2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "secret-leak-guard",
+      "description": "Hook: Blocks a commit that would leak a credential.",
+      "category": "hooks",
+      "source": "./src/claude_all/hooks",
+      "hooks": {
+        "PreToolUse": [
+          {
+            "matcher": "Bash",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/secret-leak-guard.py\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "suggest-compact",
+      "description": "Hook: Reminds you to run `/compact` when context is getting full.",
+      "category": "hooks",
+      "source": "./src/claude_all/hooks",
+      "hooks": {
+        "PreToolUse": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/suggest-compact.py\"",
+                "timeout": 2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "supply-chain-guard",
+      "description": "Hook: Flags risky package installs before they run.",
+      "category": "hooks",
+      "source": "./src/claude_all/hooks",
+      "hooks": {
+        "PreToolUse": [
+          {
+            "matcher": "Bash",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/supply-chain-guard.py\"",
+                "timeout": 15
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "test-data-isolation-guard",
+      "description": "Hook: Reminds you not to hardcode tenant IDs in tests.",
+      "category": "hooks",
+      "source": "./src/claude_all/hooks",
+      "hooks": {
+        "PreToolUse": [
+          {
+            "matcher": "Edit|Write|MultiEdit",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/test-data-isolation-guard.py\"",
+                "timeout": 2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "uv-run-guard",
+      "description": "Hook: In a uv project, blocks running a `.venv` tool outside `uv run` (`pytest`, `.venv/bin/ruff`, `uvx mypy`, `python -m pytest`), a bare `python`/`python3`, and `pgrep -f`.",
+      "category": "hooks",
+      "source": "./src/claude_all/hooks",
+      "hooks": {
+        "PreToolUse": [
+          {
+            "matcher": "Bash",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/uv-run-guard.py\"",
+                "timeout": 2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "worktree-count-nudge",
+      "description": "Hook: Nudges cleanup once the git worktree count passes a threshold.",
+      "category": "hooks",
+      "source": "./src/claude_all/hooks",
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/worktree-count-nudge.py\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "worktree-isolation-guard",
+      "description": "Hook: Asks before editing files directly on `main`.",
+      "category": "hooks",
+      "source": "./src/claude_all/hooks",
+      "hooks": {
+        "PreToolUse": [
+          {
+            "matcher": "Edit|Write|MultiEdit",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/worktree-isolation-guard.py\"",
+                "timeout": 2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "agent-era-rules",
+      "description": "Instruction: Standing rules learned from running AI agents on a real codebase.",
+      "category": "instructions",
+      "source": "./src/claude_all/instructions/agent-era-rules",
+      "dependencies": [
+        "mock-drift-sweep",
+        "regression-gates",
+        "diff-retrospective"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "bash-safety",
+      "description": "Instruction: Avoid credential leaks and destructive writes in shell commands.",
+      "category": "instructions",
+      "source": "./src/claude_all/instructions/bash-safety",
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "commit-cadence",
+      "description": "Instruction: Commit early and often, WIP commits included.",
+      "category": "instructions",
+      "source": "./src/claude_all/instructions/commit-cadence",
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "delegate-search",
+      "description": "Instruction: Routes broad codebase search to the `Explore` agent instead of grep loops.",
+      "category": "instructions",
+      "source": "./src/claude_all/instructions/delegate-search",
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "ponytail",
+      "description": "Instruction: Anti-over-engineering summary (solution order, deletion over addition, project rules win), adapted from [ponytail](https://github.com/DietrichGebert/ponytail) (MIT).",
+      "category": "instructions",
+      "source": "./src/claude_all/instructions/ponytail",
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "response-style",
+      "description": "Instruction: Keep replies short and checkpointed.",
+      "category": "instructions",
+      "source": "./src/claude_all/instructions/response-style",
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "secrets-in-shell",
+      "description": "Instruction: Fetch secrets at point of use; never print them to the transcript.",
+      "category": "instructions",
+      "source": "./src/claude_all/instructions/secrets-in-shell",
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "tool-dispatch",
+      "description": "Instruction: Prefer built-in tools and agents over raw bash for common commands.",
+      "category": "instructions",
+      "source": "./src/claude_all/instructions/tool-dispatch",
+      "dependencies": [
+        "e2e-scenario-runner"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "worktree-isolation",
+      "description": "Instruction: Branch before editing a shared repo; never wipe another session's work.",
+      "category": "instructions",
+      "source": "./src/claude_all/instructions/worktree-isolation",
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "code-review-graph",
+      "description": "MCP server: Codebase knowledge graph — risk-scored diff review, hub/bridge detection, surprise-scoring, knowledge gaps, dead code. Run `code-review-graph build` in each target repo after install.",
+      "category": "stdio",
+      "source": "./src/claude_all/mcps/code-review-graph",
+      "mcpServers": {
+        "code-review-graph": {
+          "command": "code-review-graph",
+          "args": [
+            "serve"
+          ]
+        }
+      }
+    },
+    {
+      "name": "context7",
+      "description": "MCP server: Fresh library docs on demand.",
+      "category": "stdio",
+      "source": "./src/claude_all/mcps/context7",
+      "mcpServers": {
+        "context7": {
+          "command": "npx",
+          "args": [
+            "-y",
+            "@upstash/context7-mcp"
+          ]
+        }
+      }
+    },
+    {
+      "name": "playwright",
+      "description": "MCP server: Browser automation — navigate, click, fill, screenshot.",
+      "category": "stdio",
+      "source": "./src/claude_all/mcps/playwright",
+      "mcpServers": {
+        "playwright": {
+          "command": "npx",
+          "args": [
+            "-y",
+            "@playwright/mcp"
+          ]
+        }
+      }
+    },
+    {
+      "name": "postgres",
+      "description": "MCP server: Read-only SQL against a Postgres DB (set the connection URL after install).",
+      "category": "stdio",
+      "source": "./src/claude_all/mcps/postgres",
+      "mcpServers": {
+        "postgres": {
+          "command": "sh",
+          "args": [
+            "-c",
+            "exec npx -y @modelcontextprotocol/server-postgres \"$POSTGRES_URL\""
+          ]
+        }
+      }
+    },
+    {
+      "name": "terraform",
+      "description": "MCP server: Terraform Registry lookups, provider docs, module discovery.",
+      "category": "stdio",
+      "source": "./src/claude_all/mcps/terraform",
+      "mcpServers": {
+        "terraform": {
+          "command": "npx",
+          "args": [
+            "-y",
+            "@hashicorp/terraform-mcp-server"
+          ]
+        }
+      }
+    },
+    {
+      "name": "aws-architecture",
+      "description": "Skill: Patterns for Lambda, SQS/SNS/EventBridge, DynamoDB, Step Functions.",
+      "category": "aws",
+      "source": "./src/claude_all/skills/aws",
+      "dependencies": [
+        "terraform-deployer",
+        "aws-lambda-deployer"
+      ],
+      "skills": [
+        "./aws-architecture"
+      ],
+      "hooks": {
+        "PreToolUse": [
+          {
+            "matcher": "Edit|Write",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/aws-architecture/hook.py\"",
+                "timeout": 2
+              }
+            ]
+          }
+        ],
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/aws-architecture/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "aws-cost-optimization",
+      "description": "Skill: Playbook for cutting AWS spend.",
+      "category": "aws",
+      "source": "./src/claude_all/skills/aws",
+      "dependencies": [
+        "cost-explorer",
+        "cost-audit-runner"
+      ],
+      "skills": [
+        "./aws-cost-optimization"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/aws-cost-optimization/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "aws-debug-loop",
+      "description": "Skill: How to debug a failing AWS dev environment step by step.",
+      "category": "aws",
+      "source": "./src/claude_all/skills/aws",
+      "dependencies": [
+        "cloudwatch-inspector",
+        "incident-responder"
+      ],
+      "skills": [
+        "./aws-debug-loop"
+      ]
+    },
+    {
+      "name": "brunofaust-frontend-style",
+      "description": "Skill: Modern React/frontend rules Claude follows when writing your code.",
+      "category": "frontend",
+      "source": "./src/claude_all/skills/frontend",
+      "dependencies": [
+        "vercel-react-best-practices",
+        "vercel-composition-patterns",
+        "vercel-react-view-transitions",
+        "web-design-guidelines"
+      ],
+      "skills": [
+        "./brunofaust-frontend-style"
+      ],
+      "hooks": {
+        "PreToolUse": [
+          {
+            "matcher": "Edit|Write",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/brunofaust-frontend-style/hook.py\"",
+                "timeout": 2
+              }
+            ]
+          }
+        ],
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/brunofaust-frontend-style/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "vercel-composition-patterns",
+      "description": "Skill: Cleaner ways to compose React components.",
+      "category": "frontend",
+      "source": "./src/claude_all/skills/frontend",
+      "skills": [
+        "./composition-patterns"
+      ],
+      "hooks": {
+        "PreToolUse": [
+          {
+            "matcher": "Edit|Write",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/composition-patterns/hook.py\"",
+                "timeout": 2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "vercel-react-best-practices",
+      "description": "Skill: React/Next.js performance patterns.",
+      "category": "frontend",
+      "source": "./src/claude_all/skills/frontend",
+      "skills": [
+        "./react-best-practices"
+      ],
+      "hooks": {
+        "PreToolUse": [
+          {
+            "matcher": "Edit|Write",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/react-best-practices/hook.py\"",
+                "timeout": 2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "vercel-react-view-transitions",
+      "description": "Skill: Animate route and state changes with the View Transition API.",
+      "category": "frontend",
+      "source": "./src/claude_all/skills/frontend",
+      "skills": [
+        "./react-view-transitions"
+      ],
+      "hooks": {
+        "PreToolUse": [
+          {
+            "matcher": "Edit|Write",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/react-view-transitions/hook.py\"",
+                "timeout": 2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "web-design-guidelines",
+      "description": "Skill: UI/UX/accessibility review checklist.",
+      "category": "frontend",
+      "source": "./src/claude_all/skills/frontend",
+      "skills": [
+        "./web-design-guidelines"
+      ],
+      "hooks": {
+        "PreToolUse": [
+          {
+            "matcher": "Edit|Write",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/web-design-guidelines/hook.py\"",
+                "timeout": 2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "adversarial-verification",
+      "description": "Skill: Don't say \"it works\" without running it and showing the output.",
+      "category": "generic",
+      "source": "./src/claude_all/skills/generic",
+      "dependencies": [
+        "test-runner",
+        "e2e-scenario-runner",
+        "self-rationalization-guard"
+      ],
+      "skills": [
+        "./adversarial-verification"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/adversarial-verification/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "agent-orchestration",
+      "description": "Skill: Running many subagents at once — what breaks and how to dispatch around it.",
+      "category": "generic",
+      "source": "./src/claude_all/skills/generic",
+      "dependencies": [
+        "adversarial-verification",
+        "wait-for-ready",
+        "merge-main"
+      ],
+      "skills": [
+        "./agent-orchestration"
+      ]
+    },
+    {
+      "name": "architecture-decision-guard",
+      "description": "Skill: Don't add a new layer or abstraction without a real need.",
+      "category": "generic",
+      "source": "./src/claude_all/skills/generic",
+      "dependencies": [
+        "python-module-migration",
+        "python-module-migrator"
+      ],
+      "skills": [
+        "./architecture-decision-guard"
+      ]
+    },
+    {
+      "name": "code-review-discipline",
+      "description": "Skill: Shared format and verdict rules for any review task.",
+      "category": "generic",
+      "source": "./src/claude_all/skills/generic",
+      "dependencies": [
+        "subagent-prompting"
+      ],
+      "skills": [
+        "./code-review-discipline"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/code-review-discipline/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "diff-retrospective",
+      "description": "Skill: Turn recently merged PRs into new guardrails.",
+      "category": "generic",
+      "source": "./src/claude_all/skills/generic",
+      "dependencies": [
+        "lessons-extractor"
+      ],
+      "skills": [
+        "./diff-retrospective"
+      ]
+    },
+    {
+      "name": "execution-trace-audit",
+      "description": "Skill: Trace a service's entrypoints to find dead code and bugs.",
+      "category": "generic",
+      "source": "./src/claude_all/skills/generic",
+      "dependencies": [
+        "subagent-prompting"
+      ],
+      "skills": [
+        "./execution-trace-audit"
+      ]
+    },
+    {
+      "name": "hook-authoring",
+      "description": "Skill: How to write and debug Claude Code hooks.",
+      "category": "generic",
+      "source": "./src/claude_all/skills/generic",
+      "skills": [
+        "./claude-hooks"
+      ]
+    },
+    {
+      "name": "humanink",
+      "description": "Skill: Detects AI-sounding writing and rewrites it to sound human.",
+      "category": "generic",
+      "source": "./src/claude_all/skills/generic",
+      "skills": [
+        "./humanink"
+      ]
+    },
+    {
+      "name": "i18n-management",
+      "description": "Skill: Add a translation key and audit for locale drift across every i18n system.",
+      "category": "generic",
+      "source": "./src/claude_all/skills/generic",
+      "skills": [
+        "./i18n-management"
+      ]
+    },
+    {
+      "name": "implement-loop",
+      "description": "Skill: `/implement-loop` — implements an approved backlog one story at a time.",
+      "category": "generic",
+      "source": "./src/claude_all/skills/generic",
+      "dependencies": [
+        "subagent-prompting",
+        "ship-pr"
+      ],
+      "skills": [
+        "./implement-loop"
+      ]
+    },
+    {
+      "name": "merge-main",
+      "description": "Skill: `/merge-main` — merges `origin/main` in and resolves real conflicts, not just text ones.",
+      "category": "generic",
+      "source": "./src/claude_all/skills/generic",
+      "dependencies": [
+        "lint-fixer",
+        "test-runner"
+      ],
+      "skills": [
+        "./merge-main"
+      ],
+      "hooks": {
+        "PreToolUse": [
+          {
+            "matcher": "Bash",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/merge-main/hook.py\"",
+                "timeout": 2
+              }
+            ]
+          }
+        ],
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/merge-main/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "mock-drift-sweep",
+      "description": "Skill: Update every mock after a function's signature changes.",
+      "category": "generic",
+      "source": "./src/claude_all/skills/generic",
+      "dependencies": [
+        "test-runner",
+        "test-author"
+      ],
+      "skills": [
+        "./mock-drift-sweep"
+      ]
+    },
+    {
+      "name": "prek",
+      "description": "Skill: Setup and troubleshooting for the prek/pre-commit lint gate.",
+      "category": "generic",
+      "source": "./src/claude_all/skills/generic",
+      "dependencies": [
+        "code-quality",
+        "lint-fixer"
+      ],
+      "skills": [
+        "./prek"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/prek/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "regression-gates",
+      "description": "Skill: Add a new lint rule to an old codebase without breaking every commit.",
+      "category": "generic",
+      "source": "./src/claude_all/skills/generic",
+      "skills": [
+        "./regression-gates"
+      ]
+    },
+    {
+      "name": "repo-audit",
+      "description": "Skill: Full repo quality scorecard and improvement roadmap.",
+      "category": "generic",
+      "source": "./src/claude_all/skills/generic",
+      "dependencies": [
+        "code-quality",
+        "lint-fixer",
+        "test-author",
+        "test-runner",
+        "security-audit",
+        "session-harvest",
+        "code-review-discipline"
+      ],
+      "skills": [
+        "./repo-audit"
+      ]
+    },
+    {
+      "name": "requirements-ears",
+      "description": "Skill: Turns a feature idea into precise, testable requirements.",
+      "category": "generic",
+      "source": "./src/claude_all/skills/generic",
+      "skills": [
+        "./requirements-ears"
+      ]
+    },
+    {
+      "name": "research-before-build",
+      "description": "Skill: Check nothing like this already exists before building it.",
+      "category": "generic",
+      "source": "./src/claude_all/skills/generic",
+      "dependencies": [
+        "gh-runner"
+      ],
+      "skills": [
+        "./research-before-build"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/research-before-build/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "resource-scaffolder",
+      "description": "Skill: Turns an approved idea into a real skill, agent, or hook.",
+      "category": "generic",
+      "source": "./src/claude_all/skills/generic",
+      "skills": [
+        "./resource-scaffolder"
+      ]
+    },
+    {
+      "name": "retro",
+      "description": "Skill: `/retro` — turns recent history and code into a prioritized backlog of fixes.",
+      "category": "generic",
+      "source": "./src/claude_all/skills/generic",
+      "dependencies": [
+        "resource-scaffolder"
+      ],
+      "skills": [
+        "./retro"
+      ]
+    },
+    {
+      "name": "security-audit",
+      "description": "Skill: Whole-stack security review — app, secrets, dependencies, CI/CD, cloud.",
+      "category": "generic",
+      "source": "./src/claude_all/skills/generic",
+      "dependencies": [
+        "code-review-discipline"
+      ],
+      "skills": [
+        "./security-audit"
+      ]
+    },
+    {
+      "name": "self-rationalization-guard",
+      "description": "Skill: Catches Claude stalling or avoiding a task and redirects it to act.",
+      "category": "generic",
+      "source": "./src/claude_all/skills/generic",
+      "skills": [
+        "./self-rationalization-guard"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/self-rationalization-guard/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "session-harvest",
+      "description": "Skill: Mines your Claude Code history for what to automate next.",
+      "category": "generic",
+      "source": "./src/claude_all/skills/generic",
+      "skills": [
+        "./session-harvest"
+      ]
+    },
+    {
+      "name": "ship",
+      "description": "Skill: `/ship` — lint, test, and commit. No review, no PR.",
+      "category": "generic",
+      "source": "./src/claude_all/skills/generic",
+      "dependencies": [
+        "lint-fixer",
+        "test-runner",
+        "git-committer",
+        "verification-loop"
+      ],
+      "skills": [
+        "./ship"
+      ]
+    },
+    {
+      "name": "ship-pr",
+      "description": "Skill: `/ship-pr` — lint, test, review, docs, then opens the PR.",
+      "category": "generic",
+      "source": "./src/claude_all/skills/generic",
+      "dependencies": [
+        "lint-fixer",
+        "test-runner",
+        "docs-updater",
+        "git-committer",
+        "verification-loop",
+        "code-review-discipline",
+        "code-quality"
+      ],
+      "skills": [
+        "./ship-pr"
+      ],
+      "hooks": {
+        "PreToolUse": [
+          {
+            "matcher": "Bash",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/ship-pr/hook.py\"",
+                "timeout": 2
+              }
+            ]
+          }
+        ],
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/ship-pr/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "subagent-prompting",
+      "description": "Skill: Checklist for writing prompts for subagents.",
+      "category": "generic",
+      "source": "./src/claude_all/skills/generic",
+      "dependencies": [
+        "adversarial-verification"
+      ],
+      "skills": [
+        "./subagent-prompting"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/subagent-prompting/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "verification-loop",
+      "description": "Skill: Six-gate pre-PR checklist: lint, types, tests, coverage, security, diff.",
+      "category": "generic",
+      "source": "./src/claude_all/skills/generic",
+      "dependencies": [
+        "code-quality",
+        "test-runner",
+        "brunofaust-python-style",
+        "test-author",
+        "alembic-migration",
+        "seo",
+        "web-design-guidelines",
+        "aws-architecture",
+        "aws-cost-optimization"
+      ],
+      "skills": [
+        "./verification-loop"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/verification-loop/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "wait-for-ready",
+      "description": "Skill: Poll until a service is ready instead of a fixed sleep.",
+      "category": "generic",
+      "source": "./src/claude_all/skills/generic",
+      "skills": [
+        "./wait-for-ready"
+      ],
+      "hooks": {
+        "PreToolUse": [
+          {
+            "matcher": "Bash",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/wait-for-ready/hook.py\"",
+                "timeout": 2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "alembic-migration",
+      "description": "Skill: Rules and patterns for writing Alembic migrations.",
+      "category": "python",
+      "source": "./src/claude_all/skills/python",
+      "skills": [
+        "./alembic-migration"
+      ],
+      "hooks": {
+        "PreToolUse": [
+          {
+            "matcher": "Edit|Write",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/alembic-migration/hook.py\"",
+                "timeout": 2
+              }
+            ]
+          }
+        ],
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/alembic-migration/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "brunofaust-python-style",
+      "description": "Skill: Modern Python style rules Claude follows when writing your code.",
+      "category": "python",
+      "source": "./src/claude_all/skills/python",
+      "dependencies": [
+        "regression-gates"
+      ],
+      "skills": [
+        "./brunofaust-python-style"
+      ],
+      "hooks": {
+        "PreToolUse": [
+          {
+            "matcher": "Edit|Write",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/brunofaust-python-style/hook.py\"",
+                "timeout": 2
+              }
+            ]
+          }
+        ],
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/brunofaust-python-style/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "python-module-migration",
+      "description": "Skill: How to safely move a Python module and fix imports.",
+      "category": "python",
+      "source": "./src/claude_all/skills/python",
+      "dependencies": [
+        "python-module-migrator",
+        "test-runner"
+      ],
+      "skills": [
+        "./python-module-migration"
+      ]
+    },
+    {
+      "name": "seo",
+      "description": "Skill: SEO, GEO, and AEO checklist for pages and content.",
+      "category": "web",
+      "source": "./src/claude_all/skills/web",
+      "dependencies": [
+        "web-design-guidelines"
+      ],
+      "skills": [
+        "./seo"
+      ],
+      "hooks": {
+        "PreToolUse": [
+          {
+            "matcher": "Edit|Write",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/seo/hook.py\"",
+                "timeout": 2
+              }
+            ]
+          }
+        ],
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/seo/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
