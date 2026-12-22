@@ -339,13 +339,14 @@ Scripts Claude Code runs automatically around tool calls — mostly quiet remind
 
 ## Plugins
 
-A plugin is a third-party tool installed via `claude plugin install` (Claude Code marketplace) or `pipx` (a plain pip package). Each lives at `src/claude_all/plugins/<name>/plugin.json` with a `type` field of `claude-marketplace` or `pip`. A `claude-marketplace` plugin installs into Codex from the same marketplace, and replaces the MCP server of the same name that an older `claude-all` registered. These come only with the CLI, not with this repo's own marketplace.
+A plugin is a third-party tool installed via `claude plugin install` (Claude Code marketplace) or `pipx` (a plain pip package). Each lives at `src/claude_all/plugins/<name>/plugin.json` with a `type` field of `claude-marketplace` or `pip`. A `claude-marketplace` plugin installs into Codex from the same marketplace (unless it sets `"codex": false`), and replaces the MCP server of the same name that an older `claude-all` registered. These come only with the CLI, not with this repo's own marketplace.
 
 | Plugin | What it's for |
 | --- | --- |
 | [`context7`](src/claude_all/plugins/context7/plugin.json) | Fresh library docs on demand. Sign in once per host; no API key. |
+| [`pg-aiguide`](src/claude_all/plugins/pg-aiguide/plugin.json) | Postgres skills (table design, migrations, search, TimescaleDB) and documentation search. Claude Code only: Codex rejects the plugin. |
 | [`playwright`](src/claude_all/plugins/playwright/plugin.json) | Browser automation — navigate, click, fill, screenshot. |
-| [`postgres`](src/claude_all/plugins/postgres/plugin.json) | Query and inspect any Postgres database, plus best-practice skills (Microsoft). Add a read-only connection after install; it can write if the connection allows it. |
+| [`postgres`](src/claude_all/plugins/postgres/plugin.json) | Query and inspect any Postgres database through [`microsoft/postgres-mcp`](https://github.com/microsoft/postgres-mcp), plus best-practice skills. Add a read-only connection after install; it can write if the connection allows it. |
 | [`terraform`](src/claude_all/plugins/terraform/plugin.json) | Terraform Registry lookups, provider docs, module discovery. Needs Docker. |
 
 ## MCPs

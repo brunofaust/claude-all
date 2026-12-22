@@ -1202,6 +1202,8 @@ def install_codex_plugin(item: Item, scope: str) -> str:
     meta = json.loads(item.src.read_text())
     if meta.get("type", "claude-marketplace") != "claude-marketplace":
         return f"plugin {item.name} is shared; installed once"
+    if meta.get("codex") is False:
+        return f"skipped Codex plugin {item.name}: Codex cannot load it"
     plugin_ref = meta["plugin"]
     # Codex reads Claude marketplaces, so both hosts share one source.
     for command in (

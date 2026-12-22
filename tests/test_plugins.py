@@ -63,6 +63,13 @@ def test_install_leaves_an_mcp_the_installer_did_not_record(commands: list[str])
     assert not [command for command in commands if " mcp remove " in command]
 
 
+def test_plugin_codex_cannot_load_is_skipped_there(commands: list[str]) -> None:
+    message = cli.install_item(plugin("pg-aiguide"), cli.USER_CLAUDE_DIR)
+
+    assert "skipped Codex plugin pg-aiguide" in message
+    assert not [command for command in commands if command.startswith("codex")]
+
+
 @pytest.mark.parametrize(
     ("scope", "removed"),
     [
