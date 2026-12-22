@@ -53,12 +53,9 @@
     },
     {
       "name": "cloudformation-deployer",
-      "description": "Agent: Deploys CloudFormation stacks with your approval.",
+      "description": "Agent: Deploys CloudFormation stacks with your approval. Works with: cloudformation-reviewer.",
       "category": "aws",
       "source": "./src/claude_all/agents/aws/cloudformation-deployer",
-      "dependencies": [
-        "cloudformation-reviewer"
-      ],
       "agents": [
         "./agent.md"
       ],
@@ -125,12 +122,9 @@
     },
     {
       "name": "cost-audit-runner",
-      "description": "Agent: Finds idle or wasted AWS resources.",
+      "description": "Agent: Finds idle or wasted AWS resources. Works with: cost-explorer.",
       "category": "aws",
       "source": "./src/claude_all/agents/aws/cost-audit-runner",
-      "dependencies": [
-        "cost-explorer"
-      ],
       "agents": [
         "./agent.md"
       ],
@@ -197,12 +191,9 @@
     },
     {
       "name": "dynamodb-mutator",
-      "description": "Agent: Writes to DynamoDB — only with your confirmation.",
+      "description": "Agent: Writes to DynamoDB — only with your confirmation. Works with: dynamodb-inspector.",
       "category": "aws",
       "source": "./src/claude_all/agents/aws/dynamodb-mutator",
-      "dependencies": [
-        "dynamodb-inspector"
-      ],
       "agents": [
         "./agent.md"
       ],
@@ -315,12 +306,9 @@
     },
     {
       "name": "secrets-fetcher",
-      "description": "Agent: Looks up a secret in Secrets Manager — never prints the value.",
+      "description": "Agent: Looks up a secret in Secrets Manager — never prints the value. Works with: postgres-query.",
       "category": "aws",
       "source": "./src/claude_all/agents/aws/secrets-fetcher",
-      "dependencies": [
-        "postgres-query"
-      ],
       "agents": [
         "./agent.md"
       ],
@@ -479,12 +467,9 @@
     },
     {
       "name": "code-quality",
-      "description": "Agent: Runs all available linters and reports the results.",
+      "description": "Agent: Runs all available linters and reports the results. Works with: lint-fixer.",
       "category": "generic",
       "source": "./src/claude_all/agents/generic/code-quality",
-      "dependencies": [
-        "lint-fixer"
-      ],
       "agents": [
         "./agent.md"
       ],
@@ -592,16 +577,9 @@
     },
     {
       "name": "e2e-scenario-runner",
-      "description": "Agent: Runs a multi-step scenario across services and reports pass/fail.",
+      "description": "Agent: Runs a multi-step scenario across services and reports pass/fail. Works with: cloudwatch-inspector, dynamodb-inspector, aws-lambda-deployer, step-functions-tracer, sqs-monitor.",
       "category": "generic",
       "source": "./src/claude_all/agents/generic/e2e-scenario-runner",
-      "dependencies": [
-        "cloudwatch-inspector",
-        "dynamodb-inspector",
-        "aws-lambda-deployer",
-        "step-functions-tracer",
-        "sqs-monitor"
-      ],
       "agents": [
         "./agent.md"
       ],
@@ -1044,12 +1022,9 @@
     },
     {
       "name": "test-runner",
-      "description": "Agent: Runs your test suite and reports results.",
+      "description": "Agent: Runs your test suite and reports results. Works with: debugger.",
       "category": "support",
       "source": "./src/claude_all/agents/support/test-runner",
-      "dependencies": [
-        "debugger"
-      ],
       "agents": [
         "./agent.md"
       ],
@@ -1256,12 +1231,9 @@
     },
     {
       "name": "prek-stop-runner",
-      "description": "Hook: Runs prek once per response instead of once per edit.",
+      "description": "Hook: Runs prek once per response instead of once per edit. Works with: edited-files-accumulator.",
       "category": "hooks",
       "source": "./src/claude_all/hooks",
-      "dependencies": [
-        "edited-files-accumulator"
-      ],
       "hooks": {
         "Stop": [
           {
@@ -1519,14 +1491,9 @@
     },
     {
       "name": "agent-era-rules",
-      "description": "Instruction: Standing rules learned from running AI agents on a real codebase.",
+      "description": "Instruction: Standing rules learned from running AI agents on a real codebase. Works with: mock-drift-sweep, regression-gates, diff-retrospective.",
       "category": "instructions",
       "source": "./src/claude_all/instructions/agent-era-rules",
-      "dependencies": [
-        "mock-drift-sweep",
-        "regression-gates",
-        "diff-retrospective"
-      ],
       "hooks": {
         "SessionStart": [
           {
@@ -1664,12 +1631,9 @@
     },
     {
       "name": "tool-dispatch",
-      "description": "Instruction: Prefer built-in tools and agents over raw bash for common commands.",
+      "description": "Instruction: Prefer built-in tools and agents over raw bash for common commands. Works with: e2e-scenario-runner.",
       "category": "instructions",
       "source": "./src/claude_all/instructions/tool-dispatch",
-      "dependencies": [
-        "e2e-scenario-runner"
-      ],
       "hooks": {
         "SessionStart": [
           {
@@ -1781,13 +1745,9 @@
     },
     {
       "name": "aws-architecture",
-      "description": "Skill: Patterns for Lambda, SQS/SNS/EventBridge, DynamoDB, Step Functions.",
+      "description": "Skill: Patterns for Lambda, SQS/SNS/EventBridge, DynamoDB, Step Functions. Works with: terraform-deployer, aws-lambda-deployer.",
       "category": "aws",
       "source": "./src/claude_all/skills/aws",
-      "dependencies": [
-        "terraform-deployer",
-        "aws-lambda-deployer"
-      ],
       "skills": [
         "./aws-architecture"
       ],
@@ -1820,13 +1780,9 @@
     },
     {
       "name": "aws-cost-optimization",
-      "description": "Skill: Playbook for cutting AWS spend.",
+      "description": "Skill: Playbook for cutting AWS spend. Works with: cost-explorer, cost-audit-runner.",
       "category": "aws",
       "source": "./src/claude_all/skills/aws",
-      "dependencies": [
-        "cost-explorer",
-        "cost-audit-runner"
-      ],
       "skills": [
         "./aws-cost-optimization"
       ],
@@ -1847,28 +1803,18 @@
     },
     {
       "name": "aws-debug-loop",
-      "description": "Skill: How to debug a failing AWS dev environment step by step.",
+      "description": "Skill: How to debug a failing AWS dev environment step by step. Works with: cloudwatch-inspector, incident-responder.",
       "category": "aws",
       "source": "./src/claude_all/skills/aws",
-      "dependencies": [
-        "cloudwatch-inspector",
-        "incident-responder"
-      ],
       "skills": [
         "./aws-debug-loop"
       ]
     },
     {
       "name": "brunofaust-frontend-style",
-      "description": "Skill: Modern React/frontend rules Claude follows when writing your code.",
+      "description": "Skill: Modern React/frontend rules Claude follows when writing your code. Works with: vercel-react-best-practices, vercel-composition-patterns, vercel-react-view-transitions, web-design-guidelines.",
       "category": "frontend",
       "source": "./src/claude_all/skills/frontend",
-      "dependencies": [
-        "vercel-react-best-practices",
-        "vercel-composition-patterns",
-        "vercel-react-view-transitions",
-        "web-design-guidelines"
-      ],
       "skills": [
         "./brunofaust-frontend-style"
       ],
@@ -1993,14 +1939,9 @@
     },
     {
       "name": "adversarial-verification",
-      "description": "Skill: Don't say \"it works\" without running it and showing the output.",
+      "description": "Skill: Don't say \"it works\" without running it and showing the output. Works with: test-runner, e2e-scenario-runner, self-rationalization-guard.",
       "category": "generic",
       "source": "./src/claude_all/skills/generic",
-      "dependencies": [
-        "test-runner",
-        "e2e-scenario-runner",
-        "self-rationalization-guard"
-      ],
       "skills": [
         "./adversarial-verification"
       ],
@@ -2021,39 +1962,27 @@
     },
     {
       "name": "agent-orchestration",
-      "description": "Skill: Running many subagents at once — what breaks and how to dispatch around it.",
+      "description": "Skill: Running many subagents at once — what breaks and how to dispatch around it. Works with: adversarial-verification, wait-for-ready, merge-main.",
       "category": "generic",
       "source": "./src/claude_all/skills/generic",
-      "dependencies": [
-        "adversarial-verification",
-        "wait-for-ready",
-        "merge-main"
-      ],
       "skills": [
         "./agent-orchestration"
       ]
     },
     {
       "name": "architecture-decision-guard",
-      "description": "Skill: Don't add a new layer or abstraction without a real need.",
+      "description": "Skill: Don't add a new layer or abstraction without a real need. Works with: python-module-migration, python-module-migrator.",
       "category": "generic",
       "source": "./src/claude_all/skills/generic",
-      "dependencies": [
-        "python-module-migration",
-        "python-module-migrator"
-      ],
       "skills": [
         "./architecture-decision-guard"
       ]
     },
     {
       "name": "code-review-discipline",
-      "description": "Skill: Shared format and verdict rules for any review task.",
+      "description": "Skill: Shared format and verdict rules for any review task. Works with: subagent-prompting.",
       "category": "generic",
       "source": "./src/claude_all/skills/generic",
-      "dependencies": [
-        "subagent-prompting"
-      ],
       "skills": [
         "./code-review-discipline"
       ],
@@ -2074,24 +2003,18 @@
     },
     {
       "name": "diff-retrospective",
-      "description": "Skill: Turn recently merged PRs into new guardrails.",
+      "description": "Skill: Turn recently merged PRs into new guardrails. Works with: lessons-extractor.",
       "category": "generic",
       "source": "./src/claude_all/skills/generic",
-      "dependencies": [
-        "lessons-extractor"
-      ],
       "skills": [
         "./diff-retrospective"
       ]
     },
     {
       "name": "execution-trace-audit",
-      "description": "Skill: Trace a service's entrypoints to find dead code and bugs.",
+      "description": "Skill: Trace a service's entrypoints to find dead code and bugs. Works with: subagent-prompting.",
       "category": "generic",
       "source": "./src/claude_all/skills/generic",
-      "dependencies": [
-        "subagent-prompting"
-      ],
       "skills": [
         "./execution-trace-audit"
       ]
@@ -2125,26 +2048,18 @@
     },
     {
       "name": "implement-loop",
-      "description": "Skill: `/implement-loop` — implements an approved backlog one story at a time.",
+      "description": "Skill: `/implement-loop` — implements an approved backlog one story at a time. Works with: subagent-prompting, ship-pr.",
       "category": "generic",
       "source": "./src/claude_all/skills/generic",
-      "dependencies": [
-        "subagent-prompting",
-        "ship-pr"
-      ],
       "skills": [
         "./implement-loop"
       ]
     },
     {
       "name": "merge-main",
-      "description": "Skill: `/merge-main` — merges `origin/main` in and resolves real conflicts, not just text ones.",
+      "description": "Skill: `/merge-main` — merges `origin/main` in and resolves real conflicts, not just text ones. Works with: lint-fixer, test-runner.",
       "category": "generic",
       "source": "./src/claude_all/skills/generic",
-      "dependencies": [
-        "lint-fixer",
-        "test-runner"
-      ],
       "skills": [
         "./merge-main"
       ],
@@ -2177,26 +2092,18 @@
     },
     {
       "name": "mock-drift-sweep",
-      "description": "Skill: Update every mock after a function's signature changes.",
+      "description": "Skill: Update every mock after a function's signature changes. Works with: test-runner, test-author.",
       "category": "generic",
       "source": "./src/claude_all/skills/generic",
-      "dependencies": [
-        "test-runner",
-        "test-author"
-      ],
       "skills": [
         "./mock-drift-sweep"
       ]
     },
     {
       "name": "prek",
-      "description": "Skill: Setup and troubleshooting for the prek/pre-commit lint gate.",
+      "description": "Skill: Setup and troubleshooting for the prek/pre-commit lint gate. Works with: code-quality, lint-fixer.",
       "category": "generic",
       "source": "./src/claude_all/skills/generic",
-      "dependencies": [
-        "code-quality",
-        "lint-fixer"
-      ],
       "skills": [
         "./prek"
       ],
@@ -2226,18 +2133,9 @@
     },
     {
       "name": "repo-audit",
-      "description": "Skill: Full repo quality scorecard and improvement roadmap.",
+      "description": "Skill: Full repo quality scorecard and improvement roadmap. Works with: code-quality, lint-fixer, test-author, test-runner, security-audit, session-harvest, code-review-discipline.",
       "category": "generic",
       "source": "./src/claude_all/skills/generic",
-      "dependencies": [
-        "code-quality",
-        "lint-fixer",
-        "test-author",
-        "test-runner",
-        "security-audit",
-        "session-harvest",
-        "code-review-discipline"
-      ],
       "skills": [
         "./repo-audit"
       ]
@@ -2253,12 +2151,9 @@
     },
     {
       "name": "research-before-build",
-      "description": "Skill: Check nothing like this already exists before building it.",
+      "description": "Skill: Check nothing like this already exists before building it. Works with: gh-runner.",
       "category": "generic",
       "source": "./src/claude_all/skills/generic",
-      "dependencies": [
-        "gh-runner"
-      ],
       "skills": [
         "./research-before-build"
       ],
@@ -2288,24 +2183,18 @@
     },
     {
       "name": "retro",
-      "description": "Skill: `/retro` — turns recent history and code into a prioritized backlog of fixes.",
+      "description": "Skill: `/retro` — turns recent history and code into a prioritized backlog of fixes. Works with: resource-scaffolder.",
       "category": "generic",
       "source": "./src/claude_all/skills/generic",
-      "dependencies": [
-        "resource-scaffolder"
-      ],
       "skills": [
         "./retro"
       ]
     },
     {
       "name": "security-audit",
-      "description": "Skill: Whole-stack security review — app, secrets, dependencies, CI/CD, cloud.",
+      "description": "Skill: Whole-stack security review — app, secrets, dependencies, CI/CD, cloud. Works with: code-review-discipline.",
       "category": "generic",
       "source": "./src/claude_all/skills/generic",
-      "dependencies": [
-        "code-review-discipline"
-      ],
       "skills": [
         "./security-audit"
       ]
@@ -2344,33 +2233,18 @@
     },
     {
       "name": "ship",
-      "description": "Skill: `/ship` — lint, test, and commit. No review, no PR.",
+      "description": "Skill: `/ship` — lint, test, and commit. No review, no PR. Works with: lint-fixer, test-runner, git-committer, verification-loop.",
       "category": "generic",
       "source": "./src/claude_all/skills/generic",
-      "dependencies": [
-        "lint-fixer",
-        "test-runner",
-        "git-committer",
-        "verification-loop"
-      ],
       "skills": [
         "./ship"
       ]
     },
     {
       "name": "ship-pr",
-      "description": "Skill: `/ship-pr` — lint, test, review, docs, then opens the PR.",
+      "description": "Skill: `/ship-pr` — lint, test, review, docs, then opens the PR. Works with: lint-fixer, test-runner, docs-updater, git-committer, verification-loop, code-review-discipline, code-quality.",
       "category": "generic",
       "source": "./src/claude_all/skills/generic",
-      "dependencies": [
-        "lint-fixer",
-        "test-runner",
-        "docs-updater",
-        "git-committer",
-        "verification-loop",
-        "code-review-discipline",
-        "code-quality"
-      ],
       "skills": [
         "./ship-pr"
       ],
@@ -2403,12 +2277,9 @@
     },
     {
       "name": "subagent-prompting",
-      "description": "Skill: Checklist for writing prompts for subagents.",
+      "description": "Skill: Checklist for writing prompts for subagents. Works with: adversarial-verification.",
       "category": "generic",
       "source": "./src/claude_all/skills/generic",
-      "dependencies": [
-        "adversarial-verification"
-      ],
       "skills": [
         "./subagent-prompting"
       ],
@@ -2429,20 +2300,9 @@
     },
     {
       "name": "verification-loop",
-      "description": "Skill: Six-gate pre-PR checklist: lint, types, tests, coverage, security, diff.",
+      "description": "Skill: Six-gate pre-PR checklist: lint, types, tests, coverage, security, diff. Works with: code-quality, test-runner, brunofaust-python-style, test-author, alembic-migration, seo, web-design-guidelines, aws-architecture, aws-cost-optimization.",
       "category": "generic",
       "source": "./src/claude_all/skills/generic",
-      "dependencies": [
-        "code-quality",
-        "test-runner",
-        "brunofaust-python-style",
-        "test-author",
-        "alembic-migration",
-        "seo",
-        "web-design-guidelines",
-        "aws-architecture",
-        "aws-cost-optimization"
-      ],
       "skills": [
         "./verification-loop"
       ],
@@ -2521,12 +2381,9 @@
     },
     {
       "name": "brunofaust-python-style",
-      "description": "Skill: Modern Python style rules Claude follows when writing your code.",
+      "description": "Skill: Modern Python style rules Claude follows when writing your code. Works with: regression-gates.",
       "category": "python",
       "source": "./src/claude_all/skills/python",
-      "dependencies": [
-        "regression-gates"
-      ],
       "skills": [
         "./brunofaust-python-style"
       ],
@@ -2559,25 +2416,18 @@
     },
     {
       "name": "python-module-migration",
-      "description": "Skill: How to safely move a Python module and fix imports.",
+      "description": "Skill: How to safely move a Python module and fix imports. Works with: python-module-migrator, test-runner.",
       "category": "python",
       "source": "./src/claude_all/skills/python",
-      "dependencies": [
-        "python-module-migrator",
-        "test-runner"
-      ],
       "skills": [
         "./python-module-migration"
       ]
     },
     {
       "name": "seo",
-      "description": "Skill: SEO, GEO, and AEO checklist for pages and content.",
+      "description": "Skill: SEO, GEO, and AEO checklist for pages and content. Works with: web-design-guidelines.",
       "category": "web",
       "source": "./src/claude_all/skills/web",
-      "dependencies": [
-        "web-design-guidelines"
-      ],
       "skills": [
         "./seo"
       ],

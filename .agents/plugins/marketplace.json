@@ -180,7 +180,7 @@
     },
     {
       "name": "prek-stop-runner",
-      "description": "Hook: Runs prek once per response instead of once per edit.",
+      "description": "Hook: Runs prek once per response instead of once per edit. Works with: edited-files-accumulator.",
       "category": "hooks",
       "source": {
         "source": "local",
@@ -528,7 +528,7 @@
     },
     {
       "name": "agent-era-rules",
-      "description": "Instruction: Standing rules learned from running AI agents on a real codebase.",
+      "description": "Instruction: Standing rules learned from running AI agents on a real codebase. Works with: mock-drift-sweep, regression-gates, diff-retrospective.",
       "category": "instructions",
       "source": {
         "source": "local",
@@ -996,7 +996,7 @@
     },
     {
       "name": "brunofaust-frontend-style",
-      "description": "Skill: Modern React/frontend rules Claude follows when writing your code.",
+      "description": "Skill: Modern React/frontend rules Claude follows when writing your code. Works with: vercel-react-best-practices, vercel-composition-patterns, vercel-react-view-transitions, web-design-guidelines.",
       "category": "frontend",
       "source": {
         "source": "local",
@@ -1168,7 +1168,7 @@
     },
     {
       "name": "adversarial-verification",
-      "description": "Skill: Don't say \"it works\" without running it and showing the output.",
+      "description": "Skill: Don't say \"it works\" without running it and showing the output. Works with: self-rationalization-guard.",
       "category": "generic",
       "source": {
         "source": "local",
@@ -1200,7 +1200,7 @@
     },
     {
       "name": "agent-orchestration",
-      "description": "Skill: Running many subagents at once — what breaks and how to dispatch around it.",
+      "description": "Skill: Running many subagents at once — what breaks and how to dispatch around it. Works with: adversarial-verification, wait-for-ready, merge-main.",
       "category": "generic",
       "source": {
         "source": "local",
@@ -1216,7 +1216,7 @@
     },
     {
       "name": "architecture-decision-guard",
-      "description": "Skill: Don't add a new layer or abstraction without a real need.",
+      "description": "Skill: Don't add a new layer or abstraction without a real need. Works with: python-module-migration.",
       "category": "generic",
       "source": {
         "source": "local",
@@ -1232,7 +1232,7 @@
     },
     {
       "name": "code-review-discipline",
-      "description": "Skill: Shared format and verdict rules for any review task.",
+      "description": "Skill: Shared format and verdict rules for any review task. Works with: subagent-prompting.",
       "category": "generic",
       "source": {
         "source": "local",
@@ -1280,7 +1280,7 @@
     },
     {
       "name": "execution-trace-audit",
-      "description": "Skill: Trace a service's entrypoints to find dead code and bugs.",
+      "description": "Skill: Trace a service's entrypoints to find dead code and bugs. Works with: subagent-prompting.",
       "category": "generic",
       "source": {
         "source": "local",
@@ -1344,7 +1344,7 @@
     },
     {
       "name": "implement-loop",
-      "description": "Skill: `/implement-loop` — implements an approved backlog one story at a time.",
+      "description": "Skill: `/implement-loop` — implements an approved backlog one story at a time. Works with: subagent-prompting, ship-pr.",
       "category": "generic",
       "source": {
         "source": "local",
@@ -1468,7 +1468,7 @@
     },
     {
       "name": "repo-audit",
-      "description": "Skill: Full repo quality scorecard and improvement roadmap.",
+      "description": "Skill: Full repo quality scorecard and improvement roadmap. Works with: security-audit, session-harvest, code-review-discipline.",
       "category": "generic",
       "source": {
         "source": "local",
@@ -1548,7 +1548,7 @@
     },
     {
       "name": "retro",
-      "description": "Skill: `/retro` — turns recent history and code into a prioritized backlog of fixes.",
+      "description": "Skill: `/retro` — turns recent history and code into a prioritized backlog of fixes. Works with: resource-scaffolder.",
       "category": "generic",
       "source": {
         "source": "local",
@@ -1564,7 +1564,7 @@
     },
     {
       "name": "security-audit",
-      "description": "Skill: Whole-stack security review — app, secrets, dependencies, CI/CD, cloud.",
+      "description": "Skill: Whole-stack security review — app, secrets, dependencies, CI/CD, cloud. Works with: code-review-discipline.",
       "category": "generic",
       "source": {
         "source": "local",
@@ -1628,7 +1628,7 @@
     },
     {
       "name": "ship",
-      "description": "Skill: `/ship` — lint, test, and commit. No review, no PR.",
+      "description": "Skill: `/ship` — lint, test, and commit. No review, no PR. Works with: verification-loop.",
       "category": "generic",
       "source": {
         "source": "local",
@@ -1644,7 +1644,7 @@
     },
     {
       "name": "ship-pr",
-      "description": "Skill: `/ship-pr` — lint, test, review, docs, then opens the PR.",
+      "description": "Skill: `/ship-pr` — lint, test, review, docs, then opens the PR. Works with: verification-loop, code-review-discipline.",
       "category": "generic",
       "source": {
         "source": "local",
@@ -1688,7 +1688,7 @@
     },
     {
       "name": "subagent-prompting",
-      "description": "Skill: Checklist for writing prompts for subagents.",
+      "description": "Skill: Checklist for writing prompts for subagents. Works with: adversarial-verification.",
       "category": "generic",
       "source": {
         "source": "local",
@@ -1720,7 +1720,7 @@
     },
     {
       "name": "verification-loop",
-      "description": "Skill: Six-gate pre-PR checklist: lint, types, tests, coverage, security, diff.",
+      "description": "Skill: Six-gate pre-PR checklist: lint, types, tests, coverage, security, diff. Works with: brunofaust-python-style, alembic-migration, seo, web-design-guidelines, aws-architecture, aws-cost-optimization.",
       "category": "generic",
       "source": {
         "source": "local",
@@ -1828,7 +1828,7 @@
     },
     {
       "name": "brunofaust-python-style",
-      "description": "Skill: Modern Python style rules Claude follows when writing your code.",
+      "description": "Skill: Modern Python style rules Claude follows when writing your code. Works with: regression-gates.",
       "category": "python",
       "source": {
         "source": "local",
@@ -1888,7 +1888,7 @@
     },
     {
       "name": "seo",
-      "description": "Skill: SEO, GEO, and AEO checklist for pages and content.",
+      "description": "Skill: SEO, GEO, and AEO checklist for pages and content. Works with: web-design-guidelines.",
       "category": "web",
       "source": {
         "source": "local",

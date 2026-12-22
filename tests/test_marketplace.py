@@ -27,7 +27,7 @@ def test_committed_marketplaces_are_in_sync() -> None:
 
 @pytest.mark.parametrize("path", build_marketplace.outputs())
 def test_every_entry_resolves(path: Path) -> None:
-    """Catches name clashes, dangling dependencies and paths missing after a copy to the cache."""
+    """Catches name clashes, automatic installs and paths missing after a copy to the cache."""
     plugins = json.loads(path.read_text(encoding="utf-8"))["plugins"]
     names = [plugin["name"] for plugin in plugins]
     assert len(names) == len(set(names))
@@ -37,7 +37,7 @@ def test_every_entry_resolves(path: Path) -> None:
         files = re.findall(r"\$\{CLAUDE_PLUGIN_ROOT\}/([^\"\\]+)", json.dumps(plugin))
         for relative in [*plugin.get("skills", []), *plugin.get("agents", []), *files]:
             assert (root / relative).exists(), f"{plugin['name']}: {relative}"
-        assert set(plugin.get("dependencies", [])) <= set(names), plugin["name"]
+        assert "dependencies" not in plugin, "the user picks every plugin"
 
 
 def test_mcp_secrets_come_from_the_environment() -> None:

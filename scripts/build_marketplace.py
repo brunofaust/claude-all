@@ -86,16 +86,18 @@ def plugin_entry(
         parts["hooks"] = {"hooks": hooks} if codex else hooks
 
     source = f"./{root.relative_to(ROOT)}"
+    description = f"{LABELS[item.kind]}: {descriptions[str(item.src.relative_to(ROOT))]}"
+    # Listed, not `dependencies`: the user picks every plugin, nothing is pulled in.
+    if related := [names[key] for key in requires if not (codex and key.startswith("agents/"))]:
+        description += f" Works with: {', '.join(related)}."
     entry: dict[str, object] = {
         "name": item.name,
-        "description": f"{LABELS[item.kind]}: {descriptions[str(item.src.relative_to(ROOT))]}",
+        "description": description,
         "category": item.subcategory,
         "source": {"source": "local", "path": source} if codex else source,
     }
     if codex:
         entry["policy"] = {"installation": "AVAILABLE", "authentication": "ON_INSTALL"}
-    elif requires:
-        entry["dependencies"] = [names[key] for key in requires]
     return entry | parts
 
 

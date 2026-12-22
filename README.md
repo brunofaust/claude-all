@@ -76,7 +76,7 @@ What differs from the CLI installer:
 | --- | --- | --- |
 | Names | Prefixed: `/seo:seo`, `git-runner:git-runner` | Plain: `/seo`, `git-runner` |
 | `CLAUDE.md`/`AGENTS.md` snippets | Printed into context by a `SessionStart` hook; subagents don't see them | Written into the file |
-| Required resources | Installed automatically in Claude; pick them yourself in Codex | Installed automatically |
+| Related resources | Only what you pick is installed; each description lists what it works with | Installed automatically |
 | MCP secrets | Read from the environment variables `CONTEXT7_API_KEY` and `POSTGRES_URL` | Read from the macOS keychain |
 | Codex | No agents (Codex plugins can't carry them); hooks run after you trust them | Agents included |
 | [Tools](#tools) | Not available, they are OS packages | Installed |
