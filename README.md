@@ -59,7 +59,7 @@ the ones you want and don't need the `claude-all` CLI:
 ```bash
 # Claude Code (inside a session, `/plugin` opens the same list as a picker)
 claude plugin marketplace add brunofaust/claude-all
-claude plugin install seo@claude-all git-runner@claude-all
+claude plugin install seo@claude-all   # one plugin per command
 
 # Codex
 codex plugin marketplace add brunofaust/claude-all
