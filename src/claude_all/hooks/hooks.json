@@ -1,5 +1,5 @@
 {
-  "_comment": "Install metadata for the standalone hook scripts in this directory. Each key is a <name>.py here, wired by `claude-all ... coding hooks`. event = Claude Code hook event; matcher = tool-name regex (empty = all tools); timeout is in seconds for both Claude Code and Codex. codex = false marks a Claude-only hook with no safe Codex equivalent. Symlinks install WITHOUT a kind prefix (<name>.py) and the settings merge dedups by basename, so re-install cleanly replaces a prior (incl. hand-wired) entry.",
+  "_comment": "Install metadata for the standalone hook scripts in this directory. Each key is a <name>.py here, wired by `claude-all ... coding hooks`. event = Claude Code hook event; matcher = tool-name regex (empty = all tools); timeout is in seconds for both Claude Code and Codex. codex = false marks a Claude-only hook with no safe Codex equivalent. requires = other resources this hook needs, listed in its plugin marketplace description. Symlinks install WITHOUT a kind prefix (<name>.py) and the settings merge dedups by basename, so re-install cleanly replaces a prior (incl. hand-wired) entry.",
   "config-protection": {"event": "PreToolUse", "matcher": "Edit|Write|MultiEdit", "timeout": 2, "codex": false},
   "worktree-isolation-guard": {"event": "PreToolUse", "matcher": "Edit|Write|MultiEdit", "timeout": 2, "codex": false},
   "mock-spec-guard": {"event": "PreToolUse", "matcher": "Edit|Write|MultiEdit", "timeout": 2},
@@ -17,7 +17,7 @@
   "uv-run-guard": {"event": "PreToolUse", "matcher": "Bash", "timeout": 2},
   "suggest-compact": {"event": "PreToolUse", "matcher": "", "timeout": 2},
   "edited-files-accumulator": {"event": "PostToolUse", "matcher": "Edit|Write|MultiEdit", "timeout": 2},
-  "prek-stop-runner": {"event": "Stop", "matcher": "", "timeout": 60},
+  "prek-stop-runner": {"event": "Stop", "matcher": "", "timeout": 60, "requires": ["hooks/edited-files-accumulator"]},
   "python-style-skill-loader": {"event": "SessionStart", "matcher": "", "timeout": 5},
   "worktree-count-nudge": {"event": "SessionStart", "matcher": "", "timeout": 5}
 }

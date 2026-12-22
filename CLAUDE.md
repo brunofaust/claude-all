@@ -41,6 +41,15 @@ support). The root `.pre-commit-hooks.yaml` is GENERATED from those specs — re
 `tests/test_prek_hooks.py` fails when it drifts. Checkers must stay stdlib-only, exit 1 on
 findings (or set `stdout_findings`), and fail closed (exit 2) on zero input.
 
+### Plugin marketplace
+
+`.claude-plugin/marketplace.json` (Claude) and `.agents/plugins/marketplace.json` (Codex) are
+GENERATED, one plugin per resource, with descriptions taken from the README rows. After adding,
+renaming or rewiring a resource, or editing its README row, regenerate them with
+`uv run python scripts/build_marketplace.py`; `tests/test_marketplace.py` fails when they drift.
+Hooks and skills must stay self-contained in their own folder: a plugin is copied without the
+rest of the repo. Entries carry no `version`, so users follow the commit.
+
 ### `--rebuild`
 
 `claude-all --rebuild` regenerates the Codex agents that this installer already
