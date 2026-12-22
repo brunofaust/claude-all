@@ -8,7 +8,7 @@ user-invocable: true
 
 # /merge-main — check changes + semantics → merge → resolve conflicts → summarize
 
-A `ship-pr`-style orchestrator for the one job parallel sessions get wrong: **pulling origin/main into
+A `done-pr`-style orchestrator for the one job parallel sessions get wrong: **pulling origin/main into
 your branch**. Git's merge only resolves *textual* overlap. When session A lands work on main and
 session B has been editing in parallel, the merge can report **zero conflicts and still be wrong** —
 because the conflict is *semantic*, not textual:
@@ -104,13 +104,13 @@ git rev-parse HEAD                        # record pre-merge HEAD so the merge c
    file main re-introduced that this branch intentionally removed (or restore one main still needs),
    update call sites for a renamed/changed contract, drop dangling references, de-duplicate parallel
    implementations. Then run the **gates** to prove the resolution holds: `lint-fixer` → `test-runner`
-   → `verification-loop` (the `/ship` sequence). A red gate after resolution means a conflict is still
+   → `verification-loop` (the `/done` sequence). A red gate after resolution means a conflict is still
    unresolved — fix it (loop back) before finalizing.
 
 6. **Finalize & summarize.** Commit the merge on the **current branch** (`git commit --no-edit`), then
    give the user a concise summary: incoming commits, textual conflicts resolved, semantic conflicts
    found + how each was resolved, gate results, and the merge SHA. **Do not push** and do **not** open
-   a PR — that's a separate, explicit step (`/ship-pr`). Never force-push.
+   a PR — that's a separate, explicit step (`/done-pr`). Never force-push.
 
 ## When to STOP and ask (the only escalation)
 
@@ -143,7 +143,7 @@ choose not to proceed.
 - **Delegate, don't inline.** The semantic read and the gates each run in their own agent; one PASS/FAIL
   line per step.
 - **Local merge only.** Finalize commits to the current branch; pushing and PR-opening are out of scope
-  (`/ship-pr`). Never force-push or enable auto-merge from here.
+  (`/done-pr`). Never force-push or enable auto-merge from here.
 
 ## Fallback — older git without `git merge-tree --write-tree`
 

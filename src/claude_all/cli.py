@@ -1056,7 +1056,7 @@ def annotate_installed(items: list[Item]) -> None:
 # A resource may ship a per-resource `claude-all.json` companion — an extensible
 # manifest (today: `{"requires": ["kind/name", ...]}`, room to grow). Installing a
 # resource pulls in its dependency CLOSURE (transitive, cycle-safe), so e.g.
-# installing the ship-pr skill also installs the agents it delegates to. The
+# installing the done-pr skill also installs the agents it delegates to. The
 # manifest lives BESIDE the resource (like hook.json / claude_md.md), so deleting
 # the resource deletes its deps too — no central manifest to drift, the same
 # anti-orphan property the prune feature enforces from the other direction.

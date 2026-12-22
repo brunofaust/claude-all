@@ -301,9 +301,9 @@ Reusable know-how Claude loads on demand — a checklist, a workflow, or a style
 | [humanink](src/claude_all/skills/generic/humanink/SKILL.md) | Detects AI-sounding writing and rewrites it to sound human. |
 | [repo-audit](src/claude_all/skills/generic/repo-audit/SKILL.md) | Full repo quality scorecard and improvement roadmap. |
 | [session-harvest](src/claude_all/skills/generic/session-harvest/SKILL.md) | Mines your Claude Code history for what to automate next. |
-| [ship](src/claude_all/skills/generic/ship/SKILL.md) | `/ship` — lint, test, and commit. No review, no PR. |
+| [done](src/claude_all/skills/generic/done/SKILL.md) | `/done` — lint, test, and commit. No review, no PR. |
 | [merge-main](src/claude_all/skills/generic/merge-main/SKILL.md) | `/merge-main` — merges `origin/main` in and resolves real conflicts, not just text ones. |
-| [ship-pr](src/claude_all/skills/generic/ship-pr/SKILL.md) | `/ship-pr` — lint, test, review, docs, then opens the PR. |
+| [done-pr](src/claude_all/skills/generic/done-pr/SKILL.md) | `/done-pr` — lint, test, review, docs, then opens the PR. |
 | [resource-scaffolder](src/claude_all/skills/generic/resource-scaffolder/SKILL.md) | Turns an approved idea into a real skill, agent, or hook. |
 | [implement-loop](src/claude_all/skills/generic/implement-loop/SKILL.md) | `/implement-loop` — implements an approved backlog one story at a time. |
 | [retro](src/claude_all/skills/generic/retro/SKILL.md) | `/retro` — turns recent history and code into a prioritized backlog of fixes. |

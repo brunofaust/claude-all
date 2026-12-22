@@ -79,7 +79,7 @@ PRE_COMPACTION_INSTRUCTION_IDENTITIES = {
     "skills/research-before-build",
     "skills/self-rationalization-guard",
     "skills/seo",
-    "skills/ship-pr",
+    "skills/done-pr",
     "skills/subagent-prompting",
     "skills/verification-loop",
     "tools/rtk",

@@ -1,11 +1,11 @@
 ---
-name: ship
-description: "Use to run the quality gates and commit locally, stopping on the first failure. No review and no PR (use ship-pr for that)."
+name: done
+description: "Use to run the quality gates and commit locally, stopping on the first failure. No review and no PR (use done-pr for that)."
 disable-model-invocation: true
 user-invocable: true
 ---
 
-# /ship — audit → lint → test → verify → commit
+# /done — audit → lint → test → verify → commit
 
 A thin orchestrator for the common "I'm done with this change, get it clean and committed" loop. It
 **delegates each step to the focused agent/skill** (keeping this session's context clean) and **stops
@@ -32,7 +32,7 @@ If the working tree is clean, stop: "nothing to ship".
    the diff** — a trivial rename/format/one-liner gets a quick pass, feature code gets the full
    checklist — but is never skipped, and never strips a hard rule (a boundary model, an owner class, a
    docstring stay). **Security surface** (secrets, auth, input handling): flag it here for a fuller
-   `security-review` under `/ship-pr` — `/ship` does not run the full review.
+   `security-review` under `/done-pr` — `/done` does not run the full review.
 2. **Test-coverage gate — confirm the change ships its tests (BEFORE lint/test run).** Inspect the
    working diff and split it into *behavior* changes (a new feature, endpoint, business rule, bug fix)
    vs. pure refactor/rename/format/docs/config. For every behavior change:
@@ -60,7 +60,7 @@ If the working tree is clean, stop: "nothing to ship".
 4. **Tests — `test-runner` agent.** Run the affected tests. If anything is red, **stop** and report
    the failures verbatim (do not "fix" by deleting/skipping tests). Hand off to `debugger` only if the
    user asks.
-5. **Gate the CHANGED files — `prek` on both stages, 100% green.** `/ship` is the fast commit loop,
+5. **Gate the CHANGED files — `prek` on both stages, 100% green.** `/done` is the fast commit loop,
    so it gates *your* changes (not the whole repo) — on **both** stages so a pre-push hook on your code
    still runs:
    ```bash
@@ -72,20 +72,20 @@ If the working tree is clean, stop: "nothing to ship".
    `lint-fixer`; never `# noqa` / `SKIP=` / `--no-verify` / config-loosening), then re-run. Read the
    per-hook status, not the exit colour — a `(no files to check) Skipped` on a file it should inspect
    is a **vacuous pass**, so `git add` first (→ the `prek` skill's *vacuous PASS* section). The
-   whole-repo, no-pre-existing-amnesty full gate is `/ship-pr`'s job, not this fast loop's.
+   whole-repo, no-pre-existing-amnesty full gate is `/done-pr`'s job, not this fast loop's.
 6. **Verify — `verification-loop` skill.** Run the pre-commit gate table (lint/format → types → tests
    → coverage → security/secrets → diff review) to a single READY / NOT READY verdict. If NOT READY,
    stop with the failing gates.
 7. **Commit — `git-committer` agent (after confirm).** Only when every gate is green: show the diff
    summary and the proposed Conventional Commits message, get a one-word confirm, then commit to the
-   **current branch**. Never branch/push/PR here — that's `/ship-pr`.
+   **current branch**. Never branch/push/PR here — that's `/done-pr`.
 
 ## Rules
 
 - **Your changes ship full green — both stages.** `prek` must be zero-`Failed` on the CHANGED set,
-  pre-commit AND pre-push, before commit. `/ship` is the fast loop, so it does not gate the whole repo:
+  pre-commit AND pre-push, before commit. `/done` is the fast loop, so it does not gate the whole repo:
   a pre-existing failure in a file you didn't touch won't block a quick commit. The whole-repo,
-  no-pre-existing-amnesty `--all-files` gate belongs to `/ship-pr`, before anything goes out.
+  no-pre-existing-amnesty `--all-files` gate belongs to `/done-pr`, before anything goes out.
 - **Stop-on-hard-fail.** A missing-test gap (a behavior change with no unit and/or e2e/integration
   coverage), a red test, an unfixable lint finding, a red `prek` stage, or a NOT-READY verdict halts
   the pipeline — report and let the user decide. Don't paper over a gate to keep moving.
@@ -94,12 +94,12 @@ If the working tree is clean, stop: "nothing to ship".
   for the code. Shipping a feature with no business-requirement coverage is a hard gap, not a warning.
 - **Delegate, don't inline.** Each verbose step runs in its agent so this context stays small.
 - **Confirm the commit.** Committing is the one state-changing step; show the message and wait for yes.
-- **Light by design.** No code review, no security review, no PR. Reach for `/ship-pr` when the change
+- **Light by design.** No code review, no security review, no PR. Reach for `/done-pr` when the change
   warrants review or you're opening a PR.
 
 ## Output
 
 A PASS/FAIL line per step, then the commit SHA (or the reason the pipeline stopped):
 ```
-ship: audit ✓ (py) · coverage ✓ (unit + e2e) · lint ✓ · tests ✓ (42 passed) · prek ✓ (pre-commit+pre-push, all-files) · verify READY · commit <sha>
+done: audit ✓ (py) · coverage ✓ (unit + e2e) · lint ✓ · tests ✓ (42 passed) · prek ✓ (pre-commit+pre-push, all-files) · verify READY · commit <sha>
 ```

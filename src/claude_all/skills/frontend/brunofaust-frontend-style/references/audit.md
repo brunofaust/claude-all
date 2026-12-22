@@ -1,6 +1,6 @@
 # Audit checklist — the judgment gate for a changed frontend file
 
-> Reference page for the `brunofaust-frontend-style` skill. `/ship` and `/ship-pr`
+> Reference page for the `brunofaust-frontend-style` skill. `/done` and `/done-pr`
 > run this against **every changed `.tsx` / `.jsx` / `.ts` / `.vue` / `.svelte`
 > file** as a standard step — the frontend counterpart to
 > `brunofaust-python-style`'s `references/audit.md`.

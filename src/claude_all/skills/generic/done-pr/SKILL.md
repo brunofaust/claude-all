@@ -1,14 +1,14 @@
 ---
-name: ship-pr
+name: done-pr
 description: >-
-  Use when opening a PR, shipping for review or completing a substantive change that needs review. For a local commit without a PR, use ship.
+  Use when opening a PR, shipping for review or completing a substantive change that needs review. For a local commit without a PR, use done.
 disable-model-invocation: false
 user-invocable: true
 ---
 
-# /ship-pr — [P1 mutate] → [P2 verify+review, parallel] → [P3 docs+commit+PR]
+# /done-pr — [P1 mutate] → [P2 verify+review, parallel] → [P3 docs+commit+PR]
 
-The heavier sibling of `/ship`: it adds the review gate and PR creation for changes that are going out
+The heavier sibling of `/done`: it adds the review gate and PR creation for changes that are going out
 for others to see. Review runs **once here**, on the assembled diff — deliberately NOT on every commit
 (that's slow and noisy). Each step delegates to its focused agent/skill; the pipeline **stops on the
 first hard failure**.
@@ -130,13 +130,13 @@ surface the diff doesn't touch); a skipped review is not a failure.
 
 ## Optional tail — review an already-open PR
 
-`/ship-pr` reviews the *working diff before* it becomes a PR. To review an *already-opened* PR by
+`/done-pr` reviews the *working diff before* it becomes a PR. To review an *already-opened* PR by
 number (someone else's, or a re-review after pushes), use the existing **`review`** skill —
 `review <pr#>` — rather than folding PR-number review into this pipeline.
 
 ## Rules
 
-- **Review once, here — not per commit.** Keep `/ship` cheap; pay the review cost when you're actually
+- **Review once, here — not per commit.** Keep `/done` cheap; pay the review cost when you're actually
   opening a PR.
 - **Every PR is full green — no pre-existing-issue amnesty.** `prek run --all-files` on BOTH stages
   (pre-commit + pre-push) over the whole repo must be zero-`Failed` before the PR opens. A hook failing
@@ -165,5 +165,5 @@ number (someone else's, or a re-review after pushes), use the existing **`review
 ## Output
 
 ```
-ship-pr: [P1] audit ✓ (py) · lint ✓  ‖  [P2 parallel] coverage ✓ (unit+e2e) · tests ✓ · prek ✓ (both stages, all-files) · review ✓ (0 block, 2 warn) · sec ✓ · seo n/a · arch n/a · iac n/a · migration n/a · deps ✓ (1 bumped, current) ‖  [P3] docs ✓ · commit <sha> · PR #NN
+done-pr: [P1] audit ✓ (py) · lint ✓  ‖  [P2 parallel] coverage ✓ (unit+e2e) · tests ✓ · prek ✓ (both stages, all-files) · review ✓ (0 block, 2 warn) · sec ✓ · seo n/a · arch n/a · iac n/a · migration n/a · deps ✓ (1 bumped, current) ‖  [P3] docs ✓ · commit <sha> · PR #NN
 ```

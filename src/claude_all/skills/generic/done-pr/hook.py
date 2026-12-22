@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Nudge hook for the ship-pr skill. Fires PreToolUse on Bash. If the command is a ``git commit``
+"""Nudge hook for the done-pr skill. Fires PreToolUse on Bash. If the command is a ``git commit``
 or ``git push``, emit a one-time, non-blocking reminder per Claude Code session to route the
-change through the ``/ship-pr`` workflow (gates -> review -> docs -> PR) instead of an ad-hoc
+change through the ``/done-pr`` workflow (gates -> review -> docs -> PR) instead of an ad-hoc
 commit + PR. A hook cannot invoke a skill, so this only reminds Claude; Claude decides whether
-to run ``/ship-pr``.
+to run ``/done-pr``.
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ def main() -> int:
 
     # One nudge per session
     session_id = data.get("session_id") or "no-session"
-    flag = os.path.join(tempfile.gettempdir(), f"claude-all-ship-pr-nudge-{session_id}.flag")
+    flag = os.path.join(tempfile.gettempdir(), f"claude-all-done-pr-nudge-{session_id}.flag")
     # re-fire at most once per hour (flag mtime = last-fired time), so a long
     # session keeps the conventions fresh instead of being reminded only once.
     with contextlib.suppress(OSError):
@@ -49,13 +49,13 @@ def main() -> int:
             "hookSpecificOutput": {
                 "hookEventName": "PreToolUse",
                 "additionalContext": (
-                    "Reminder (ship-pr, first git commit/push this session): if this change is "
-                    "going out for review, route it through the /ship-pr skill instead of an "
+                    "Reminder (done-pr, first git commit/push this session): if this change is "
+                    "going out for review, route it through the /done-pr skill instead of an "
                     "ad-hoc commit + PR — it runs simplify -> lint -> tests -> verification -> "
                     "code-review (gate) -> docs/CLAUDE.md refresh, then opens a PR (ready for "
-                    "review) after confirmation. For a quick local commit with no review/PR, /ship "
+                    "review) after confirmation. For a quick local commit with no review/PR, /done "
                     "is lighter. "
-                    "If you are ALREADY inside /ship-pr (or the user asked for a plain commit), "
+                    "If you are ALREADY inside /done-pr (or the user asked for a plain commit), "
                     "ignore this and proceed."
                 ),
             }

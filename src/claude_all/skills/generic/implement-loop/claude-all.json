@@ -1,6 +1,6 @@
 {
   "requires": [
     "skills/subagent-prompting",
-    "skills/ship-pr"
+    "skills/done-pr"
   ]
 }

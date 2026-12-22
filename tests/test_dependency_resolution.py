@@ -181,11 +181,11 @@ class TestShippedManifests:
         ]
         assert dangling == [], f"dangling requires: {dangling}"
 
-    def test_ship_pr_pulls_its_agents(self) -> None:
-        """Installing ship-pr installs the agents it delegates to."""
+    def test_done_pr_pulls_its_agents(self) -> None:
+        """Installing done-pr installs the agents it delegates to."""
         items = discover([])
-        ship_pr = next((i for i in items if state_key(i.kind, i.name) == "skills/ship-pr"), None)
-        if ship_pr is None:  # pragma: no cover - skill always ships today
-            pytest.skip("ship-pr not present")
-        closure, _, _ = resolve_closure([ship_pr], items)
+        done_pr = next((i for i in items if state_key(i.kind, i.name) == "skills/done-pr"), None)
+        if done_pr is None:  # pragma: no cover - skill always ships today
+            pytest.skip("done-pr not present")
+        closure, _, _ = resolve_closure([done_pr], items)
         assert {"agents/lint-fixer", "agents/test-runner", "agents/git-committer"} <= keys(closure)

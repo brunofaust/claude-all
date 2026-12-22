@@ -51,7 +51,7 @@ per-story diffs. Use the naive loop for spikes; use this for delivering a planne
    progress file, so the next iteration starts from current truth, not stale context.
 7. **Next story**, until the backlog is empty.
 
-When the backlog is done, hand off to **`/ship-pr`** to review the assembled change and open the PR.
+When the backlog is done, hand off to **`/done-pr`** to review the assembled change and open the PR.
 
 ## Rules
 
@@ -63,11 +63,11 @@ When the backlog is done, hand off to **`/ship-pr`** to review the assembled cha
   story that fails twice, write it to progress and **ask the user**. Cap retries (≈2) — never loop a
   failing story indefinitely.
 - **Confirm before the run** — it writes code and commits. Commit per story to the current branch;
-  leave pushing/PR to `/ship-pr`.
+  leave pushing/PR to `/done-pr`.
 - **Per-story evidence** — each commit's claim of "done" follows `adversarial-verification` (ran it,
   quoted output) — not "should work".
 
 ## Output
 
 A running log: per story → `id · done|blocked|escalated · commit <sha> · [bN] covered`, then a final
-summary (stories completed, anything escalated) and the hand-off to `/ship-pr`.
+summary (stories completed, anything escalated) and the hand-off to `/done-pr`.

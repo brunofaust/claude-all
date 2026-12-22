@@ -2045,6 +2045,50 @@
       ]
     },
     {
+      "name": "done",
+      "description": "Skill: `/done` — lint, test, and commit. No review, no PR. Works with: lint-fixer, test-runner, git-committer, verification-loop.",
+      "category": "generic",
+      "source": "./src/claude_all/skills/generic",
+      "skills": [
+        "./done"
+      ]
+    },
+    {
+      "name": "done-pr",
+      "description": "Skill: `/done-pr` — lint, test, review, docs, then opens the PR. Works with: lint-fixer, test-runner, docs-updater, git-committer, verification-loop, code-review-discipline, code-quality.",
+      "category": "generic",
+      "source": "./src/claude_all/skills/generic",
+      "skills": [
+        "./done-pr"
+      ],
+      "hooks": {
+        "PreToolUse": [
+          {
+            "matcher": "Bash",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/done-pr/hook.py\"",
+                "timeout": 2
+              }
+            ]
+          }
+        ],
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/done-pr/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "name": "execution-trace-audit",
       "description": "Skill: Trace a service's entrypoints to find dead code and bugs. Works with: subagent-prompting.",
       "category": "generic",
@@ -2082,7 +2126,7 @@
     },
     {
       "name": "implement-loop",
-      "description": "Skill: `/implement-loop` — implements an approved backlog one story at a time. Works with: subagent-prompting, ship-pr.",
+      "description": "Skill: `/implement-loop` — implements an approved backlog one story at a time. Works with: subagent-prompting, done-pr.",
       "category": "generic",
       "source": "./src/claude_all/skills/generic",
       "skills": [
@@ -2264,50 +2308,6 @@
       "skills": [
         "./session-harvest"
       ]
-    },
-    {
-      "name": "ship",
-      "description": "Skill: `/ship` — lint, test, and commit. No review, no PR. Works with: lint-fixer, test-runner, git-committer, verification-loop.",
-      "category": "generic",
-      "source": "./src/claude_all/skills/generic",
-      "skills": [
-        "./ship"
-      ]
-    },
-    {
-      "name": "ship-pr",
-      "description": "Skill: `/ship-pr` — lint, test, review, docs, then opens the PR. Works with: lint-fixer, test-runner, docs-updater, git-committer, verification-loop, code-review-discipline, code-quality.",
-      "category": "generic",
-      "source": "./src/claude_all/skills/generic",
-      "skills": [
-        "./ship-pr"
-      ],
-      "hooks": {
-        "PreToolUse": [
-          {
-            "matcher": "Bash",
-            "hooks": [
-              {
-                "type": "command",
-                "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/ship-pr/hook.py\"",
-                "timeout": 2
-              }
-            ]
-          }
-        ],
-        "SessionStart": [
-          {
-            "matcher": "",
-            "hooks": [
-              {
-                "type": "command",
-                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/ship-pr/claude_md.md\"",
-                "timeout": 5
-              }
-            ]
-          }
-        ]
-      }
     },
     {
       "name": "subagent-prompting",

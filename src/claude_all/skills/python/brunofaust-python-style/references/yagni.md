@@ -237,7 +237,7 @@ Deletion-pass questions, per unit:
 
 ## Audit checklist — run on every changed file
 
-`/ship` and `/ship-pr` audit each changed file against this list as a **standard
+`/done` and `/done-pr` audit each changed file against this list as a **standard
 step**. For each changed file, flag and fix:
 
 - [ ] **Pass-through chain** — a method calls a private method that calls another

@@ -44,7 +44,7 @@ Do not fall back to guessing from file contents.
 
 | Ask | Tool | Notes |
 | --- | --- | --- |
-| Risk-score a diff / "what needs tests" | `detect_changes_tool`, then `query_graph_tool(pattern="tests_for")` per high-risk function it names | Primary tool for `/ship-pr`'s gate. `base` defaults to `HEAD~1` — pass the PR's actual merge-base when known. `tests_for` turns "this function changed" into "and here's whether a test covers it" — don't stop at the risk score alone. |
+| Risk-score a diff / "what needs tests" | `detect_changes_tool`, then `query_graph_tool(pattern="tests_for")` per high-risk function it names | Primary tool for `/done-pr`'s gate. `base` defaults to `HEAD~1` — pass the PR's actual merge-base when known. `tests_for` turns "this function changed" into "and here's whether a test covers it" — don't stop at the risk score alone. |
 | Blast radius / execution-flow impact | `get_affected_flows_tool` + `get_impact_radius_tool` | Feeds review context, not a pass/fail signal by itself. |
 | Dead code | `refactor_tool(mode="dead_code")` | **Apply the false-positive filter below before reporting anything.** |
 | Rename preview | `refactor_tool(mode="rename", old_name=..., new_name=...)` | Returns an edit list + `refactor_id` — you never call `apply_refactor_tool` on it; hand the preview back for a human/main-session decision. |
