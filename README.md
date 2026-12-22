@@ -345,6 +345,7 @@ A plugin is a third-party tool installed via `claude plugin install` (Claude Cod
 | --- | --- |
 | [`context7`](src/claude_all/plugins/context7/plugin.json) | Fresh library docs on demand. Sign in once per host; no API key. |
 | [`playwright`](src/claude_all/plugins/playwright/plugin.json) | Browser automation — navigate, click, fill, screenshot. |
+| [`postgres`](src/claude_all/plugins/postgres/plugin.json) | Query and inspect any Postgres database, plus best-practice skills (Microsoft). Add a read-only connection after install; it can write if the connection allows it. |
 | [`terraform`](src/claude_all/plugins/terraform/plugin.json) | Terraform Registry lookups, provider docs, module discovery. Needs Docker. |
 
 ## MCPs
@@ -354,7 +355,6 @@ MCP servers with no published plugin. Each lives at
 
 | MCP | What it's for |
 | --- | --- |
-| [`postgres`](src/claude_all/mcps/postgres/mcp.json) | Read-only SQL against a Postgres DB (set the connection URL after install). |
 | [`code-review-graph`](src/claude_all/mcps/code-review-graph/mcp.json) | Codebase knowledge graph — risk-scored diff review, hub/bridge detection, surprise-scoring, knowledge gaps, dead code. Run `code-review-graph build` in each target repo after install. |
 
 **Secrets:** an MCP config value prefixed `keychain:NAME` is resolved from the macOS
@@ -363,7 +363,7 @@ plaintext. The installer prints the required setup message after installation. S
 one once:
 
 ```bash
-security add-generic-password -U -a "$USER" -s "POSTGRES_URL" -w   # prompts for the value
+security add-generic-password -U -a "$USER" -s "NAME" -w   # prompts for the value
 ```
 
 Re-run the same command with a new value to rotate it — no MCP re-install needed.
