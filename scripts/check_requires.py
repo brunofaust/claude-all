@@ -3,7 +3,7 @@
 
 Also checks that resources named by an instruction snippet are in its `requires`.
 Targets are resolved via the installer's own `discover()`, never re-derived here.
-Exit 0 = all resolve, 1 = dangling/malformed entry.
+Exit 0 = all resolve, 1 = dangling/malformed entry, 2 = zero discovery.
 """
 
 from __future__ import annotations
@@ -19,17 +19,20 @@ INSTRUCTIONS_DIR = SRC / "claude_all" / "instructions"
 CODE_SPAN = re.compile(r"`([^`\s]+)`")
 
 
-def load_resource_keys() -> set[str]:
-    """Return every installable resource key (``kind/name``) via the installer."""
+def load_resource_keys() -> tuple[set[str], int]:
+    """Return every installable resource key (``kind/name``) via the installer and the count."""
     sys.path.insert(0, str(SRC))
     from claude_all.cli import discover, state_key
 
-    return {state_key(it.kind, it.name) for it in discover([])}
+    items = list(discover([]))
+    return {state_key(it.kind, it.name) for it in items}, len(items)
 
 
-def find_violations(known: set[str]) -> list[str]:
+def find_violations(known: set[str]) -> tuple[list[str], int]:
+    """Return findings and the number of manifests scanned."""
     findings: list[str] = []
-    for manifest in sorted((SRC / "claude_all").rglob("claude-all.json")):
+    manifests = sorted((SRC / "claude_all").rglob("claude-all.json"))
+    for manifest in manifests:
         rel = manifest.relative_to(REPO_ROOT)
         try:
             config = json.loads(manifest.read_text(encoding="utf-8"))
@@ -48,17 +51,21 @@ def find_violations(known: set[str]) -> list[str]:
                     f"{rel}: requires '{dep}' — no such resource (renamed/deleted? "
                     "a built-in like /code-review does not belong in requires)"
                 )
-    return findings
+    return findings, len(manifests)
 
 
 def find_undeclared_instruction_refs(
-    known: set[str], instructions_dir: Path = INSTRUCTIONS_DIR
-) -> list[str]:
+    known: set[str], instructions_dir: Path | None = None
+) -> tuple[list[str], int]:
+    """Return findings and the number of instruction snippets scanned."""
+    if instructions_dir is None:
+        instructions_dir = INSTRUCTIONS_DIR
     keys_by_name: dict[str, set[str]] = {}
     for key in known:
         keys_by_name.setdefault(key.split("/", 1)[1], set()).add(key)
     findings: list[str] = []
-    for snippet in sorted(instructions_dir.glob("*/claude_md.md")):
+    snippets = sorted(instructions_dir.glob("*/claude_md.md"))
+    for snippet in snippets:
         manifest = snippet.parent / "claude-all.json"
         declared: set[str] = set()
         if manifest.exists():
@@ -75,13 +82,34 @@ def find_undeclared_instruction_refs(
                     f"{rel}: names `{token}` but its claude-all.json does not require "
                     + " or ".join(sorted(candidates))
                 )
-    return findings
+    return findings, len(snippets)
 
 
 def main() -> int:
-    """CLI entry point — print findings to stdout, exit 1 on any."""
-    known = load_resource_keys()
-    findings = find_violations(known) + find_undeclared_instruction_refs(known)
+    """CLI entry point — print findings to stdout, exit 1 on findings, 2 on zero discovery."""
+    # Discovery counts (fail-open prevention)
+    known, installer_count = load_resource_keys()
+    findings, manifest_count = find_violations(known)
+    snippet_findings, snippet_count = find_undeclared_instruction_refs(known)
+    findings += snippet_findings
+
+    # Zero-discovery checks — fail hard if any mechanism finds nothing
+    zero_patterns = []
+    if installer_count == 0:
+        zero_patterns.append("discover([]) (installer resources)")
+    if manifest_count == 0:
+        zero_patterns.append("rglob('claude-all.json') in src/claude_all/")
+    if snippet_count == 0:
+        zero_patterns.append("glob('*/claude_md.md') in instructions/")
+
+    if zero_patterns:
+        print(
+            f"ZERO DISCOVERY: the following patterns matched nothing: {', '.join(zero_patterns)}",
+            file=sys.stderr,
+        )
+        return 2
+
+    # Print findings if any
     for finding in findings:
         print(finding)
     if findings:
@@ -92,6 +120,9 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
+
+    # Clean pass — print scanned=N denominator (counts manifests as primary target)
+    print(f"scanned={manifest_count}", file=sys.stderr)
     return 0
 
 
