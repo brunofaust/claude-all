@@ -27,9 +27,11 @@ def load_resource_keys() -> set[str]:
     return {state_key(it.kind, it.name) for it in discover([])}
 
 
-def find_violations(known: set[str]) -> list[str]:
+def find_violations(known: set[str]) -> tuple[list[str], int]:
     findings: list[str] = []
+    count = 0
     for manifest in sorted((SRC / "claude_all").rglob("claude-all.json")):
+        count += 1
         rel = manifest.relative_to(REPO_ROOT)
         try:
             config = json.loads(manifest.read_text(encoding="utf-8"))
@@ -48,17 +50,19 @@ def find_violations(known: set[str]) -> list[str]:
                     f"{rel}: requires '{dep}' — no such resource (renamed/deleted? "
                     "a built-in like /code-review does not belong in requires)"
                 )
-    return findings
+    return findings, count
 
 
 def find_undeclared_instruction_refs(
     known: set[str], instructions_dir: Path = INSTRUCTIONS_DIR
-) -> list[str]:
+) -> tuple[list[str], int]:
     keys_by_name: dict[str, set[str]] = {}
     for key in known:
         keys_by_name.setdefault(key.split("/", 1)[1], set()).add(key)
     findings: list[str] = []
+    count = 0
     for snippet in sorted(instructions_dir.glob("*/claude_md.md")):
+        count += 1
         manifest = snippet.parent / "claude-all.json"
         declared: set[str] = set()
         if manifest.exists():
@@ -75,13 +79,26 @@ def find_undeclared_instruction_refs(
                     f"{rel}: names `{token}` but its claude-all.json does not require "
                     + " or ".join(sorted(candidates))
                 )
-    return findings
+    return findings, count
 
 
 def main() -> int:
-    """CLI entry point — print findings to stdout, exit 1 on any."""
+    """CLI entry point — print findings to stdout, exit 1 on any, exit 2 on zero discovery."""
     known = load_resource_keys()
-    findings = find_violations(known) + find_undeclared_instruction_refs(known)
+    violations, manifest_count = find_violations(known)
+    refs, snippet_count = find_undeclared_instruction_refs(known)
+    findings = violations + refs
+    scanned = manifest_count + snippet_count
+    print(f"scanned={scanned}", file=sys.stderr)
+    if scanned == 0:
+        print(
+            "check_requires: zero discovery — no files matched "
+            "`src/claude_all/**/claude-all.json` or "
+            "`src/claude_all/instructions/*/claude_md.md`; "
+            "nothing inspected, refusing to exit 0",
+            file=sys.stderr,
+        )
+        return 2
     for finding in findings:
         print(finding)
     if findings:

@@ -41,7 +41,7 @@ def test_undeclared_reference_is_reported(tmp_path: Path) -> None:
     """
     root = snippet(tmp_path, "Load `foo-skill`; delegate to `bar-agent`.\n", ["agents/bar-agent"])
 
-    findings = check_requires.find_undeclared_instruction_refs(KNOWN, root)
+    findings, _count = check_requires.find_undeclared_instruction_refs(KNOWN, root)
 
     assert len(findings) == 1
     assert "`foo-skill`" in findings[0]
@@ -60,11 +60,59 @@ def test_declared_and_non_resource_tokens_pass(tmp_path: Path) -> None:
         ["skills/foo-skill"],
     )
 
-    assert check_requires.find_undeclared_instruction_refs(KNOWN, root) == []
+    assert check_requires.find_undeclared_instruction_refs(KNOWN, root) == ([], 1)
 
 
 def test_shipped_instructions_declare_every_reference() -> None:
     """Every shipped instruction requires each resource it names."""
     known = check_requires.load_resource_keys()
 
-    assert check_requires.find_undeclared_instruction_refs(known) == []
+    findings, count = check_requires.find_undeclared_instruction_refs(known)
+
+    assert findings == []
+    assert count >= 1
+
+
+def test_main_clean_run_prints_scanned_and_exits_zero(monkeypatch, capsys) -> None:
+    """A clean run prints a single scanned=N line and exits 0."""
+    monkeypatch.setattr(check_requires, "find_violations", lambda known: ([], 3))
+    monkeypatch.setattr(check_requires, "find_undeclared_instruction_refs", lambda known: ([], 2))
+
+    assert check_requires.main() == 0
+
+    out, err = capsys.readouterr()
+    assert out == ""
+    assert "scanned=5" in err
+
+
+def test_main_zero_discovery_exits_two(monkeypatch, capsys) -> None:
+    """Zero discovery is a hard failure naming the patterns that matched nothing."""
+    monkeypatch.setattr(check_requires, "find_violations", lambda known: ([], 0))
+    monkeypatch.setattr(check_requires, "find_undeclared_instruction_refs", lambda known: ([], 0))
+
+    assert check_requires.main() == 2
+
+    _out, err = capsys.readouterr()
+    assert "scanned=0" in err
+    assert "zero discovery" in err
+    assert "src/claude_all/**/claude-all.json" in err
+    assert "src/claude_all/instructions/*/claude_md.md" in err
+
+
+def test_main_genuine_failure_still_exits_one(monkeypatch, capsys) -> None:
+    """A genuine validation failure still exits 1 with its findings unchanged."""
+    monkeypatch.setattr(
+        check_requires,
+        "find_violations",
+        lambda known: (
+            ["src/claude_all/skills/x/claude-all.json: requires 'nope' — no such resource"],
+            1,
+        ),
+    )
+    monkeypatch.setattr(check_requires, "find_undeclared_instruction_refs", lambda known: ([], 0))
+
+    assert check_requires.main() == 1
+
+    out, err = capsys.readouterr()
+    assert "nope" in out
+    assert "scanned=1" in err
