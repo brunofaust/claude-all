@@ -12,6 +12,8 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SPEC = importlib.util.spec_from_file_location(
     "check_requires", REPO_ROOT / "scripts" / "check_requires.py"
@@ -68,3 +70,15 @@ def test_shipped_instructions_declare_every_reference() -> None:
     known = check_requires.load_resource_keys()
 
     assert check_requires.find_undeclared_instruction_refs(known) == []
+
+
+def test_main_prints_scanned_count_on_success(capsys: pytest.CaptureFixture) -> None:
+    """A clean run prints scanned=N to stderr and exits 0."""
+    exit_code = check_requires.main()
+
+    assert exit_code == 0
+    captured = capsys.readouterr()
+    assert captured.err.strip().startswith("scanned=")
+    count = int(captured.err.strip().split("=", 1)[1])
+    assert count > 0
+    assert captured.out == ""
