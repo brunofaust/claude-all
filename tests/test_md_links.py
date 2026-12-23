@@ -256,24 +256,30 @@ def discover(filters):
         import check_md_links
 
         monkeypatch.setattr(check_md_links, "ROOT", test_dir)
-        # Add test src to path for discover import
+        # Add test src to path for discover import (parent of claude_all package)
         import sys
 
-        sys.path.insert(0, str(src_dir))
+        sys.path.insert(0, str(test_dir / "src"))
         return test_dir
 
     def test_json_clean_tree(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
         """--json on a clean tree emits pass=true with counts and empty findings."""
+        import check_md_links
+
         test_dir = self._setup_test_repo(tmp_path, monkeypatch)
         test_file = test_dir / "clean.md"
         test_file.write_text("[self](clean.md)")
-        monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [test_file])
+        monkeypatch.setattr(check_md_links, "tracked_markdown", lambda: [test_file])
+        # Mock check_readme_coverage to return no findings (avoids real discover import)
+        monkeypatch.setattr(
+            check_md_links,
+            "check_readme_coverage",
+            lambda: {"findings": [], "counts": {"resources_checked": 0}, "unlinked_resources": []},
+        )
 
         import json
         import sys
         from io import StringIO
-
-        import check_md_links
 
         # Capture stdout/stderr
         old_stdout = sys.stdout
@@ -296,22 +302,28 @@ def discover(filters):
         assert data["counts"]["files_scanned"] == 1
         assert data["counts"]["links_examined"] == 1
         assert data["counts"]["files_skipped_vendored"] == 0
-        assert data["counts"]["resources_checked"] >= 0
+        assert data["counts"]["resources_checked"] == 0
         assert data["broken_links"] == []
         assert data["unlinked_resources"] == []
 
     def test_json_broken_link(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
         """--json with a broken link emits pass=false with broken_links details."""
+        import check_md_links
+
         test_dir = self._setup_test_repo(tmp_path, monkeypatch)
         test_file = test_dir / "broken.md"
         test_file.write_text("[broken](nonexistent.md)")
-        monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [test_file])
+        monkeypatch.setattr(check_md_links, "tracked_markdown", lambda: [test_file])
+        # Mock check_readme_coverage to return no findings (avoids real discover import)
+        monkeypatch.setattr(
+            check_md_links,
+            "check_readme_coverage",
+            lambda: {"findings": [], "counts": {"resources_checked": 0}, "unlinked_resources": []},
+        )
 
         import json
         import sys
         from io import StringIO
-
-        import check_md_links
 
         old_stdout = sys.stdout
         old_stderr = sys.stderr
@@ -339,29 +351,31 @@ def discover(filters):
 
     def test_json_unlinked_resource(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
         """--json with an unlinked resource emits pass=false with unlinked_resources details."""
-        # We need to mock discover to return a fake item not linked in README
-        from dataclasses import dataclass
+        import check_md_links
 
-        @dataclass
-        class FakeItem:
-            kind: str
-            name: str
-            src: Path
+        self._setup_test_repo(tmp_path, monkeypatch)
 
-        test_dir = self._setup_test_repo(tmp_path, monkeypatch)
-        fake_item = FakeItem(
-            kind="skills", name="test-skill", src=test_dir / "unlinked_skill" / "SKILL.md"
-        )
-
+        import json
         import sys
         from io import StringIO
 
-        import check_md_links
-
         # Mock tracked_markdown to return empty list (no markdown files to check)
-        monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [])
-        # Mock discover where it's imported in check_readme_coverage
-        monkeypatch.setattr("claude_all.cli.discover", lambda _: [fake_item])
+        monkeypatch.setattr(check_md_links, "tracked_markdown", lambda: [])
+        # Mock check_readme_coverage to return an unlinked resource
+        monkeypatch.setattr(
+            check_md_links,
+            "check_readme_coverage",
+            lambda: {
+                "findings": [
+                    "README.md: undocumented -> skills/test-skill "
+                    "(add a row linking unlinked_skill/SKILL.md)"
+                ],
+                "counts": {"resources_checked": 1},
+                "unlinked_resources": [
+                    {"path": "unlinked_skill/SKILL.md", "kind": "skills", "name": "test-skill"}
+                ],
+            },
+        )
 
         old_stdout = sys.stdout
         old_stderr = sys.stderr
@@ -371,12 +385,13 @@ def discover(filters):
             sys.argv = ["check_md_links.py", "--json"]
             exit_code = check_md_links.main()
             stdout = sys.stdout.getvalue()
-            assert sys.stderr.getvalue() == ""
+            stderr = sys.stderr.getvalue()
         finally:
             sys.stdout = old_stdout
             sys.stderr = old_stderr
 
         assert exit_code == 1
+        assert stderr == ""  # No count line on stderr in JSON mode
         data = json.loads(stdout)
         assert data["pass"] is False
         assert len(data["unlinked_resources"]) == 1
@@ -385,19 +400,26 @@ def discover(filters):
         assert ur["kind"] == "skills"
         assert ur["name"] == "test-skill"
         assert data["broken_links"] == []
+        assert data["counts"]["resources_checked"] == 1
 
     def test_default_output_unchanged(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture
     ) -> None:
         """Default (non-JSON) output and exit codes are unchanged."""
+        import check_md_links
+
         test_dir = self._setup_test_repo(tmp_path, monkeypatch)
         test_file = test_dir / "broken.md"
         test_file.write_text("[broken](nonexistent.md)")
-        monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [test_file])
+        monkeypatch.setattr(check_md_links, "tracked_markdown", lambda: [test_file])
+        # Mock check_readme_coverage to return no findings (avoids real discover import)
+        monkeypatch.setattr(
+            check_md_links,
+            "check_readme_coverage",
+            lambda: {"findings": [], "counts": {"resources_checked": 0}, "unlinked_resources": []},
+        )
 
         import sys
-
-        import check_md_links
 
         sys.argv = ["check_md_links.py"]
         exit_code = check_md_links.main()
