@@ -141,7 +141,11 @@ class TestCheckLinks:
         # tracked-but-deleted file must be skipped, not crash read_text()
         missing = tmp_path / "GONE.md"
         monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [missing])
-        assert check_links(registry=[]) == []
+        result = check_links(registry=[])
+        assert result["broken_links"] == []
+        assert result["files_scanned"] == 0
+        assert result["links_examined"] == 0
+        assert result["vendored_skipped"] == 0
 
 
 def test_non_vendored_routes_use_discoverable_skill_names() -> None:
@@ -218,3 +222,418 @@ def test_claude_hook_examples_use_timeout_seconds() -> None:
                 findings.append(f"{path.relative_to(ROOT)}: timeout={value}")
 
     assert findings == []
+
+
+class TestJsonOutput:
+    """Tests for the --json output mode."""
+
+    def _make_fake_item(self, kind: str, subcategory: str, name: str, src: Path):
+        """Create a fake Item-like object for testing."""
+        from dataclasses import dataclass
+
+        @dataclass
+        class FakeItem:
+            kind: str
+            subcategory: str
+            name: str
+            src: Path
+
+        return FakeItem(kind, subcategory, name, src)
+
+    def test_json_clean_tree(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        """--json on a clean tree emits valid JSON with pass=true and no findings."""
+        # Create a minimal clean repo structure
+        (tmp_path / "README.md").write_text("# Test\n\n[skill](skills/test/SKILL.md)\n")
+        (tmp_path / "skills" / "test").mkdir(parents=True)
+        (tmp_path / "skills" / "test" / "SKILL.md").write_text("---\nname: test\n---\n")
+        (tmp_path / "vendored.json").write_text('{"vendored": []}')
+        monkeypatch.chdir(tmp_path)
+        # Add project src to path BEFORE importing check_md_links
+        monkeypatch.syspath_prepend(str(ROOT / "src"))
+        monkeypatch.setattr("check_md_links.ROOT", tmp_path)
+        # Mock tracked_markdown to return our test files
+        monkeypatch.setattr(
+            "check_md_links.tracked_markdown",
+            lambda: [tmp_path / "README.md", tmp_path / "skills" / "test" / "SKILL.md"],
+        )
+        # Mock discover to return only our test skill, which IS linked in README
+        test_skill = self._make_fake_item(
+            "skills", "test", "test", tmp_path / "skills" / "test" / "SKILL.md"
+        )
+        monkeypatch.setattr("claude_all.cli.discover", lambda _: [test_skill])
+        # Enable JSON mode
+        monkeypatch.setattr("sys.argv", ["check_md_links.py", "--json"])
+
+        import io
+        import sys
+
+        from check_md_links import main
+
+        old_stdout = sys.stdout
+        sys.stdout = io.StringIO()
+        try:
+            exit_code = main()
+            output = sys.stdout.getvalue()
+        finally:
+            sys.stdout = old_stdout
+
+        assert exit_code == 0
+        data = json.loads(output)
+        assert data["pass"] is True
+        assert data["broken_links"] == []
+        assert data["unlinked_resources"] == []
+        assert "files_scanned" in data
+        assert "links_examined" in data
+        assert "resources_checked" in data
+        assert "vendored_skipped" in data
+
+    def test_json_with_broken_link(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        """--json with a broken link emits pass=false and includes the broken link details."""
+        (tmp_path / "README.md").write_text("# Test\n")
+        (tmp_path / "test.md").write_text("See [broken](does_not_exist.md)\n")
+        (tmp_path / "vendored.json").write_text('{"vendored": []}')
+        monkeypatch.chdir(tmp_path)
+        monkeypatch.syspath_prepend(str(ROOT / "src"))
+        monkeypatch.setattr("check_md_links.ROOT", tmp_path)
+        monkeypatch.setattr(
+            "check_md_links.tracked_markdown",
+            lambda: [tmp_path / "README.md", tmp_path / "test.md"],
+        )
+        # Mock discover to return empty (no resources to check)
+        monkeypatch.setattr("claude_all.cli.discover", lambda _: [])
+        # Enable JSON mode
+        monkeypatch.setattr("sys.argv", ["check_md_links.py", "--json"])
+
+        import io
+        import sys
+
+        from check_md_links import main
+
+        old_stdout = sys.stdout
+        sys.stdout = io.StringIO()
+        try:
+            exit_code = main()
+            output = sys.stdout.getvalue()
+        finally:
+            sys.stdout = old_stdout
+
+        assert exit_code == 1
+        data = json.loads(output)
+        assert data["pass"] is False
+        assert len(data["broken_links"]) == 1
+        bl = data["broken_links"][0]
+        assert bl["file"] == "test.md"
+        assert bl["line_number"] == 1
+        assert bl["raw_target"] == "does_not_exist.md"
+        assert "does_not_exist.md" in bl["resolved_path"]
+        assert data["unlinked_resources"] == []
+
+    def test_json_with_unlinked_resource(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """--json with an unlinked resource emits pass=false and includes the resource path."""
+        (tmp_path / "README.md").write_text("# Test\n")
+        (tmp_path / "skills" / "test").mkdir(parents=True)
+        (tmp_path / "skills" / "test" / "SKILL.md").write_text("---\nname: test-skill\n---\n")
+        (tmp_path / "vendored.json").write_text('{"vendored": []}')
+        monkeypatch.chdir(tmp_path)
+        monkeypatch.syspath_prepend(str(ROOT / "src"))
+        monkeypatch.setattr("check_md_links.ROOT", tmp_path)
+        monkeypatch.setattr(
+            "check_md_links.tracked_markdown",
+            lambda: [tmp_path / "README.md", tmp_path / "skills" / "test" / "SKILL.md"],
+        )
+        # Mock discover to return our test skill, which is NOT linked in README
+        test_skill = self._make_fake_item(
+            "skills", "test", "test-skill", tmp_path / "skills" / "test" / "SKILL.md"
+        )
+        monkeypatch.setattr("claude_all.cli.discover", lambda _: [test_skill])
+        # Enable JSON mode
+        monkeypatch.setattr("sys.argv", ["check_md_links.py", "--json"])
+
+        import io
+        import sys
+
+        from check_md_links import main
+
+        old_stdout = sys.stdout
+        sys.stdout = io.StringIO()
+        try:
+            exit_code = main()
+            output = sys.stdout.getvalue()
+        finally:
+            sys.stdout = old_stdout
+
+        assert exit_code == 1
+        data = json.loads(output)
+        assert data["pass"] is False
+        assert data["broken_links"] == []
+        assert len(data["unlinked_resources"]) == 1
+        assert data["unlinked_resources"][0]["path"] == "skills/test/SKILL.md"
+
+    def test_default_output_unchanged(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Default (non-JSON) output is byte-identical to before."""
+        (tmp_path / "README.md").write_text("# Test\n\n[skill](skills/test/SKILL.md)\n")
+        (tmp_path / "skills" / "test").mkdir(parents=True)
+        (tmp_path / "skills" / "test" / "SKILL.md").write_text("---\nname: test\n---\n")
+        (tmp_path / "vendored.json").write_text('{"vendored": []}')
+        monkeypatch.chdir(tmp_path)
+        monkeypatch.syspath_prepend(str(ROOT / "src"))
+        monkeypatch.setattr("check_md_links.ROOT", tmp_path)
+        monkeypatch.setattr(
+            "check_md_links.tracked_markdown",
+            lambda: [tmp_path / "README.md", tmp_path / "skills" / "test" / "SKILL.md"],
+        )
+        # Mock discover to return only our test skill, which IS linked in README
+        test_skill = self._make_fake_item(
+            "skills", "test", "test", tmp_path / "skills" / "test" / "SKILL.md"
+        )
+        monkeypatch.setattr("claude_all.cli.discover", lambda _: [test_skill])
+        # Default mode (no --json)
+        monkeypatch.setattr("sys.argv", ["check_md_links.py"])
+
+        import io
+        import sys
+
+        from check_md_links import main
+
+        old_stdout = sys.stdout
+        old_stderr = sys.stderr
+        sys.stdout = io.StringIO()
+        sys.stderr = io.StringIO()
+        try:
+            exit_code = main()
+            stdout_output = sys.stdout.getvalue()
+            stderr_output = sys.stderr.getvalue()
+        finally:
+            sys.stdout = old_stdout
+            sys.stderr = old_stderr
+
+        assert exit_code == 0
+        assert stdout_output == ""
+        assert stderr_output == ""
+
+    def test_human_output_with_broken_link(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Human output format for broken links matches original."""
+        (tmp_path / "README.md").write_text("# Test\n")
+        (tmp_path / "test.md").write_text("See [broken](does_not_exist.md)\n")
+        (tmp_path / "vendored.json").write_text('{"vendored": []}')
+        monkeypatch.chdir(tmp_path)
+        monkeypatch.syspath_prepend(str(ROOT / "src"))
+        monkeypatch.setattr("check_md_links.ROOT", tmp_path)
+        monkeypatch.setattr(
+            "check_md_links.tracked_markdown",
+            lambda: [tmp_path / "README.md", tmp_path / "test.md"],
+        )
+        monkeypatch.setattr("claude_all.cli.discover", lambda _: [])
+        monkeypatch.setattr("sys.argv", ["check_md_links.py"])
+
+        import io
+        import sys
+
+        from check_md_links import main
+
+        old_stdout = sys.stdout
+        old_stderr = sys.stderr
+        sys.stdout = io.StringIO()
+        sys.stderr = io.StringIO()
+        try:
+            exit_code = main()
+            stdout_output = sys.stdout.getvalue()
+            stderr_output = sys.stderr.getvalue()
+        finally:
+            sys.stdout = old_stdout
+            sys.stderr = old_stderr
+
+        assert exit_code == 1
+        assert "test.md:1: broken-link -> does_not_exist.md" in stdout_output
+        assert "1 finding(s)." in stderr_output
+
+    def test_human_output_with_unlinked_resource(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Human output format for unlinked resources matches original (kind/name/path)."""
+        (tmp_path / "README.md").write_text("# Test\n")
+        (tmp_path / "skills" / "test").mkdir(parents=True)
+        (tmp_path / "skills" / "test" / "SKILL.md").write_text("---\nname: test-skill\n---\n")
+        (tmp_path / "vendored.json").write_text('{"vendored": []}')
+        monkeypatch.chdir(tmp_path)
+        monkeypatch.syspath_prepend(str(ROOT / "src"))
+        monkeypatch.setattr("check_md_links.ROOT", tmp_path)
+        monkeypatch.setattr(
+            "check_md_links.tracked_markdown",
+            lambda: [tmp_path / "README.md", tmp_path / "skills" / "test" / "SKILL.md"],
+        )
+        test_skill = self._make_fake_item(
+            "skills", "test", "test-skill", tmp_path / "skills" / "test" / "SKILL.md"
+        )
+        monkeypatch.setattr("claude_all.cli.discover", lambda _: [test_skill])
+        monkeypatch.setattr("sys.argv", ["check_md_links.py"])
+
+        import io
+        import sys
+
+        from check_md_links import main
+
+        old_stdout = sys.stdout
+        old_stderr = sys.stderr
+        sys.stdout = io.StringIO()
+        sys.stderr = io.StringIO()
+        try:
+            exit_code = main()
+            stdout_output = sys.stdout.getvalue()
+            stderr_output = sys.stderr.getvalue()
+        finally:
+            sys.stdout = old_stdout
+            sys.stderr = old_stderr
+
+        assert exit_code == 1
+        assert (
+            "README.md: undocumented -> skills/test-skill (add a row linking skills/test/SKILL.md)"
+            in stdout_output
+        )
+        assert "1 finding(s)." in stderr_output
+
+    def test_exit_codes_identical_both_modes_broken_link(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Exit codes are identical in JSON and human mode for broken link."""
+        (tmp_path / "README.md").write_text("# Test\n")
+        (tmp_path / "test.md").write_text("See [broken](does_not_exist.md)\n")
+        (tmp_path / "vendored.json").write_text('{"vendored": []}')
+        monkeypatch.chdir(tmp_path)
+        monkeypatch.syspath_prepend(str(ROOT / "src"))
+        monkeypatch.setattr("check_md_links.ROOT", tmp_path)
+        monkeypatch.setattr(
+            "check_md_links.tracked_markdown",
+            lambda: [tmp_path / "README.md", tmp_path / "test.md"],
+        )
+        monkeypatch.setattr("claude_all.cli.discover", lambda _: [])
+
+        import io
+        import sys
+
+        from check_md_links import main
+
+        # Test JSON mode
+        monkeypatch.setattr("sys.argv", ["check_md_links.py", "--json"])
+        old_stdout = sys.stdout
+        sys.stdout = io.StringIO()
+        try:
+            exit_json = main()
+        finally:
+            sys.stdout = old_stdout
+
+        # Test human mode
+        monkeypatch.setattr("sys.argv", ["check_md_links.py"])
+        old_stdout = sys.stdout
+        old_stderr = sys.stderr
+        sys.stdout = io.StringIO()
+        sys.stderr = io.StringIO()
+        try:
+            exit_human = main()
+        finally:
+            sys.stdout = old_stdout
+            sys.stderr = old_stderr
+
+        assert exit_json == exit_human == 1
+
+    def test_exit_codes_identical_both_modes_unlinked_resource(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Exit codes are identical in JSON and human mode for unlinked resource."""
+        (tmp_path / "README.md").write_text("# Test\n")
+        (tmp_path / "skills" / "test").mkdir(parents=True)
+        (tmp_path / "skills" / "test" / "SKILL.md").write_text("---\nname: test-skill\n---\n")
+        (tmp_path / "vendored.json").write_text('{"vendored": []}')
+        monkeypatch.chdir(tmp_path)
+        monkeypatch.syspath_prepend(str(ROOT / "src"))
+        monkeypatch.setattr("check_md_links.ROOT", tmp_path)
+        monkeypatch.setattr(
+            "check_md_links.tracked_markdown",
+            lambda: [tmp_path / "README.md", tmp_path / "skills" / "test" / "SKILL.md"],
+        )
+        test_skill = self._make_fake_item(
+            "skills", "test", "test-skill", tmp_path / "skills" / "test" / "SKILL.md"
+        )
+        monkeypatch.setattr("claude_all.cli.discover", lambda _: [test_skill])
+
+        import io
+        import sys
+
+        from check_md_links import main
+
+        # Test JSON mode
+        monkeypatch.setattr("sys.argv", ["check_md_links.py", "--json"])
+        old_stdout = sys.stdout
+        sys.stdout = io.StringIO()
+        try:
+            exit_json = main()
+        finally:
+            sys.stdout = old_stdout
+
+        # Test human mode
+        monkeypatch.setattr("sys.argv", ["check_md_links.py"])
+        old_stdout = sys.stdout
+        old_stderr = sys.stderr
+        sys.stdout = io.StringIO()
+        sys.stderr = io.StringIO()
+        try:
+            exit_human = main()
+        finally:
+            sys.stdout = old_stdout
+            sys.stderr = old_stderr
+
+        assert exit_json == exit_human == 1
+
+    def test_exit_codes_identical_both_modes_clean(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Exit codes are identical in JSON and human mode for clean tree."""
+        (tmp_path / "README.md").write_text("# Test\n\n[skill](skills/test/SKILL.md)\n")
+        (tmp_path / "skills" / "test").mkdir(parents=True)
+        (tmp_path / "skills" / "test" / "SKILL.md").write_text("---\nname: test\n---\n")
+        (tmp_path / "vendored.json").write_text('{"vendored": []}')
+        monkeypatch.chdir(tmp_path)
+        monkeypatch.syspath_prepend(str(ROOT / "src"))
+        monkeypatch.setattr("check_md_links.ROOT", tmp_path)
+        monkeypatch.setattr(
+            "check_md_links.tracked_markdown",
+            lambda: [tmp_path / "README.md", tmp_path / "skills" / "test" / "SKILL.md"],
+        )
+        test_skill = self._make_fake_item(
+            "skills", "test", "test", tmp_path / "skills" / "test" / "SKILL.md"
+        )
+        monkeypatch.setattr("claude_all.cli.discover", lambda _: [test_skill])
+
+        import io
+        import sys
+
+        from check_md_links import main
+
+        # Test JSON mode
+        monkeypatch.setattr("sys.argv", ["check_md_links.py", "--json"])
+        old_stdout = sys.stdout
+        sys.stdout = io.StringIO()
+        try:
+            exit_json = main()
+        finally:
+            sys.stdout = old_stdout
+
+        # Test human mode
+        monkeypatch.setattr("sys.argv", ["check_md_links.py"])
+        old_stdout = sys.stdout
+        old_stderr = sys.stderr
+        sys.stdout = io.StringIO()
+        sys.stderr = io.StringIO()
+        try:
+            exit_human = main()
+        finally:
+            sys.stdout = old_stdout
+            sys.stderr = old_stderr
+
+        assert exit_json == exit_human == 0
