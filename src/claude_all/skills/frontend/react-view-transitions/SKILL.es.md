@@ -84,15 +84,15 @@ Solo `startTransition`, `useDeferredValue` o `Suspense` activan VTs. `setState` 
 `<ViewTransition>` solo activa enter/exit si aparece **antes de cualquier nodo DOM**:
 
 ```jsx
-// Funciona
+// Works
 <ViewTransition enter="auto" exit="auto">
-  <div>Contenido</div>
+  <div>Content</div>
 </ViewTransition>
 
-// Quebrado — div envuelve el VT, suprimiendo enter/exit
+// Broken — div wraps the VT, suppressing enter/exit
 <div>
   <ViewTransition enter="auto" exit="auto">
-    <div>Contenido</div>
+    <div>Content</div>
   </ViewTransition>
 </div>
 ```
@@ -194,7 +194,7 @@ Mismo `name` en dos VTs — uno desmontando, uno montando — crea un morph de e
   <img src="/thumb.jpg" onClick={() => startTransition(() => onSelect())} />
 </ViewTransition>
 
-// En la otra vista — mismo nombre
+// On the other view — same name
 <ViewTransition name="hero-image">
   <img src="/full.jpg" />
 </ViewTransition>
@@ -232,9 +232,9 @@ Los elementos compartidos y la identidad de lista son preocupaciones independien
 
 ```jsx
 {items.map(item => (
-  <ViewTransition key={item.id}>                                      {/* identidad de lista */}
+  <ViewTransition key={item.id}>                                      {/* list identity */}
     <Link href={`/items/${item.id}`}>
-      <ViewTransition name={`item-image-${item.id}`} share="morph">   {/* elemento compartido */}
+      <ViewTransition name={`item-image-${item.id}`} share="morph">   {/* shared element */}
         <Image src={item.image} />
       </ViewTransition>
       <p>{item.name}</p>
