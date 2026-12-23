@@ -68,3 +68,78 @@ def test_shipped_instructions_declare_every_reference() -> None:
     known = check_requires.load_resource_keys()
 
     assert check_requires.find_undeclared_instruction_refs(known) == []
+
+
+def test_main_success_prints_scanned_and_exits_zero(capsys) -> None:
+    """A clean run prints a single greppable scanned=N summary line and exits 0."""
+    code = check_requires.main()
+
+    assert code == 0
+    out, err = capsys.readouterr()
+    assert out == ""
+    assert any(line.startswith("scanned=") for line in err.splitlines())
+
+
+def test_zero_resources_fails_closed(monkeypatch, capsys) -> None:
+    """Zero resources from discover([]) is a hard failure naming the pattern."""
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: set())
+
+    code = check_requires.main()
+
+    assert code == 2
+    out, err = capsys.readouterr()
+    assert out == ""
+    assert "scanned=0" in err
+    assert "discover([])" in err
+
+
+def test_zero_manifests_fails_closed(monkeypatch, capsys, tmp_path) -> None:
+    """Zero claude-all.json manifests is a hard failure naming the pattern."""
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: {"skills/foo-skill"})
+    monkeypatch.setattr(check_requires, "SRC", tmp_path)
+
+    code = check_requires.main()
+
+    assert code == 2
+    out, err = capsys.readouterr()
+    assert out == ""
+    assert "scanned=1" in err
+    assert "claude-all.json" in err
+    assert "rglob" in err
+
+
+def test_zero_snippets_fails_closed(monkeypatch, capsys, tmp_path) -> None:
+    """Zero instruction snippets is a hard failure naming the pattern."""
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: {"skills/foo-skill"})
+    empty_instructions = tmp_path / "instructions"
+    empty_instructions.mkdir()
+    monkeypatch.setattr(check_requires, "INSTRUCTIONS_DIR", empty_instructions)
+
+    code = check_requires.main()
+
+    assert code == 2
+    out, err = capsys.readouterr()
+    assert out == ""
+    assert "scanned=1" in err
+    assert "claude_md.md" in err
+    assert "glob" in err
+
+
+def test_genuine_failure_still_fails(monkeypatch, capsys) -> None:
+    """An actual dangling require still exits 1 with its finding unchanged."""
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: {"skills/foo-skill"})
+    monkeypatch.setattr(
+        check_requires,
+        "find_violations",
+        lambda known: ["skills/x: requires 'nope' — no such resource"],
+    )
+    monkeypatch.setattr(
+        check_requires, "find_undeclared_instruction_refs", lambda known, **kwargs: []
+    )
+
+    code = check_requires.main()
+
+    assert code == 1
+    out, err = capsys.readouterr()
+    assert "no such resource" in out
+    assert "scanned=1" in err
