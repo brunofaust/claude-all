@@ -68,3 +68,24 @@ def test_shipped_instructions_declare_every_reference() -> None:
     known = check_requires.load_resource_keys()
 
     assert check_requires.find_undeclared_instruction_refs(known) == []
+
+
+def test_main_prints_scanned_on_success(monkeypatch, capsys) -> None:
+    """main() prints scanned=N to stderr and exits 0 when no findings."""
+    # Use the real load_resource_keys to get the actual count
+    known = check_requires.load_resource_keys()
+    expected_count = len(known)
+
+    # Patch find_violations and find_undeclared_instruction_refs to return empty
+    # so main() takes the success path
+    monkeypatch.setattr(check_requires, "find_violations", lambda _: [])
+    monkeypatch.setattr(check_requires, "find_undeclared_instruction_refs", lambda _: [])
+
+    exit_code = check_requires.main()
+
+    assert exit_code == 0
+    captured = capsys.readouterr()
+    # No findings should be printed to stdout
+    assert captured.out == ""
+    # scanned=N should be printed to stderr
+    assert f"scanned={expected_count}" in captured.err
