@@ -68,3 +68,15 @@ def test_shipped_instructions_declare_every_reference() -> None:
     known = check_requires.load_resource_keys()
 
     assert check_requires.find_undeclared_instruction_refs(known) == []
+
+
+def test_main_success_prints_scanned_line_and_exits_zero(capsys) -> None:
+    """A clean run prints a scanned=N denominator line to stderr and exits 0."""
+    known = check_requires.load_resource_keys()
+
+    code = check_requires.main()
+    captured = capsys.readouterr()
+
+    assert code == 0
+    assert captured.out == ""
+    assert f"scanned={len(known)}" in captured.err
