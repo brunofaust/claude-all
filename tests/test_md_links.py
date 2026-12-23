@@ -141,7 +141,11 @@ class TestCheckLinks:
         # tracked-but-deleted file must be skipped, not crash read_text()
         missing = tmp_path / "GONE.md"
         monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [missing])
-        assert check_links(registry=[]) == []
+        result = check_links(registry=[])
+        assert result["broken_links"] == []
+        assert result["markdown_files_scanned"] == 1
+        assert result["links_examined"] == 0
+        assert result["files_skipped_vendored"] == 0
 
 
 def test_non_vendored_routes_use_discoverable_skill_names() -> None:
@@ -218,3 +222,158 @@ def test_claude_hook_examples_use_timeout_seconds() -> None:
                 findings.append(f"{path.relative_to(ROOT)}: timeout={value}")
 
     assert findings == []
+
+
+class TestJsonOutput:
+    """Tests for the --json output mode."""
+
+    def test_json_clean_tree(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+        """--json on a clean tree (no broken links, no unlinked resources)."""
+        # Mock tracked_markdown to return an empty list
+        monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [])
+        # Mock check_readme_coverage to return no unlinked resources
+        monkeypatch.setattr(
+            "check_md_links.check_readme_coverage",
+            lambda: {"resources_checked": 0, "unlinked_resources": []},
+        )
+
+        # Run main with --json
+        import sys
+
+        from check_md_links import main
+
+        # Capture stdout
+        old_argv = sys.argv
+        sys.argv = ["check_md_links.py", "--json"]
+        try:
+            result = main()
+        finally:
+            sys.argv = old_argv
+
+        assert result == 0
+
+    def test_json_with_broken_link(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+        """--json with a broken link reports it in the output."""
+        # Create a test file under ROOT so relative_to works
+        test_md = ROOT / "test_temp_broken_link.md"
+        test_md.write_text("[broken](nonexistent.md)\n")
+
+        try:
+            # Mock tracked_markdown to return our test file
+            monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [test_md])
+            # Mock check_readme_coverage to return no unlinked resources
+            monkeypatch.setattr(
+                "check_md_links.check_readme_coverage",
+                lambda: {"resources_checked": 0, "unlinked_resources": []},
+            )
+            # Mock is_vendored to return False
+            monkeypatch.setattr("check_md_links.is_vendored", lambda path, registry: False)
+
+            # Run main with --json and capture stdout
+            import sys
+            from io import StringIO
+
+            from check_md_links import main
+
+            old_argv = sys.argv
+            old_stdout = sys.stdout
+            sys.argv = ["check_md_links.py", "--json"]
+            sys.stdout = StringIO()
+            try:
+                result = main()
+                output = sys.stdout.getvalue()
+            finally:
+                sys.argv = old_argv
+                sys.stdout = old_stdout
+
+            assert result == 1
+            data = json.loads(output)
+            assert data["pass"] is False
+            assert data["counts"]["markdown_files_scanned"] == 1
+            assert data["counts"]["links_examined"] == 1
+            assert data["counts"]["files_skipped_vendored"] == 0
+            assert len(data["broken_links"]) == 1
+            bl = data["broken_links"][0]
+            assert bl["file"] == "test_temp_broken_link.md"
+            assert bl["line"] == 1
+            assert bl["raw_target"] == "nonexistent.md"
+            assert "nonexistent.md" in bl["resolved_path"]
+            assert data["unlinked_resources"] == []
+        finally:
+            # Clean up
+            if test_md.exists():
+                test_md.unlink()
+
+    def test_json_with_unlinked_resource(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        """--json with an unlinked resource reports it in the output."""
+        # Mock tracked_markdown to return empty (no broken links)
+        monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [])
+        # Mock check_readme_coverage to return an unlinked resource
+        monkeypatch.setattr(
+            "check_md_links.check_readme_coverage",
+            lambda: {
+                "resources_checked": 1,
+                "unlinked_resources": [
+                    {"kind": "skills", "name": "my-skill", "path": "skills/foo/SKILL.md"}
+                ],
+            },
+        )
+
+        # Run main with --json and capture stdout
+        import sys
+        from io import StringIO
+
+        from check_md_links import main
+
+        old_argv = sys.argv
+        old_stdout = sys.stdout
+        sys.argv = ["check_md_links.py", "--json"]
+        sys.stdout = StringIO()
+        try:
+            result = main()
+            output = sys.stdout.getvalue()
+        finally:
+            sys.argv = old_argv
+            sys.stdout = old_stdout
+
+        assert result == 1
+        data = json.loads(output)
+        assert data["pass"] is False
+        assert data["counts"]["resources_checked"] == 1
+        assert len(data["unlinked_resources"]) == 1
+        ur = data["unlinked_resources"][0]
+        assert ur["kind"] == "skills"
+        assert ur["name"] == "my-skill"
+        assert ur["path"] == "skills/foo/SKILL.md"
+        assert data["broken_links"] == []
+
+    def test_default_output_unaffected(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture
+    ) -> None:
+        """Default (non-JSON) output is unchanged."""
+        # Mock tracked_markdown to return empty
+        monkeypatch.setattr("check_md_links.tracked_markdown", lambda: [])
+        # Mock check_readme_coverage to return no unlinked resources
+        monkeypatch.setattr(
+            "check_md_links.check_readme_coverage",
+            lambda: {"resources_checked": 0, "unlinked_resources": []},
+        )
+
+        # Run main without --json
+        import sys
+
+        from check_md_links import main
+
+        old_argv = sys.argv
+        sys.argv = ["check_md_links.py"]
+        try:
+            result = main()
+        finally:
+            sys.argv = old_argv
+
+        assert result == 0
+        captured = capsys.readouterr()
+        assert captured.out == ""
+        assert captured.err == ""
