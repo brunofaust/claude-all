@@ -3,34 +3,41 @@
 
 Also checks that resources named by an instruction snippet are in its `requires`.
 Targets are resolved via the installer's own `discover()`, never re-derived here.
-Exit 0 = all resolve, 1 = dangling/malformed entry.
+Exit 0 = all resolve, 1 = dangling/malformed entry, 2 = cannot check (zero discovery).
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import re
 import sys
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-SRC = REPO_ROOT / "src"
-INSTRUCTIONS_DIR = SRC / "claude_all" / "instructions"
+
+def resolve_paths(root: Path) -> tuple[Path, Path, Path]:
+    """Return (REPO_ROOT, SRC, INSTRUCTIONS_DIR) for the given root."""
+    repo_root = root.resolve()
+    src = repo_root / "src"
+    instructions_dir = src / "claude_all" / "instructions"
+    return repo_root, src, instructions_dir
+
+
 CODE_SPAN = re.compile(r"`([^`\s]+)`")
 
 
-def load_resource_keys() -> set[str]:
+def load_resource_keys(src: Path) -> set[str]:
     """Return every installable resource key (``kind/name``) via the installer."""
-    sys.path.insert(0, str(SRC))
+    sys.path.insert(0, str(src))
     from claude_all.cli import discover, state_key
 
     return {state_key(it.kind, it.name) for it in discover([])}
 
 
-def find_violations(known: set[str]) -> list[str]:
+def find_violations(known: set[str], repo_root: Path, src: Path) -> list[str]:
     findings: list[str] = []
-    for manifest in sorted((SRC / "claude_all").rglob("claude-all.json")):
-        rel = manifest.relative_to(REPO_ROOT)
+    for manifest in sorted((src / "claude_all").rglob("claude-all.json")):
+        rel = manifest.relative_to(repo_root)
         try:
             config = json.loads(manifest.read_text(encoding="utf-8"))
         except (json.JSONDecodeError, OSError) as exc:
@@ -52,7 +59,7 @@ def find_violations(known: set[str]) -> list[str]:
 
 
 def find_undeclared_instruction_refs(
-    known: set[str], instructions_dir: Path = INSTRUCTIONS_DIR
+    known: set[str], instructions_dir: Path, repo_root: Path
 ) -> list[str]:
     keys_by_name: dict[str, set[str]] = {}
     for key in known:
@@ -78,10 +85,41 @@ def find_undeclared_instruction_refs(
     return findings
 
 
-def main() -> int:
-    """CLI entry point — print findings to stdout, exit 1 on any."""
-    known = load_resource_keys()
-    findings = find_violations(known) + find_undeclared_instruction_refs(known)
+def main(argv: list[str] | None = None) -> int:
+    """CLI entry point — print findings to stdout, exit 1 on any, exit 2 on zero discovery."""
+    parser = argparse.ArgumentParser(description="Validate claude-all.json requires.")
+    parser.add_argument(
+        "--root",
+        type=Path,
+        default=Path(__file__).resolve().parent.parent,
+        help="Repository root (default: auto)",
+    )
+    args = parser.parse_args(argv)
+
+    repo_root, src, instructions_dir = resolve_paths(args.root)
+
+    manifests = sorted((src / "claude_all").rglob("claude-all.json"))
+    manifest_count = len(manifests)
+    if manifest_count == 0:
+        print(
+            "CANNOT CHECK: dependency scan matched zero claude-all.json files — "
+            "directory renamed or glob pattern broken?",
+            file=sys.stderr,
+        )
+        return 2
+
+    known = load_resource_keys(src)
+    if not known:
+        print(
+            "CANNOT CHECK: discover() returned zero resources — "
+            "the installer catalog is empty or broken?",
+            file=sys.stderr,
+        )
+        return 2
+
+    findings = find_violations(known, repo_root, src) + find_undeclared_instruction_refs(
+        known, instructions_dir, repo_root
+    )
     for finding in findings:
         print(finding)
     if findings:
@@ -92,6 +130,7 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
+    print(f"scanned={manifest_count}", file=sys.stderr)
     return 0
 
 
