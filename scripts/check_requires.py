@@ -92,6 +92,7 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
+    print(f"scanned={len(known)} resources inspected", file=sys.stderr)
     return 0
 
 

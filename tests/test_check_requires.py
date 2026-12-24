@@ -12,6 +12,8 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SPEC = importlib.util.spec_from_file_location(
     "check_requires", REPO_ROOT / "scripts" / "check_requires.py"
@@ -61,6 +63,46 @@ def test_declared_and_non_resource_tokens_pass(tmp_path: Path) -> None:
     )
 
     assert check_requires.find_undeclared_instruction_refs(KNOWN, root) == []
+
+
+def test_clean_run_reports_inspected_count_on_stderr(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A clean run prints one summary line on stderr and exits 0."""
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: set(KNOWN))
+    monkeypatch.setattr(check_requires, "find_violations", lambda known: [])
+    monkeypatch.setattr(check_requires, "find_undeclared_instruction_refs", lambda known: [])
+
+    assert check_requires.main() == 0
+
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == "scanned=3 resources inspected\n"
+
+
+def test_findings_run_exits_1_without_summary_line(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A run with a finding prints it, exits 1 and writes no summary line."""
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: set(KNOWN))
+    monkeypatch.setattr(
+        check_requires, "find_violations", lambda known: ["demo: requires 'x' — no such resource"]
+    )
+    monkeypatch.setattr(check_requires, "find_undeclared_instruction_refs", lambda known: [])
+
+    assert check_requires.main() == 1
+
+    captured = capsys.readouterr()
+    assert "demo: requires 'x' — no such resource" in captured.out
+    assert "scanned=" not in captured.err
+    assert "1 requires finding(s)" in captured.err
+
+
+def test_gate_keeps_its_public_functions() -> None:
+    """The gate keeps its discovery, violation and entry-point functions."""
+    assert callable(check_requires.load_resource_keys)
+    assert callable(check_requires.find_violations)
+    assert callable(check_requires.main)
 
 
 def test_shipped_instructions_declare_every_reference() -> None:
