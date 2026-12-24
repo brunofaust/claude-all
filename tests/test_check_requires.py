@@ -63,6 +63,34 @@ def test_declared_and_non_resource_tokens_pass(tmp_path: Path) -> None:
     assert check_requires.find_undeclared_instruction_refs(KNOWN, root) == []
 
 
+def test_main_success_prints_scanned_summary(monkeypatch, capsys) -> None:
+    """A clean run returns 0 and reports the resource count on stderr."""
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: KNOWN)
+    monkeypatch.setattr(check_requires, "find_violations", lambda known: [])
+    monkeypatch.setattr(check_requires, "find_undeclared_instruction_refs", lambda known: [])
+
+    assert check_requires.main() == 0
+
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == f"scanned={len(KNOWN)} resources\n"
+
+
+def test_main_findings_return_1_without_scanned_summary(monkeypatch, capsys) -> None:
+    """A findings run returns 1 and keeps the failure summary unchanged."""
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: KNOWN)
+    monkeypatch.setattr(check_requires, "find_violations", lambda known: ["bad: requires 'x/y'"])
+    monkeypatch.setattr(check_requires, "find_undeclared_instruction_refs", lambda known: [])
+
+    assert check_requires.main() == 1
+
+    captured = capsys.readouterr()
+    assert "bad: requires 'x/y'" in captured.out
+    assert "1 requires finding(s)" in captured.err
+    assert "scanned=" not in captured.err
+    assert "scanned=" not in captured.out
+
+
 def test_shipped_instructions_declare_every_reference() -> None:
     """Every shipped instruction requires each resource it names."""
     known = check_requires.load_resource_keys()
