@@ -12,6 +12,8 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SPEC = importlib.util.spec_from_file_location(
     "check_requires", REPO_ROOT / "scripts" / "check_requires.py"
@@ -68,3 +70,70 @@ def test_shipped_instructions_declare_every_reference() -> None:
     known = check_requires.load_resource_keys()
 
     assert check_requires.find_undeclared_instruction_refs(known) == []
+
+
+def test_dangling_require_message_is_unchanged(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A dangling ``requires`` entry is reported with the unchanged message."""
+    monkeypatch.setattr(check_requires, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(check_requires, "SRC", tmp_path / "src")
+    folder = tmp_path / "src" / "claude_all" / "skills" / "demo"
+    folder.mkdir(parents=True)
+    (folder / "claude-all.json").write_text(json.dumps({"requires": ["skills/gone"]}))
+
+    findings = check_requires.find_violations(KNOWN)
+
+    assert findings == [
+        "src/claude_all/skills/demo/claude-all.json: requires 'skills/gone' — no such "
+        "resource (renamed/deleted? a built-in like /code-review does not belong in requires)"
+    ]
+
+
+def test_clean_run_prints_inspected_count_to_stderr(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A clean run exits 0 and prints the inspected count to stderr only."""
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: set(KNOWN))
+    monkeypatch.setattr(check_requires, "find_violations", lambda known: [])
+    monkeypatch.setattr(check_requires, "find_undeclared_instruction_refs", lambda known: [])
+
+    assert check_requires.main() == 0
+
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err.count("\n") == 1
+    assert "scanned=3 " in captured.err
+
+
+def test_zero_discovery_run_says_nothing_was_checked(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A run that discovers no resources exits 0 and says nothing was checked."""
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: set())
+    monkeypatch.setattr(check_requires, "find_violations", lambda known: [])
+    monkeypatch.setattr(check_requires, "find_undeclared_instruction_refs", lambda known: [])
+
+    assert check_requires.main() == 0
+
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == "scanned=0 resource(s) inspected, nothing was checked\n"
+
+
+def test_failing_run_prints_findings_and_no_inspected_count(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A run with a finding exits 1, prints it on stdout, and prints no count."""
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: set(KNOWN))
+    monkeypatch.setattr(
+        check_requires, "find_violations", lambda known: ["x/claude-all.json: boom"]
+    )
+    monkeypatch.setattr(check_requires, "find_undeclared_instruction_refs", lambda known: [])
+
+    assert check_requires.main() == 1
+
+    captured = capsys.readouterr()
+    assert captured.out == "x/claude-all.json: boom\n"
+    assert "scanned=" not in captured.err
+    assert "1 requires finding(s)" in captured.err

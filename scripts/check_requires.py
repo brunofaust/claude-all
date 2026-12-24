@@ -92,6 +92,10 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
+    if known:
+        print(f"scanned={len(known)} resource(s) inspected, no requires findings", file=sys.stderr)
+    else:
+        print("scanned=0 resource(s) inspected, nothing was checked", file=sys.stderr)
     return 0
 
 
