@@ -63,6 +63,33 @@ def test_declared_and_non_resource_tokens_pass(tmp_path: Path) -> None:
     assert check_requires.find_undeclared_instruction_refs(KNOWN, root) == []
 
 
+def test_main_reports_scanned_count_on_success(monkeypatch, capsys) -> None:
+    """A clean run exits 0 and reports scanned=<count> on stderr only."""
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: KNOWN)
+    monkeypatch.setattr(check_requires, "find_violations", lambda known: [])
+    monkeypatch.setattr(check_requires, "find_undeclared_instruction_refs", lambda known: [])
+
+    assert check_requires.main() == 0
+
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err.splitlines() == [f"scanned={len(KNOWN)}"]
+
+
+def test_main_failure_has_no_scanned_line(monkeypatch, capsys) -> None:
+    """A run with findings exits 1 and keeps the failure output unchanged."""
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: KNOWN)
+    monkeypatch.setattr(check_requires, "find_violations", lambda known: ["bad: missing"])
+    monkeypatch.setattr(check_requires, "find_undeclared_instruction_refs", lambda known: [])
+
+    assert check_requires.main() == 1
+
+    captured = capsys.readouterr()
+    assert "bad: missing" in captured.out
+    assert "scanned=" not in captured.err
+    assert "1 requires finding(s)" in captured.err
+
+
 def test_shipped_instructions_declare_every_reference() -> None:
     """Every shipped instruction requires each resource it names."""
     known = check_requires.load_resource_keys()
