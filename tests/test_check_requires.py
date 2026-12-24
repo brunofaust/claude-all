@@ -68,3 +68,34 @@ def test_shipped_instructions_declare_every_reference() -> None:
     known = check_requires.load_resource_keys()
 
     assert check_requires.find_undeclared_instruction_refs(known) == []
+
+
+def test_main_reports_inspected_resource_count_on_success(monkeypatch, capsys) -> None:
+    """A clean run reports the number of loaded resource keys on stderr."""
+    known = {"skills/first", "agents/second"}
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: known)
+    monkeypatch.setattr(check_requires, "find_violations", lambda keys: [])
+    monkeypatch.setattr(check_requires, "find_undeclared_instruction_refs", lambda keys: [])
+
+    assert check_requires.main() == 0
+
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == "scanned=2\n"
+
+
+def test_main_keeps_failure_output_and_return_code(monkeypatch, capsys) -> None:
+    """A failed run retains its finding output and does not report success."""
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: KNOWN)
+    monkeypatch.setattr(check_requires, "find_violations", lambda keys: ["missing resource"])
+    monkeypatch.setattr(check_requires, "find_undeclared_instruction_refs", lambda keys: [])
+
+    assert check_requires.main() == 1
+
+    captured = capsys.readouterr()
+    assert captured.out == "missing resource\n"
+    assert captured.err == (
+        "\n1 requires finding(s) — a dependency manifest points at a "
+        "resource the installer cannot discover, or an instruction names one it "
+        "does not require.\n"
+    )
