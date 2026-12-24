@@ -63,6 +63,32 @@ def test_declared_and_non_resource_tokens_pass(tmp_path: Path) -> None:
     assert check_requires.find_undeclared_instruction_refs(KNOWN, root) == []
 
 
+def test_main_reports_inspected_resource_count(monkeypatch, capsys) -> None:
+    """A clean run reports the resource-key count and exits successfully."""
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: KNOWN)
+    monkeypatch.setattr(check_requires, "find_violations", lambda known: [])
+    monkeypatch.setattr(check_requires, "find_undeclared_instruction_refs", lambda known: [])
+
+    assert check_requires.main() == 0
+    assert capsys.readouterr().out == f"scanned={len(KNOWN)}\n"
+
+
+def test_main_preserves_violation_output_and_exit_status(monkeypatch, capsys) -> None:
+    """A run with findings keeps its existing output and failure status."""
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: KNOWN)
+    monkeypatch.setattr(check_requires, "find_violations", lambda known: ["bad requires"])
+    monkeypatch.setattr(check_requires, "find_undeclared_instruction_refs", lambda known: [])
+
+    assert check_requires.main() == 1
+    captured = capsys.readouterr()
+    assert captured.out == "bad requires\n"
+    assert captured.err == (
+        "\n1 requires finding(s) — a dependency manifest points at a "
+        "resource the installer cannot discover, or an instruction names one it "
+        "does not require.\n"
+    )
+
+
 def test_shipped_instructions_declare_every_reference() -> None:
     """Every shipped instruction requires each resource it names."""
     known = check_requires.load_resource_keys()
