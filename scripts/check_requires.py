@@ -92,6 +92,13 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
+    if not known:
+        print("check_requires: scanned=0 resource(s), nothing was checked", file=sys.stderr)
+        return 0
+    print(
+        f"check_requires: scanned={len(known)} resource(s), all requires resolve",
+        file=sys.stderr,
+    )
     return 0
 
 

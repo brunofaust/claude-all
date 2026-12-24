@@ -12,6 +12,8 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SPEC = importlib.util.spec_from_file_location(
     "check_requires", REPO_ROOT / "scripts" / "check_requires.py"
@@ -61,6 +63,65 @@ def test_declared_and_non_resource_tokens_pass(tmp_path: Path) -> None:
     )
 
     assert check_requires.find_undeclared_instruction_refs(KNOWN, root) == []
+
+
+def test_clean_run_reports_resource_count_on_stderr(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A clean run prints one stderr summary with the resource count and exits 0."""
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: KNOWN)
+    monkeypatch.setattr(check_requires, "find_violations", lambda known: [])
+    monkeypatch.setattr(check_requires, "find_undeclared_instruction_refs", lambda known: [])
+
+    assert check_requires.main() == 0
+
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == "check_requires: scanned=3 resource(s), all requires resolve\n"
+
+
+def test_zero_discovery_does_not_claim_resources_resolved(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Zero discovered resources print a 'nothing was checked' summary, not a pass."""
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: set())
+    monkeypatch.setattr(check_requires, "find_violations", lambda known: [])
+    monkeypatch.setattr(check_requires, "find_undeclared_instruction_refs", lambda known: [])
+
+    assert check_requires.main() == 0
+
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == "check_requires: scanned=0 resource(s), nothing was checked\n"
+
+
+def test_findings_exit_1_with_unchanged_output(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A run with findings prints them on stdout, a summary on stderr, and exits 1."""
+    finding = (
+        "claude-all/src/claude_all/skills/demo/claude-all.json: "
+        "requires 'skills/gone' — no such resource"
+    )
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: KNOWN)
+    monkeypatch.setattr(check_requires, "find_violations", lambda known: [finding])
+    monkeypatch.setattr(check_requires, "find_undeclared_instruction_refs", lambda known: [])
+
+    assert check_requires.main() == 1
+
+    captured = capsys.readouterr()
+    assert captured.out == f"{finding}\n"
+    assert captured.err == (
+        "\n1 requires finding(s) — a dependency manifest points at a resource the installer "
+        "cannot discover, or an instruction names one it does not require.\n"
+    )
+    assert "scanned=" not in captured.err
+
+
+def test_checker_functions_remain_available() -> None:
+    """The three gate functions stay importable under their existing names."""
+    for name in ("find_violations", "load_resource_keys", "main"):
+        assert callable(getattr(check_requires, name))
 
 
 def test_shipped_instructions_declare_every_reference() -> None:
