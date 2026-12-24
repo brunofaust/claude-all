@@ -63,6 +63,47 @@ def test_declared_and_non_resource_tokens_pass(tmp_path: Path) -> None:
     assert check_requires.find_undeclared_instruction_refs(KNOWN, root) == []
 
 
+def test_main_reports_scanned_count_on_success(monkeypatch, capsys) -> None:
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: set(KNOWN))
+    monkeypatch.setattr(check_requires, "find_violations", lambda known: [])
+    monkeypatch.setattr(check_requires, "find_undeclared_instruction_refs", lambda known: [])
+
+    assert check_requires.main() == 0
+
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err.splitlines() == [f"scanned={len(KNOWN)} resource(s)"]
+
+
+def test_main_reports_scanned_zero_when_no_resources(monkeypatch, capsys) -> None:
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: set())
+    monkeypatch.setattr(check_requires, "find_violations", lambda known: [])
+    monkeypatch.setattr(check_requires, "find_undeclared_instruction_refs", lambda known: [])
+
+    assert check_requires.main() == 0
+
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err.splitlines() == ["scanned=0 resource(s)"]
+
+
+def test_main_exits_one_on_findings_without_scanned_line(monkeypatch, capsys) -> None:
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: set(KNOWN))
+    monkeypatch.setattr(
+        check_requires,
+        "find_violations",
+        lambda known: ["src/claude_all/demo/claude-all.json: requires 'skills/missing'"],
+    )
+    monkeypatch.setattr(check_requires, "find_undeclared_instruction_refs", lambda known: [])
+
+    assert check_requires.main() == 1
+
+    captured = capsys.readouterr()
+    assert "requires 'skills/missing'" in captured.out
+    assert "1 requires finding(s)" in captured.err
+    assert "scanned=" not in captured.err
+
+
 def test_shipped_instructions_declare_every_reference() -> None:
     """Every shipped instruction requires each resource it names."""
     known = check_requires.load_resource_keys()
