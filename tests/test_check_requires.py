@@ -12,6 +12,8 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SPEC = importlib.util.spec_from_file_location(
     "check_requires", REPO_ROOT / "scripts" / "check_requires.py"
@@ -61,6 +63,40 @@ def test_declared_and_non_resource_tokens_pass(tmp_path: Path) -> None:
     )
 
     assert check_requires.find_undeclared_instruction_refs(KNOWN, root) == []
+
+
+def test_main_reports_scanned_count_on_success(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A clean run prints one ``scanned=N`` summary line to stderr and exits 0."""
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: set(KNOWN))
+    monkeypatch.setattr(check_requires, "find_violations", lambda known: [])
+    monkeypatch.setattr(check_requires, "find_undeclared_instruction_refs", lambda known: [])
+
+    assert check_requires.main() == 0
+
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err.count("\n") == 1
+    assert "scanned=3" in captured.err
+
+
+def test_main_reports_findings_and_exits_1_on_violation(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A violation prints the finding to stdout, the failure summary to stderr, and exits 1."""
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: set(KNOWN))
+    monkeypatch.setattr(
+        check_requires, "find_violations", lambda known: ["demo/claude-all.json: dangling"]
+    )
+    monkeypatch.setattr(check_requires, "find_undeclared_instruction_refs", lambda known: [])
+
+    assert check_requires.main() == 1
+
+    captured = capsys.readouterr()
+    assert "demo/claude-all.json: dangling" in captured.out
+    assert "1 requires finding(s)" in captured.err
+    assert "scanned=" not in captured.err
 
 
 def test_shipped_instructions_declare_every_reference() -> None:
