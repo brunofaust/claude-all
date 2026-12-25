@@ -1,0 +1,9 @@
+{
+  "name": "context7",
+  "type": "claude-marketplace",
+  "github": "https://github.com/anthropics/claude-plugins-official",
+  "marketplace": "anthropics/claude-plugins-official",
+  "plugin": "context7@claude-plugins-official",
+  "description": "Context7: up-to-date library docs fetched on demand from the hosted Context7 server.",
+  "post_install_message": "Sign in once per host, no API key needed: run /mcp in Claude Code and pick Context7; run 'codex mcp login context7' for Codex."
+}

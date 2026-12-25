@@ -38,14 +38,3 @@ def test_every_entry_resolves(path: Path) -> None:
         for relative in [*plugin.get("skills", []), *plugin.get("agents", []), *files]:
             assert (root / relative).exists(), f"{plugin['name']}: {relative}"
         assert "dependencies" not in plugin, "the user picks every plugin"
-
-
-def test_mcp_secrets_come_from_the_environment() -> None:
-    meta = {"command": "npx", "args": ["db", "keychain:DB_URL"], "env": {"K": "keychain:K"}}
-    server = build_marketplace.mcp_server(meta, codex=True)
-    assert server == {
-        "command": "sh",
-        "args": ["-c", 'exec npx db "$DB_URL"'],
-        "env_vars": ["DB_URL", "K"],
-    }
-    assert "env_vars" not in build_marketplace.mcp_server(meta, codex=False)

@@ -3,7 +3,7 @@
   "owner": {
     "name": "Bruno Faust"
   },
-  "description": "Agents, skills, hooks, MCPs and instructions; install only what you want",
+  "description": "Agents, skills, hooks and instructions; install only what you want",
   "plugins": [
     {
       "name": "aws-events-scheduler",
@@ -1130,26 +1130,6 @@
       }
     },
     {
-      "name": "dev-server-tmux",
-      "description": "Hook: Blocks starting a dev server outside tmux.",
-      "category": "hooks",
-      "source": "./src/claude_all/hooks",
-      "hooks": {
-        "PreToolUse": [
-          {
-            "matcher": "Bash",
-            "hooks": [
-              {
-                "type": "command",
-                "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/dev-server-tmux.py\"",
-                "timeout": 2
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
       "name": "edited-files-accumulator",
       "description": "Hook: Tracks which files changed this turn.",
       "category": "hooks",
@@ -1163,6 +1143,26 @@
                 "type": "command",
                 "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/edited-files-accumulator.py\"",
                 "timeout": 2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "frontend-style-skill-loader",
+      "description": "Hook: Reminds Claude to load the frontend style skill in a repo that uses React, Vue or another frontend framework. Works with: brunofaust-frontend-style.",
+      "category": "hooks",
+      "source": "./src/claude_all/hooks",
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/frontend-style-skill-loader.py\"",
+                "timeout": 5
               }
             ]
           }
@@ -1311,7 +1311,7 @@
     },
     {
       "name": "python-style-skill-loader",
-      "description": "Hook: Reminds Claude to load the Python style skill in a Python repo.",
+      "description": "Hook: Reminds Claude to load the Python style skill in a Python repo. Works with: brunofaust-python-style.",
       "category": "hooks",
       "source": "./src/claude_all/hooks",
       "hooks": {
@@ -1506,6 +1506,18 @@
               }
             ]
           }
+        ],
+        "SubagentStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 -c 'import json,sys; print(json.dumps({\"hookSpecificOutput\": {\"hookEventName\": \"SubagentStart\", \"additionalContext\": open(sys.argv[1], encoding=\"utf-8\").read()}}))' \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
         ]
       }
     },
@@ -1522,6 +1534,18 @@
               {
                 "type": "command",
                 "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ],
+        "SubagentStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 -c 'import json,sys; print(json.dumps({\"hookSpecificOutput\": {\"hookEventName\": \"SubagentStart\", \"additionalContext\": open(sys.argv[1], encoding=\"utf-8\").read()}}))' \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
                 "timeout": 5
               }
             ]
@@ -1546,6 +1570,18 @@
               }
             ]
           }
+        ],
+        "SubagentStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 -c 'import json,sys; print(json.dumps({\"hookSpecificOutput\": {\"hookEventName\": \"SubagentStart\", \"additionalContext\": open(sys.argv[1], encoding=\"utf-8\").read()}}))' \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
         ]
       }
     },
@@ -1566,22 +1602,14 @@
               }
             ]
           }
-        ]
-      }
-    },
-    {
-      "name": "ponytail",
-      "description": "Instruction: Anti-over-engineering summary (solution order, deletion over addition, project rules win), adapted from [ponytail](https://github.com/DietrichGebert/ponytail) (MIT).",
-      "category": "instructions",
-      "source": "./src/claude_all/instructions/ponytail",
-      "hooks": {
-        "SessionStart": [
+        ],
+        "SubagentStart": [
           {
             "matcher": "",
             "hooks": [
               {
                 "type": "command",
-                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "command": "python3 -c 'import json,sys; print(json.dumps({\"hookSpecificOutput\": {\"hookEventName\": \"SubagentStart\", \"additionalContext\": open(sys.argv[1], encoding=\"utf-8\").read()}}))' \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
                 "timeout": 5
               }
             ]
@@ -1606,6 +1634,18 @@
               }
             ]
           }
+        ],
+        "SubagentStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 -c 'import json,sys; print(json.dumps({\"hookSpecificOutput\": {\"hookEventName\": \"SubagentStart\", \"additionalContext\": open(sys.argv[1], encoding=\"utf-8\").read()}}))' \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
         ]
       }
     },
@@ -1622,6 +1662,18 @@
               {
                 "type": "command",
                 "command": "cat \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ],
+        "SubagentStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 -c 'import json,sys; print(json.dumps({\"hookSpecificOutput\": {\"hookEventName\": \"SubagentStart\", \"additionalContext\": open(sys.argv[1], encoding=\"utf-8\").read()}}))' \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
                 "timeout": 5
               }
             ]
@@ -1646,6 +1698,18 @@
               }
             ]
           }
+        ],
+        "SubagentStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 -c 'import json,sys; print(json.dumps({\"hookSpecificOutput\": {\"hookEventName\": \"SubagentStart\", \"additionalContext\": open(sys.argv[1], encoding=\"utf-8\").read()}}))' \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
         ]
       }
     },
@@ -1666,81 +1730,19 @@
               }
             ]
           }
+        ],
+        "SubagentStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 -c 'import json,sys; print(json.dumps({\"hookSpecificOutput\": {\"hookEventName\": \"SubagentStart\", \"additionalContext\": open(sys.argv[1], encoding=\"utf-8\").read()}}))' \"${CLAUDE_PLUGIN_ROOT}/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
         ]
-      }
-    },
-    {
-      "name": "code-review-graph",
-      "description": "MCP server: Codebase knowledge graph — risk-scored diff review, hub/bridge detection, surprise-scoring, knowledge gaps, dead code. Run `code-review-graph build` in each target repo after install.",
-      "category": "stdio",
-      "source": "./src/claude_all/mcps/code-review-graph",
-      "mcpServers": {
-        "code-review-graph": {
-          "command": "code-review-graph",
-          "args": [
-            "serve"
-          ]
-        }
-      }
-    },
-    {
-      "name": "context7",
-      "description": "MCP server: Fresh library docs on demand.",
-      "category": "stdio",
-      "source": "./src/claude_all/mcps/context7",
-      "mcpServers": {
-        "context7": {
-          "command": "npx",
-          "args": [
-            "-y",
-            "@upstash/context7-mcp"
-          ]
-        }
-      }
-    },
-    {
-      "name": "playwright",
-      "description": "MCP server: Browser automation — navigate, click, fill, screenshot.",
-      "category": "stdio",
-      "source": "./src/claude_all/mcps/playwright",
-      "mcpServers": {
-        "playwright": {
-          "command": "npx",
-          "args": [
-            "-y",
-            "@playwright/mcp"
-          ]
-        }
-      }
-    },
-    {
-      "name": "postgres",
-      "description": "MCP server: Read-only SQL against a Postgres DB (set the connection URL after install).",
-      "category": "stdio",
-      "source": "./src/claude_all/mcps/postgres",
-      "mcpServers": {
-        "postgres": {
-          "command": "sh",
-          "args": [
-            "-c",
-            "exec npx -y @modelcontextprotocol/server-postgres \"$POSTGRES_URL\""
-          ]
-        }
-      }
-    },
-    {
-      "name": "terraform",
-      "description": "MCP server: Terraform Registry lookups, provider docs, module discovery.",
-      "category": "stdio",
-      "source": "./src/claude_all/mcps/terraform",
-      "mcpServers": {
-        "terraform": {
-          "command": "npx",
-          "args": [
-            "-y",
-            "@hashicorp/terraform-mcp-server"
-          ]
-        }
       }
     },
     {
@@ -2011,6 +2013,50 @@
       ]
     },
     {
+      "name": "done",
+      "description": "Skill: `/done` — lint, test, and commit. No review, no PR. Works with: lint-fixer, test-runner, git-committer, verification-loop.",
+      "category": "generic",
+      "source": "./src/claude_all/skills/generic",
+      "skills": [
+        "./done"
+      ]
+    },
+    {
+      "name": "done-pr",
+      "description": "Skill: `/done-pr` — lint, test, review, docs, then opens the PR. Works with: lint-fixer, test-runner, docs-updater, git-committer, verification-loop, code-review-discipline, code-quality.",
+      "category": "generic",
+      "source": "./src/claude_all/skills/generic",
+      "skills": [
+        "./done-pr"
+      ],
+      "hooks": {
+        "PreToolUse": [
+          {
+            "matcher": "Bash",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/done-pr/hook.py\"",
+                "timeout": 2
+              }
+            ]
+          }
+        ],
+        "SessionStart": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/done-pr/claude_md.md\"",
+                "timeout": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "name": "execution-trace-audit",
       "description": "Skill: Trace a service's entrypoints to find dead code and bugs. Works with: subagent-prompting.",
       "category": "generic",
@@ -2048,7 +2094,7 @@
     },
     {
       "name": "implement-loop",
-      "description": "Skill: `/implement-loop` — implements an approved backlog one story at a time. Works with: subagent-prompting, ship-pr.",
+      "description": "Skill: `/implement-loop` — implements an approved backlog one story at a time. Works with: subagent-prompting, done-pr.",
       "category": "generic",
       "source": "./src/claude_all/skills/generic",
       "skills": [
@@ -2230,50 +2276,6 @@
       "skills": [
         "./session-harvest"
       ]
-    },
-    {
-      "name": "ship",
-      "description": "Skill: `/ship` — lint, test, and commit. No review, no PR. Works with: lint-fixer, test-runner, git-committer, verification-loop.",
-      "category": "generic",
-      "source": "./src/claude_all/skills/generic",
-      "skills": [
-        "./ship"
-      ]
-    },
-    {
-      "name": "ship-pr",
-      "description": "Skill: `/ship-pr` — lint, test, review, docs, then opens the PR. Works with: lint-fixer, test-runner, docs-updater, git-committer, verification-loop, code-review-discipline, code-quality.",
-      "category": "generic",
-      "source": "./src/claude_all/skills/generic",
-      "skills": [
-        "./ship-pr"
-      ],
-      "hooks": {
-        "PreToolUse": [
-          {
-            "matcher": "Bash",
-            "hooks": [
-              {
-                "type": "command",
-                "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/ship-pr/hook.py\"",
-                "timeout": 2
-              }
-            ]
-          }
-        ],
-        "SessionStart": [
-          {
-            "matcher": "",
-            "hooks": [
-              {
-                "type": "command",
-                "command": "cat \"${CLAUDE_PLUGIN_ROOT}/ship-pr/claude_md.md\"",
-                "timeout": 5
-              }
-            ]
-          }
-        ]
-      }
     },
     {
       "name": "subagent-prompting",

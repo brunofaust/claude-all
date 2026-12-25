@@ -44,7 +44,7 @@ findings (or set `stdout_findings`), and fail closed (exit 2) on zero input.
 ### Plugin marketplace
 
 `.claude-plugin/marketplace.json` (Claude) and `.agents/plugins/marketplace.json` (Codex) are
-GENERATED, one plugin per resource, with descriptions taken from the README rows. After adding,
+GENERATED, one plugin per agent, skill, hook and instruction (no third-party plugins, MCPs or tools), with descriptions taken from the README rows. After adding,
 renaming or rewiring a resource, or editing its README row, regenerate them with
 `uv run python scripts/build_marketplace.py`; `tests/test_marketplace.py` fails when they drift.
 Hooks and skills must stay self-contained in their own folder: a plugin is copied without the

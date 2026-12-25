@@ -79,7 +79,7 @@ PRE_COMPACTION_INSTRUCTION_IDENTITIES = {
     "skills/research-before-build",
     "skills/self-rationalization-guard",
     "skills/seo",
-    "skills/ship-pr",
+    "skills/done-pr",
     "skills/subagent-prompting",
     "skills/verification-loop",
     "tools/rtk",
@@ -659,10 +659,21 @@ def test_install_standalone_hook_rejects_invalid_nested_shapes_before_linking(
     assert not (tmp_path / ".claude" / "hooks" / "mock-spec-guard.py").exists()
 
 
-def test_install_codex_postgres_mcp_resolves_keychain_at_launch(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+def test_install_codex_mcp_resolves_keychain_at_launch(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    item = next(item for item in cli.discover(["postgres"]) if item.kind == "mcps")
+    source = tmp_path / "mcp.json"
+    source.write_text(
+        json.dumps(
+            {
+                "command": "npx",
+                "args": ["-y", "demo-server", "keychain:DEMO_URL"],
+                "post_install_message": "Store the URL first",
+            }
+        ),
+        encoding="utf-8",
+    )
+    item = cli.Item("mcps", "stdio", "demo", source)
     commands: list[list[str]] = []
 
     def run(command: list[str], *, check: bool) -> None:
@@ -675,24 +686,22 @@ def test_install_codex_postgres_mcp_resolves_keychain_at_launch(
     cli.install_codex_mcp(item, "user")
 
     expected_shell = (
-        "exec 'npx' '-y' '@modelcontextprotocol/server-postgres' "
-        '"$(security find-generic-password -a "$USER" -s "POSTGRES_URL" -w)"'
+        "exec 'npx' '-y' 'demo-server' "
+        '"$(security find-generic-password -a "$USER" -s "DEMO_URL" -w)"'
     )
     assert commands == [
         [
             "codex",
             "mcp",
             "add",
-            "postgres",
+            "demo",
             "--",
             "sh",
             "-c",
             expected_shell,
         ]
     ]
-    output = capsys.readouterr().out
-    assert "Store the connection URL in macOS Keychain, then re-install this MCP" in output
-    assert 'security add-generic-password -U -a "$USER" -s "POSTGRES_URL" -w' in output
+    assert "Store the URL first" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize(

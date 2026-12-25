@@ -1,6 +1,6 @@
 # Audit checklist — the judgment gate for a changed `.py` file
 
-> Reference page for the `brunofaust-python-style` skill. `/ship` and `/ship-pr`
+> Reference page for the `brunofaust-python-style` skill. `/done` and `/done-pr`
 > run this against **every changed Python file** as a standard step.
 
 This is the **judgment** layer. The *mechanical* rules — `no-typeddict`,

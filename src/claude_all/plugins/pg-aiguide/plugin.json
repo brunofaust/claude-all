@@ -1,0 +1,9 @@
+{
+  "name": "pg-aiguide",
+  "type": "claude-marketplace",
+  "github": "https://github.com/timescale/pg-aiguide",
+  "marketplace": "timescale/pg-aiguide",
+  "plugin": "pg@aiguide",
+  "codex": false,
+  "description": "Postgres skills (table design, migrations, search, TimescaleDB) and Postgres documentation search."
+}

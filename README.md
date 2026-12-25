@@ -53,13 +53,13 @@ Update anytime with `uv tool upgrade claude-all`.
 
 ### Plugin marketplace (Claude Code, claude.ai and Codex)
 
-This repo is also a plugin marketplace with **one plugin per resource**, so you install only
+This repo is also a plugin marketplace with **one plugin per agent, skill, hook and instruction**, so you install only
 the ones you want and don't need the `claude-all` CLI:
 
 ```bash
 # Claude Code (inside a session, `/plugin` opens the same list as a picker)
 claude plugin marketplace add brunofaust/claude-all
-claude plugin install seo@claude-all git-runner@claude-all
+claude plugin install seo@claude-all   # one plugin per command
 
 # Codex
 codex plugin marketplace add brunofaust/claude-all
@@ -75,11 +75,10 @@ What differs from the CLI installer:
 | | Marketplace | CLI installer |
 | --- | --- | --- |
 | Names | Prefixed: `/seo:seo`, `git-runner:git-runner` | Plain: `/seo`, `git-runner` |
-| `CLAUDE.md`/`AGENTS.md` snippets | Printed into context by a `SessionStart` hook; subagents don't see them | Written into the file |
+| `CLAUDE.md`/`AGENTS.md` snippets | Added to the context by a `SessionStart` hook; [Instructions](#instructions) also reach subagents through `SubagentStart` | Written into the file |
 | Related resources | Only what you pick is installed; each description lists what it works with | Installed automatically |
-| MCP secrets | Read from the environment variables `CONTEXT7_API_KEY` and `POSTGRES_URL` | Read from the macOS keychain |
 | Codex | No agents (Codex plugins can't carry them); hooks run after you trust them | Agents included |
-| [Tools](#tools) | Not available, they are OS packages | Installed |
+| [Plugins](#plugins), [MCPs](#mcps) and [Tools](#tools) | Not available | Installed |
 
 Use one or the other for a given resource: with both, its hooks run twice.
 
@@ -139,9 +138,10 @@ claude-all --uninstall agents aws      # or just the ones matching a filter
 `--uninstall` prints the full plan and asks before it removes anything (`--yes` skips the
 prompt; a non-TTY run answers *no* by default, so a piped invocation can't wipe a setup by
 accident). It removes resource symlinks only while they still point to the source this
-tool recorded, plus the `CLAUDE.md`/`AGENTS.md` blocks it injected and its `settings.json`
-hook entries — **replaced symlinks and hand-written content outside those markers are left
-alone**, and a `tools`/`plugins` record is forgotten without touching the real binary.
+tool recorded, plus the `CLAUDE.md`/`AGENTS.md` blocks it injected, its `settings.json`
+hook entries and the MCP servers it registered at user scope — **replaced symlinks and
+hand-written content outside those markers are left alone**, and a `tools`/`plugins` record
+is forgotten without touching the real binary.
 
 It does not remove the CLI itself; finish with `uv tool uninstall claude-all`.
 
@@ -302,9 +302,9 @@ Reusable know-how Claude loads on demand — a checklist, a workflow, or a style
 | [humanink](src/claude_all/skills/generic/humanink/SKILL.md) | Detects AI-sounding writing and rewrites it to sound human. |
 | [repo-audit](src/claude_all/skills/generic/repo-audit/SKILL.md) | Full repo quality scorecard and improvement roadmap. |
 | [session-harvest](src/claude_all/skills/generic/session-harvest/SKILL.md) | Mines your Claude Code history for what to automate next. |
-| [ship](src/claude_all/skills/generic/ship/SKILL.md) | `/ship` — lint, test, and commit. No review, no PR. |
+| [done](src/claude_all/skills/generic/done/SKILL.md) | `/done` — lint, test, and commit. No review, no PR. |
 | [merge-main](src/claude_all/skills/generic/merge-main/SKILL.md) | `/merge-main` — merges `origin/main` in and resolves real conflicts, not just text ones. |
-| [ship-pr](src/claude_all/skills/generic/ship-pr/SKILL.md) | `/ship-pr` — lint, test, review, docs, then opens the PR. |
+| [done-pr](src/claude_all/skills/generic/done-pr/SKILL.md) | `/done-pr` — lint, test, review, docs, then opens the PR. |
 | [resource-scaffolder](src/claude_all/skills/generic/resource-scaffolder/SKILL.md) | Turns an approved idea into a real skill, agent, or hook. |
 | [implement-loop](src/claude_all/skills/generic/implement-loop/SKILL.md) | `/implement-loop` — implements an approved backlog one story at a time. |
 | [retro](src/claude_all/skills/generic/retro/SKILL.md) | `/retro` — turns recent history and code into a prioritized backlog of fixes. |
@@ -329,29 +329,33 @@ Scripts Claude Code runs automatically around tool calls — mostly quiet remind
 | [`destructive-command-guard.py`](src/claude_all/hooks/destructive-command-guard.py) | PreToolUse | Blocks catastrophic commands — `rm -rf /`, force pushes, `DROP TABLE`. |
 | [`secret-leak-guard.py`](src/claude_all/hooks/secret-leak-guard.py) | PreToolUse | Blocks a commit that would leak a credential. |
 | [`supply-chain-guard.py`](src/claude_all/hooks/supply-chain-guard.py) | PreToolUse | Flags risky package installs before they run. |
-| [`dev-server-tmux.py`](src/claude_all/hooks/dev-server-tmux.py) | PreToolUse | Blocks starting a dev server outside tmux. |
 | [`uv-run-guard.py`](src/claude_all/hooks/uv-run-guard.py) | PreToolUse | In a uv project, blocks running a `.venv` tool outside `uv run` (`pytest`, `.venv/bin/ruff`, `uvx mypy`, `python -m pytest`), a bare `python`/`python3`, and `pgrep -f`. |
 | [`edited-files-accumulator.py`](src/claude_all/hooks/edited-files-accumulator.py) | PostToolUse | Tracks which files changed this turn. |
 | [`prek-stop-runner.py`](src/claude_all/hooks/prek-stop-runner.py) | Stop | Runs prek once per response instead of once per edit. |
 | [`suggest-compact.py`](src/claude_all/hooks/suggest-compact.py) | PreToolUse | Reminds you to run `/compact` when context is getting full. |
 | [`python-style-skill-loader.py`](src/claude_all/hooks/python-style-skill-loader.py) | SessionStart | Reminds Claude to load the Python style skill in a Python repo. |
+| [`frontend-style-skill-loader.py`](src/claude_all/hooks/frontend-style-skill-loader.py) | SessionStart | Reminds Claude to load the frontend style skill in a repo that uses React, Vue or another frontend framework. |
 | [`worktree-count-nudge.py`](src/claude_all/hooks/worktree-count-nudge.py) | SessionStart | Nudges cleanup once the git worktree count passes a threshold. |
 
 ## Plugins
 
-A plugin is a third-party tool installed via `claude plugin install` (Claude Code marketplace) or `pipx` (a plain pip package). Each lives at `src/claude_all/plugins/<name>/plugin.json` with a `type` field of `claude-marketplace` or `pip`. None are currently installed — `code-review-graph` moved to Tools below.
+A plugin is a third-party tool installed via `claude plugin install` (Claude Code marketplace) or `pipx` (a plain pip package). Each lives at `src/claude_all/plugins/<name>/plugin.json` with a `type` field of `claude-marketplace` or `pip`. A `claude-marketplace` plugin installs into Codex from the same marketplace (unless it sets `"codex": false`), and replaces the MCP server of the same name that an older `claude-all` registered. These come only with the CLI, not with this repo's own marketplace.
+
+| Plugin | What it's for |
+| --- | --- |
+| [`context7`](src/claude_all/plugins/context7/plugin.json) | Fresh library docs on demand. Sign in once per host; no API key. |
+| [`pg-aiguide`](src/claude_all/plugins/pg-aiguide/plugin.json) | Postgres skills (table design, migrations, search, TimescaleDB) and documentation search. Claude Code only: Codex rejects the plugin. |
+| [`playwright`](src/claude_all/plugins/playwright/plugin.json) | Browser automation — navigate, click, fill, screenshot. |
+| [`postgres`](src/claude_all/plugins/postgres/plugin.json) | Query and inspect any Postgres database through [`microsoft/postgres-mcp`](https://github.com/microsoft/postgres-mcp), plus best-practice skills. Add a read-only connection after install; it can write if the connection allows it. |
+| [`terraform`](src/claude_all/plugins/terraform/plugin.json) | Terraform Registry lookups, provider docs, module discovery. Needs Docker. |
 
 ## MCPs
 
-MCP servers Claude Code and Codex can connect to. Each lives at
+MCP servers with no published plugin. Each lives at
 `src/claude_all/mcps/<name>/mcp.json` and installs through the selected host CLI.
 
 | MCP | What it's for |
 | --- | --- |
-| [`terraform`](src/claude_all/mcps/terraform/mcp.json) | Terraform Registry lookups, provider docs, module discovery. |
-| [`context7`](src/claude_all/mcps/context7/mcp.json) | Fresh library docs on demand. |
-| [`playwright`](src/claude_all/mcps/playwright/mcp.json) | Browser automation — navigate, click, fill, screenshot. |
-| [`postgres`](src/claude_all/mcps/postgres/mcp.json) | Read-only SQL against a Postgres DB (set the connection URL after install). |
 | [`code-review-graph`](src/claude_all/mcps/code-review-graph/mcp.json) | Codebase knowledge graph — risk-scored diff review, hub/bridge detection, surprise-scoring, knowledge gaps, dead code. Run `code-review-graph build` in each target repo after install. |
 
 **Secrets:** an MCP config value prefixed `keychain:NAME` is resolved from the macOS
@@ -360,7 +364,7 @@ plaintext. The installer prints the required setup message after installation. S
 one once:
 
 ```bash
-security add-generic-password -a "$USER" -s "CONTEXT7_API_KEY" -w "ctx7sk-XXXXXX"
+security add-generic-password -U -a "$USER" -s "NAME" -w   # prompts for the value
 ```
 
 Re-run the same command with a new value to rotate it — no MCP re-install needed.
@@ -389,7 +393,6 @@ Standalone rules injected into `~/.claude/CLAUDE.md` — no agent or skill attac
 | [`worktree-isolation`](src/claude_all/instructions/worktree-isolation/claude_md.md) | Branch before editing a shared repo; never wipe another session's work. |
 | [`secrets-in-shell`](src/claude_all/instructions/secrets-in-shell/claude_md.md) | Fetch secrets at point of use; never print them to the transcript. |
 | [`commit-cadence`](src/claude_all/instructions/commit-cadence/claude_md.md) | Commit early and often, WIP commits included. |
-| [`ponytail`](src/claude_all/instructions/ponytail/claude_md.md) | Anti-over-engineering summary (solution order, deletion over addition, project rules win), adapted from [ponytail](https://github.com/DietrichGebert/ponytail) (MIT). |
 
 ## Model strategy
 

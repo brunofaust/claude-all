@@ -18,36 +18,22 @@ from claude_all.cli import Item, discover, load_requires, state_key  # noqa: E40
 CLAUDE_FILE = ROOT / ".claude-plugin" / "marketplace.json"
 CODEX_FILE = ROOT / ".agents" / "plugins" / "marketplace.json"
 README_ROW = re.compile(r"^\| \[`?[^`\]]+`?\]\((src/[^)]+)\) .*\| ([^|]+) \|$", re.MULTILINE)
-KEYCHAIN = "keychain:"
 LABELS = {
     "agents": "Agent",
     "skills": "Skill",
     "hooks": "Hook",
-    "mcps": "MCP server",
     "instructions": "Instruction",
 }
+SUBAGENT_CONTEXT = (
+    'import json,sys; print(json.dumps({"hookSpecificOutput": {'
+    '"hookEventName": "SubagentStart", '
+    '"additionalContext": open(sys.argv[1], encoding="utf-8").read()}}))'
+)
 
 
 def hook_group(meta: Mapping[str, object], command: str) -> dict[str, list[object]]:
     handler = {"type": "command", "command": command, "timeout": meta["timeout"]}
     return {str(meta["event"]): [{"matcher": meta["matcher"], "hooks": [handler]}]}
-
-
-def mcp_server(meta: Mapping[str, object], codex: bool) -> dict[str, object]:
-    """Secrets come from the environment: plugins cannot read the macOS keychain."""
-    command, args, env = meta["command"], meta["args"], meta["env"]
-    assert isinstance(command, str) and isinstance(args, list) and isinstance(env, dict)
-    values = [*args, *env.values()]
-    secrets = [v.removeprefix(KEYCHAIN) for v in values if v.startswith(KEYCHAIN)]
-    if any(arg.startswith(KEYCHAIN) for arg in args):
-        words = [f'"${a.removeprefix(KEYCHAIN)}"' if a.startswith(KEYCHAIN) else a for a in args]
-        command, args = "sh", ["-c", " ".join(["exec", command, *words])]
-    server: dict[str, object] = {"command": command, "args": args}
-    if plain := {k: v for k, v in env.items() if not v.startswith(KEYCHAIN)}:
-        server["env"] = plain
-    if codex and secrets:
-        server["env_vars"] = secrets  # Codex starts servers with a clean environment
-    return server
 
 
 def plugin_entry(
@@ -66,8 +52,6 @@ def plugin_entry(
         if codex:
             return None  # Codex plugins cannot carry agents
         parts["agents"] = ["./agent.md"]
-    elif item.kind == "mcps":
-        parts["mcpServers"] = {item.name: mcp_server(json.loads(item.src.read_text()), codex)}
     elif item.kind == "hooks":
         meta = json.loads((folder / "hooks.json").read_text())[item.name]
         if codex and not meta.get("codex", True):
@@ -82,6 +66,10 @@ def plugin_entry(
         meta = {"event": "SessionStart", "matcher": "", "timeout": 5}
         assert "SessionStart" not in hooks, f"{item.name}: hook.json already uses SessionStart"
         hooks |= hook_group(meta, f'cat "{prefix}claude_md.md"')
+    if item.kind == "instructions":
+        # Subagents do not get SessionStart context, and Claude needs JSON for this event.
+        meta = {"event": "SubagentStart", "matcher": "", "timeout": 5}
+        hooks |= hook_group(meta, f"python3 -c '{SUBAGENT_CONTEXT}' \"{prefix}claude_md.md\"")
     if hooks:
         parts["hooks"] = {"hooks": hooks} if codex else hooks
 
@@ -110,16 +98,14 @@ def render(items: Sequence[Item], codex: bool) -> str:
         head["interface"] = {"displayName": "claude-all"}
     else:
         head["owner"] = {"name": "Bruno Faust"}
-        head["description"] = (
-            "Agents, skills, hooks, MCPs and instructions; install only what you want"
-        )
+        head["description"] = "Agents, skills, hooks and instructions; install only what you want"
     document = head | {"plugins": [entry for entry in entries if entry]}
     return json.dumps(document, indent=2, ensure_ascii=False) + "\n"
 
 
 def outputs() -> dict[Path, str]:
-    # Tools are OS packages (brew, uv), which a plugin cannot install.
-    items = [item for item in discover([]) if item.kind != "tools"]
+    # Third-party plugins, MCP servers and tools come only from the CLI installer.
+    items = [item for item in discover([]) if item.kind in LABELS]
     return {CLAUDE_FILE: render(items, codex=False), CODEX_FILE: render(items, codex=True)}
 
 

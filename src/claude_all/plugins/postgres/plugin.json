@@ -1,0 +1,9 @@
+{
+  "name": "postgres",
+  "type": "claude-marketplace",
+  "github": "https://github.com/microsoft/postgres-skills",
+  "marketplace": "microsoft/postgres-skills",
+  "plugin": "postgres-skills@postgres-skills",
+  "description": "Microsoft Postgres plugin: query and inspect any Postgres database, plus Postgres best-practice skills.",
+  "post_install_message": "Add a read-only connection; the password goes to the system keyring:\n  npx -y @microsoft/postgres-mcp connection add my-database \"host=db.example.com user=agent_user dbname=app sslmode=verify-full\" --access-mode ro\n  npx -y @microsoft/postgres-mcp connection set-password my-database"
+}
