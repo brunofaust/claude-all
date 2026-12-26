@@ -68,3 +68,44 @@ def test_shipped_instructions_declare_every_reference() -> None:
     known = check_requires.load_resource_keys()
 
     assert check_requires.find_undeclared_instruction_refs(known) == []
+
+
+def test_main_success_prints_scanned(capsys) -> None:
+    """Real repo: main() exits 0 and prints one scanned= summary line to stdout."""
+    rc = check_requires.main()
+    captured = capsys.readouterr()
+    assert rc == 0
+    assert "scanned=" in captured.out
+    assert "unit(s) inspected" in captured.out
+    assert captured.err == ""
+
+
+def test_main_zero_manifests_fails(monkeypatch, capsys, tmp_path) -> None:
+    """Empty src dir: main() exits non-zero and stderr names the manifest pattern."""
+    empty_src = tmp_path / "src"
+    empty_src.mkdir()
+    monkeypatch.setattr(check_requires, "SRC", empty_src)
+    rc = check_requires.main()
+    captured = capsys.readouterr()
+    assert rc != 0
+    assert "claude-all.json" in captured.err
+
+
+def test_main_zero_snippets_fails(monkeypatch, capsys, tmp_path) -> None:
+    """Empty instructions dir: main() exits non-zero and stderr names the snippet pattern."""
+    empty_instr = tmp_path / "instructions"
+    empty_instr.mkdir()
+    monkeypatch.setattr(check_requires, "INSTRUCTIONS_DIR", empty_instr)
+    rc = check_requires.main()
+    captured = capsys.readouterr()
+    assert rc != 0
+    assert "claude_md.md" in captured.err
+
+
+def test_main_genuine_failure_still_exits_1(monkeypatch, capsys) -> None:
+    """A real dangling require still makes main() exit 1 with the findings message."""
+    monkeypatch.setattr(check_requires, "load_resource_keys", lambda: set())
+    rc = check_requires.main()
+    captured = capsys.readouterr()
+    assert rc == 1
+    assert "requires finding(s)" in captured.err
